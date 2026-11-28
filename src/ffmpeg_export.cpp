@@ -102,6 +102,8 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         qint64 timelineStartMs = 0;
         qint64 durationMs = 0;
         int volume = 100;
+        int fadeInMs = 0;
+        int fadeOutMs = 0;
         bool muted = false;
     };
     QVector<Segment> video;
@@ -162,6 +164,8 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.videoTransitionOut = qMax(0.0,
             clip.value("videoTransitionOutMs").toDouble(0.0)) / 1000.0;
         segment.volume = qBound(0, clip.value("audioVolume").toInt(100), 100);
+        segment.fadeInMs = qMax(0, clip.value("fadeInMs").toInt(0));
+        segment.fadeOutMs = qMax(0, clip.value("fadeOutMs").toInt(0));
         segment.muted = clip.value("audioMuted").toBool(false);
         segment.videoTransitionIn = qMax(0.0,
             clip.value("videoTransitionInMs").toDouble(0.0)) / 1000.0;
@@ -259,14 +263,22 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         for (const Segment &segment : audio) {
             const QString label = QString("a%1").arg(audioNumber);
             QString chain = QString("[%1:a:0]atrim=start=%2:duration=%3,"
-                                     "asetpts=PTS-STARTPTS,%4,volume=%5,adelay=%6|%6,"
-                                     "apad,atrim=duration=%7[%8]")
+                                     "asetpts=PTS-STARTPTS,%4")
                                 .arg(segment.input).arg(number(segment.sourceIn))
                                 .arg(number(segment.duration * segment.rate))
-                                .arg(atempoFilters(segment.rate))
-                                .arg(segment.muted ? "0" : number(segment.volume / 100.0))
-                                .arg(qRound64(segment.start * 1000.0))
-                                .arg(number(totalDuration)).arg(label);
+                                .arg(atempoFilters(segment.rate));
+            const double fadeIn = qMin(segment.duration, segment.fadeInMs / 1000.0);
+            const double fadeOut = qMin(segment.duration, segment.fadeOutMs / 1000.0);
+            if (fadeIn > 0.0)
+                chain += QString(",afade=t=in:st=0:d=%1").arg(number(fadeIn));
+            if (fadeOut > 0.0)
+                chain += QString(",afade=t=out:st=%1:d=%2")
+                             .arg(number(qMax(0.0, segment.duration - fadeOut)))
+                             .arg(number(fadeOut));
+            chain += QString(",volume=%1,adelay=%2|%2,apad,atrim=duration=%3[%4]")
+                         .arg(segment.muted ? "0" : number(segment.volume / 100.0))
+                         .arg(qRound64(segment.start * 1000.0))
+                         .arg(number(totalDuration)).arg(label);
             filters << chain;
             audioLabels << QString("[%1]").arg(label);
             ++audioNumber;
