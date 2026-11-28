@@ -111,20 +111,27 @@ int main()
     if (!ffmpegPath.isEmpty()) {
         QTemporaryDir renderDir;
         assert(renderDir.isValid());
-        const QString sourcePath = renderDir.filePath("source.mp4");
+        const QString redSourcePath = renderDir.filePath("red-source.mp4");
+        const QString blueSourcePath = renderDir.filePath("blue-source.mp4");
         const QString renderedPath = renderDir.filePath("cross-dissolve.mp4");
-        QProcess generator;
-        generator.start(ffmpegPath, {"-f", "lavfi", "-i",
-            "color=c=red:s=64x64:r=25:d=2", "-an", "-pix_fmt", "yuv420p",
-            "-y", sourcePath});
-        assert(generator.waitForStarted(10000));
-        assert(generator.waitForFinished(60000));
-        assert(generator.exitStatus() == QProcess::NormalExit && generator.exitCode() == 0);
+        auto createColorSource = [&](const QString &color, const QString &path) {
+            QProcess generator;
+            generator.start(ffmpegPath, {"-f", "lavfi", "-i",
+                QString("color=c=%1:s=64x64:r=25:d=2").arg(color),
+                "-an", "-pix_fmt", "yuv420p", "-y", path});
+            assert(generator.waitForStarted(10000));
+            assert(generator.waitForFinished(60000));
+            if (generator.exitStatus() != QProcess::NormalExit || generator.exitCode() != 0)
+                qCritical().noquote() << "Could not create test source:" << generator.readAllStandardError();
+            assert(generator.exitStatus() == QProcess::NormalExit && generator.exitCode() == 0);
+        };
+        createColorSource("red", redSourcePath);
+        createColorSource("blue", blueSourcePath);
 
         QJsonObject realOutgoing = outgoing;
-        realOutgoing.insert("path", sourcePath);
+        realOutgoing.insert("path", redSourcePath);
         QJsonObject realIncoming = incoming;
-        realIncoming.insert("path", sourcePath);
+        realIncoming.insert("path", blueSourcePath);
         assert(FfmpegExport::buildArguments(QJsonArray{realIncoming, realOutgoing},
             64, 64, 25, 1, renderedPath, &args, &error));
         QProcess renderer;
@@ -143,6 +150,29 @@ int main()
         if (decoder.exitStatus() != QProcess::NormalExit || decoder.exitCode() != 0)
             qCritical().noquote() << "Rendered MP4 could not be decoded:" << decoder.readAllStandardError();
         assert(decoder.exitStatus() == QProcess::NormalExit && decoder.exitCode() == 0);
+
+        // Inspect actual decoded pixels: red before the transition, a red/blue
+        // blend halfway through, and blue after the incoming clip is fully visible.
+        auto readPixelAt = [&](const QString &time) {
+            QProcess sampler;
+            sampler.start(ffmpegPath, {"-v", "error", "-ss", time, "-i", renderedPath,
+                "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
+            assert(sampler.waitForStarted(10000));
+            assert(sampler.waitForFinished(60000));
+            assert(sampler.exitStatus() == QProcess::NormalExit && sampler.exitCode() == 0);
+            const QByteArray pixels = sampler.readAllStandardOutput();
+            assert(pixels.size() >= 3);
+            return pixels;
+        };
+        const QByteArray before = readPixelAt("1.250");
+        const QByteArray midpoint = readPixelAt("1.750");
+        const QByteArray after = readPixelAt("2.250");
+        assert(static_cast<unsigned char>(before[0]) > 150
+               && static_cast<unsigned char>(before[2]) < 100);
+        assert(static_cast<unsigned char>(midpoint[0]) > 50
+               && static_cast<unsigned char>(midpoint[2]) > 50);
+        assert(static_cast<unsigned char>(after[2]) > 150
+               && static_cast<unsigned char>(after[0]) < 100);
     } else {
         qInfo() << "Skipping FFmpeg runtime render check: ffmpeg executable not found.";
     }
