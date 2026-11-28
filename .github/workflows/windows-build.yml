@@ -32,6 +32,9 @@ jobs:
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --config Release --parallel
+      - name: Install FFmpeg for export integration tests
+        shell: pwsh
+        run: choco install ffmpeg --no-progress -y
       - name: Run regression tests
         run: ctest --test-dir build --build-config Release --output-on-failure
       - name: Stage application
