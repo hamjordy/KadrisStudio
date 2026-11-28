@@ -3,6 +3,11 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QFile>
+#include <QProcess>
+#include <QTemporaryDir>
+#include <QStandardPaths>
+#include <QFileInfo>
+#include <QDebug>
 
 #include <cassert>
 
@@ -99,6 +104,48 @@ int main()
         QJsonArray{first, ambiguousOutgoing, incoming}, 1280, 720, 25, 1,
         "ambiguous-dissolve.mp4", &args, &error));
     assert(error.contains("multiple outgoing clips"));
+
+    // End-to-end render check: create real source media, render a Cross Dissolve,
+    // then decode the resulting MP4 to catch filter-graph/runtime failures.
+    const QString ffmpegPath = QStandardPaths::findExecutable("ffmpeg");
+    if (!ffmpegPath.isEmpty()) {
+        QTemporaryDir renderDir;
+        assert(renderDir.isValid());
+        const QString sourcePath = renderDir.filePath("source.mp4");
+        const QString renderedPath = renderDir.filePath("cross-dissolve.mp4");
+        QProcess generator;
+        generator.start(ffmpegPath, {"-f", "lavfi", "-i",
+            "color=c=red:s=64x64:r=25:d=2", "-an", "-pix_fmt", "yuv420p",
+            "-y", sourcePath});
+        assert(generator.waitForStarted(10000));
+        assert(generator.waitForFinished(60000));
+        assert(generator.exitStatus() == QProcess::NormalExit && generator.exitCode() == 0);
+
+        QJsonObject realOutgoing = outgoing;
+        realOutgoing.insert("path", sourcePath);
+        QJsonObject realIncoming = incoming;
+        realIncoming.insert("path", sourcePath);
+        assert(FfmpegExport::buildArguments(QJsonArray{realIncoming, realOutgoing},
+            64, 64, 25, 1, renderedPath, &args, &error));
+        QProcess renderer;
+        renderer.start(ffmpegPath, args);
+        assert(renderer.waitForStarted(10000));
+        assert(renderer.waitForFinished(120000));
+        if (renderer.exitStatus() != QProcess::NormalExit || renderer.exitCode() != 0)
+            qCritical().noquote() << "FFmpeg render failed:" << renderer.readAllStandardError();
+        assert(renderer.exitStatus() == QProcess::NormalExit && renderer.exitCode() == 0);
+        assert(QFile::exists(renderedPath) && QFileInfo(renderedPath).size() > 0);
+
+        QProcess decoder;
+        decoder.start(ffmpegPath, {"-v", "error", "-i", renderedPath, "-f", "null", "-"});
+        assert(decoder.waitForStarted(10000));
+        assert(decoder.waitForFinished(60000));
+        if (decoder.exitStatus() != QProcess::NormalExit || decoder.exitCode() != 0)
+            qCritical().noquote() << "Rendered MP4 could not be decoded:" << decoder.readAllStandardError();
+        assert(decoder.exitStatus() == QProcess::NormalExit && decoder.exitCode() == 0);
+    } else {
+        qInfo() << "Skipping FFmpeg runtime render check: ffmpeg executable not found.";
+    }
 
     assert(FfmpegExport::buildArguments(QJsonArray{video}, 1280, 720, 25, 1,
                                         "render.mp4", &args, &error, 18, "slow"));
