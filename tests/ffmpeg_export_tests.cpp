@@ -23,7 +23,8 @@ int main()
     assert(error.contains("missing"));
 
     QJsonObject audio{{"id", 2}, {"path", "fixture.wav"}, {"track", 3},
-        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000}};
+        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000},
+        {"fadeInMs", 200}, {"fadeOutMs", 300}};
     QJsonObject video{{"id", 3}, {"path", "fixture.mp4"}, {"track", 0},
         {"timelineStartMs", 500}, {"sourceInMs", 100}, {"durationMs", 2000},
         {"playbackRate", 2.0}};
@@ -42,6 +43,8 @@ int main()
     assert(args.contains("-filter_complex"));
     assert(args.join(" ").contains("setpts=(PTS-STARTPTS)/2.000000"));
     assert(args.join(" ").contains("amix=inputs=1"));
+    assert(args.join(" ").contains("afade=t=in:st=0:d=0.200000"));
+    assert(args.join(" ").contains("afade=t=out:st=0.700000:d=0.300000"));
     assert(args.contains("[vout]"));
     assert(args.contains("[aout]"));
     assert(args.contains("-crf"));
