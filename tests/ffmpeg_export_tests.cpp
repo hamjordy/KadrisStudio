@@ -46,6 +46,16 @@ int main()
     assert(args.join(" ").contains("alimiter=limit=0.95:level=disabled"));
     assert(args.join(" ").contains("afade=t=in:st=0:d=0.200000"));
     assert(args.join(" ").contains("afade=t=out:st=0.700000:d=0.300000"));
+    QJsonObject overlappingAudio = audio;
+    overlappingAudio.insert("id", 4);
+    overlappingAudio.insert("timelineStartMs", 500);
+    overlappingAudio.insert("durationMs", 1000);
+    assert(FfmpegExport::buildArguments(QJsonArray{video, audio, overlappingAudio},
+        1280, 720, 25, 1, "audio-crossfade.mp4", &args, &error));
+    const QString audioCrossfadeGraph = args.join(" ");
+    assert(audioCrossfadeGraph.contains("afade=t=in:st=0:d=0.500000:curve=qsin"));
+    assert(audioCrossfadeGraph.contains("afade=t=out:st=0.500000:d=0.500000:curve=iqsin"));
+
     assert(args.contains("[vout]"));
     assert(args.contains("[aout]"));
     assert(args.contains("-crf"));
