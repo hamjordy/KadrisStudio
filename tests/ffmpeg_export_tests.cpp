@@ -43,6 +43,7 @@ int main()
     assert(args.contains("-filter_complex"));
     assert(args.join(" ").contains("setpts=(PTS-STARTPTS)/2.000000"));
     assert(args.join(" ").contains("amix=inputs=1"));
+    assert(args.join(" ").contains("alimiter=limit=0.95:level=disabled"));
     assert(args.join(" ").contains("afade=t=in:st=0:d=0.200000"));
     assert(args.join(" ").contains("afade=t=out:st=0.700000:d=0.300000"));
     assert(args.contains("[vout]"));
