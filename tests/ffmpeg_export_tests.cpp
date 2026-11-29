@@ -10,6 +10,7 @@
 #include <QDebug>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 #include <cassert>
 
@@ -262,6 +263,84 @@ int main()
         const double lateRms = readAudioRms("0.82");
         assert(earlyRms > 0.0);
         assert(lateRms > earlyRms * 2.2);
+
+        // Verify a rendered same-track audio crossfade using two distinct tones.
+        const QString lowTonePath = renderDir.filePath("low-tone.wav");
+        const QString highTonePath = renderDir.filePath("high-tone.wav");
+        const QString crossfadedAudioPath = renderDir.filePath("audio-crossfade.mp4");
+        auto createTone = [&](int frequency, const QString &path) {
+            QProcess generator;
+            generator.start(ffmpegPath, {"-f", "lavfi", "-i",
+                QString("sine=frequency=%1:sample_rate=48000:duration=2.2").arg(frequency),
+                "-y", path});
+            assert(generator.waitForStarted(10000));
+            assert(generator.waitForFinished(60000));
+            if (generator.exitStatus() != QProcess::NormalExit || generator.exitCode() != 0)
+                qCritical().noquote() << "Could not create crossfade tone:" << generator.readAllStandardError();
+            assert(generator.exitStatus() == QProcess::NormalExit && generator.exitCode() == 0);
+        };
+        createTone(440, lowTonePath);
+        createTone(880, highTonePath);
+
+        QJsonObject outgoingTone = audio;
+        outgoingTone.insert("path", lowTonePath);
+        outgoingTone.insert("timelineStartMs", 0);
+        outgoingTone.insert("durationMs", 2000);
+        outgoingTone.insert("fadeInMs", 0);
+        outgoingTone.insert("fadeOutMs", 0);
+        outgoingTone.insert("audioVolume", 100);
+        outgoingTone.insert("audioMuted", false);
+        QJsonObject incomingTone = outgoingTone;
+        incomingTone.insert("id", 5);
+        incomingTone.insert("path", highTonePath);
+        incomingTone.insert("timelineStartMs", 1000);
+        QJsonObject crossfadeVideo = video;
+        crossfadeVideo.insert("path", redSourcePath);
+        crossfadeVideo.insert("timelineStartMs", 0);
+        crossfadeVideo.insert("durationMs", 3000);
+        crossfadeVideo.insert("sourceInMs", 0);
+        crossfadeVideo.insert("playbackRate", 1.0);
+        assert(FfmpegExport::buildArguments(
+            QJsonArray{crossfadeVideo, outgoingTone, incomingTone},
+            64, 64, 25, 1, crossfadedAudioPath, &args, &error));
+        QProcess crossfadeRenderer;
+        crossfadeRenderer.start(ffmpegPath, args);
+        assert(crossfadeRenderer.waitForStarted(10000));
+        assert(crossfadeRenderer.waitForFinished(120000));
+        if (crossfadeRenderer.exitStatus() != QProcess::NormalExit || crossfadeRenderer.exitCode() != 0)
+            qCritical().noquote() << "Audio crossfade render failed:" << crossfadeRenderer.readAllStandardError();
+        assert(crossfadeRenderer.exitStatus() == QProcess::NormalExit && crossfadeRenderer.exitCode() == 0);
+
+        auto readBandRms = [&](const QString &time, int lowHz, int highHz) {
+            QProcess sampler;
+            const QString bandFilter = QString("highpass=f=%1,lowpass=f=%2").arg(lowHz).arg(highHz);
+            sampler.start(ffmpegPath, {"-v", "error", "-ss", time, "-t", "0.15",
+                "-i", crossfadedAudioPath, "-vn", "-af", bandFilter,
+                "-ac", "1", "-ar", "48000", "-f", "s16le", "-"});
+            assert(sampler.waitForStarted(10000));
+            assert(sampler.waitForFinished(60000));
+            assert(sampler.exitStatus() == QProcess::NormalExit && sampler.exitCode() == 0);
+            const QByteArray samples = sampler.readAllStandardOutput();
+            assert(samples.size() >= 4);
+            long double sumSquares = 0.0;
+            const int sampleCount = samples.size() / 2;
+            for (int i = 0; i < sampleCount; ++i) {
+                qint16 sample = 0;
+                std::memcpy(&sample, samples.constData() + i * 2, sizeof(sample));
+                const long double value = sample;
+                sumSquares += value * value;
+            }
+            return std::sqrt(static_cast<double>(sumSquares / sampleCount));
+        };
+        const double outgoingBefore = readBandRms("0.45", 380, 500);
+        const double incomingBefore = readBandRms("0.45", 780, 980);
+        const double outgoingAfter = readBandRms("2.35", 380, 500);
+        const double incomingAfter = readBandRms("2.35", 780, 980);
+        const double outgoingMid = readBandRms("1.45", 380, 500);
+        const double incomingMid = readBandRms("1.45", 780, 980);
+        assert(outgoingBefore > outgoingAfter * 4.0);
+        assert(incomingAfter > incomingBefore * 4.0);
+        assert(outgoingMid > 100.0 && incomingMid > 100.0);
     } else {
         qInfo() << "Skipping FFmpeg runtime render check: ffmpeg executable not found.";
     }
