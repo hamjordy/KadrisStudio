@@ -250,11 +250,13 @@ int main()
             assert(sampler.exitStatus() == QProcess::NormalExit && sampler.exitCode() == 0);
             const QByteArray samples = sampler.readAllStandardOutput();
             assert(samples.size() >= 4);
-            const auto *pcm = reinterpret_cast<const qint16 *>(samples.constData());
             const int sampleCount = samples.size() / static_cast<int>(sizeof(qint16));
             long double sumSquares = 0.0;
             for (int i = 0; i < sampleCount; ++i) {
-                const long double sample = pcm[i];
+                qint16 pcmSample = 0;
+                std::memcpy(&pcmSample, samples.constData() + i * static_cast<int>(sizeof(qint16)),
+                            sizeof(pcmSample));
+                const long double sample = pcmSample;
                 sumSquares += sample * sample;
             }
             return std::sqrt(static_cast<double>(sumSquares / sampleCount));
