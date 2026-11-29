@@ -1,55 +1,59 @@
 # KadrisStudio
 
-KadrisStudio is an independent, open-source Windows desktop video-editor project built with C++20 and Qt 6. It uses an original dark graphite interface with purple accents and its own branding.
+KadrisStudio is an independent, open-source Windows desktop video-editor project built with C++20 and Qt 6. It has original branding and a dark graphite interface with purple accents.
 
-**Development status:** advanced editing prototype. Core timeline editing, clip-level image/audio controls, keyframes, markers, and multi-selection workflows are implemented. The project is still under active development and is not yet a complete nonlinear editing or export system.
+**Development status:** active pre-release development. The application has a multi-track timeline, project persistence and recovery, a program monitor, clip adjustments and keyframes, audio mixing, nested sequences, and an FFmpeg-based MP4 export path. It is not yet a feature-complete professional nonlinear editor. See the limitations below before using it for important work.
 
 ## Current editing capabilities
 
 ### Media and projects
-- Import local video, audio, and image files.
-- Preview source media through Qt Multimedia (supported formats depend on the Windows multimedia backend).
+- Import local video, audio, and image files and preview source media through Qt Multimedia. Supported formats depend on the Windows multimedia backend and installed codecs.
 - Create, save, and reopen `.kadris` projects.
-- Store imported media references relative to the project file when possible, while retaining support for older absolute-path projects.
-- Collect all referenced project media into a `Media` folder beside the project, with collision-safe filenames and missing-file reporting.
-- Persist timeline clip positions, source in-points, durations, track assignments, clip adjustments, keyframes, markers, and track states.
-- Read media duration where available; use a clearly marked five-second estimate when duration metadata is unavailable.
+- Store media references relative to the project when possible; collect project media into a `Media` folder with collision-safe filenames and missing-file reporting.
+- Persist clip timing, source in-points, track assignments, adjustments, keyframes, markers, and track states.
+- Automatic project backups, autosave, and a Recovery Center for available recovery snapshots.
 
-### Timeline
-- Multi-track clip placement, selection, movement, trimming, splitting, deletion, duplication, and ripple deletion.
-- Multi-select clips with Ctrl-click; move, delete, duplicate, ripple-delete, and nudge selected groups together.
-- Move selected clip groups between tracks while preserving relative track offsets.
-- Frame-based navigation and snapping on the current 25 fps timeline.
-- Snap clip edges to other clip edges and timeline markers.
-- Add, navigate to, and remove timeline markers.
-- Lock and mute individual tracks.
-- Display WAV audio waveforms, fade overlays, and audio automation curves/keyframe markers.
+### Timeline and sequences
+- Multi-track clip placement, selection, movement, trimming, splitting, deletion, duplication, group editing, snapping, and ripple operations.
+- Track targeting, lock, mute, solo/sync-related controls, and named track groups.
+- Timeline markers and frame-based navigation on the current 25 fps timeline.
+- Nested sequences with recursive editing and nested video/audio layer resolution.
+- WAV waveform display, fade overlays, and audio automation curves/keyframe markers.
 
 ### Video and image adjustments
-- Per-clip brightness, contrast, saturation, color wheels, and RGB curve controls.
-- Per-clip transform (scale and X/Y position), opacity, and blend modes.
-- Brightness, contrast, transform, and opacity keyframes with interpolation.
-- Persist clip adjustments and keyframes in project files.
-- Autosave dirty projects and recover unsaved sessions; browse, restore, or discard available recovery snapshots in the Recovery Center.
+- Per-clip brightness, contrast, saturation, color wheels, RGB curve controls, scale, position, opacity, and blend modes in the preview pipeline.
+- Brightness, contrast, transform, and opacity keyframes.
+- Basic image effects including blur, sharpen, and vignette in the preview pipeline.
+- Video fade-in/fade-out and paired Cross Dissolve transitions in preview.
+- Editing workspaces for Editing, Color, and Audio.
 
 ### Audio
-- Per-clip volume, mute, fade-in, and fade-out.
-- Audio volume automation keyframes with interpolation.
-- Audio Mixer with track faders, Mute/Solo, and master gain.
-- Basic synchronized timeline playback on the supported audio tracks.
+- Per-clip volume, mute, fade-in, fade-out, and interpolated audio-volume keyframes.
+- Audio Mixer with track faders, Mute/Solo, master gain, and master mute.
+- Nested audio playback, audio overlap handling, and equal-power crossfade behavior for supported overlaps.
+- Live peak metering and clipping indication on supported Qt 6.8+ builds.
 
-## Important limitations
+### Export
+- FFmpeg-based asynchronous MP4 export with H.264 video and AAC audio, progress reporting, cancellation, and quality/encoding settings.
+- Audio fades, audio-volume automation, a peak limiter, and unambiguous same-track audio crossfades are included in the export filter pipeline.
+- Paired video Cross Dissolve transitions are supported by the export renderer.
+- Automated tests exercise FFmpeg argument generation and, when FFmpeg is installed in the test environment, render and inspect real output media.
 
-- The current preview/playback pipeline is not a frame-accurate final render engine.
-- Sequence export, an export queue, and verified output rendering are not yet implemented.
-- WAV waveform visualization is currently limited to supported WAV PCM/float formats.
-- Multiple overlapping audio clips per track, advanced routing, sample-accurate mixing, audio meters, and professional audio effects remain future work.
-- Proxy media remains future work. Project media collection is implemented; it still needs practical Windows runtime testing. Timeline undo/redo (up to 100 states), autosave, and the Recovery Center are implemented, but still need broader runtime and crash/recovery testing.
-- Supported media formats depend on the installed Qt/Windows multimedia backend.
+## Important limitations and release status
+
+- The preview/playback pipeline is not a frame-accurate final render engine. Always inspect exported media before relying on it.
+- Export currently rejects several clip-level visual adjustments and keyframe/effect types rather than silently ignoring them. A clip that previews with color grading, transforms, opacity/blend changes, or unsupported keyframes may therefore not export as seen in the preview.
+- The export renderer has a deliberately limited transition model. Audio crossfades must be unambiguous overlaps on the same track; complex multi-way overlaps and advanced routing are not supported. Video Cross Dissolves require a valid paired outgoing/incoming clip arrangement.
+- Nested sequence export expands nested clips, but nested sequence source trimming and speed changes are not currently supported by the export renderer.
+- This is not yet a complete professional editing suite: advanced color grading and scopes, masks/tracking, stabilization, multicamera editing, proxy workflows, advanced audio processing, broad plugin support, and a fully polished installer/release process remain future work.
+- Media format support depends on Qt/Windows multimedia codecs. WAV waveform display is limited to supported WAV PCM/float formats.
+- CI tests verify builds and targeted behavior; they do not replace hands-on testing on a range of Windows PCs, media files, and hardware.
+
+**Pre-release notice:** do not treat a successful CI build as proof that every editing workflow is production-ready. Back up important projects and verify every deliverable export.
 
 ## Build on Windows 11
 
-Requirements: Visual Studio 2022 C++ tools, CMake 3.24+, Ninja, and Qt 6.8+ with Widgets, Multimedia, MultimediaWidgets, and Svg.
+Requirements: Visual Studio 2022 C++ tools, CMake 3.24+, Ninja, and Qt 6.8+ with Widgets, Multimedia, MultimediaWidgets, and Svg. FFmpeg must also be available on `PATH` for timeline export.
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64"
@@ -57,19 +61,19 @@ cmake --build build --parallel
 .\build\kadris-studio.exe
 ```
 
-Replace the Qt path with your local Qt installation. The GitHub Actions Windows workflow checks that the project configures and builds.
+Replace the Qt path with your local Qt installation. The GitHub Actions Windows workflow checks compilation and automated tests; it does not certify every workflow on a user's machine.
 
 ## Repository layout
 - `src/` — application source
 - `assets/` — original brand assets
 - `resources/` — Qt stylesheet and resources
 - `docs/` — roadmap and technical notes
-- `.github/workflows/` — Windows CI
+- `.github/workflows/` — CI workflows
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for completed work and the next development milestones.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for development milestones.
 
 ## License and project identity
 
-Licensed under GNU GPL-3.0-or-later. Review `THIRD_PARTY_LICENSES.md` before adding or redistributing external codecs, plugins, models, or libraries.
+Licensed under GNU GPL-3.0-or-later. Review [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) before adding or redistributing external codecs, plugins, models, or libraries.
 
 “KadrisStudio” is a working project name; trademark and domain clearance have not yet been completed. This is an independent project and is not affiliated with Adobe or other video-editing brands.
