@@ -285,7 +285,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         }
         QString graph = filters.join(';');
         graph += ';' + audioLabels.join("") +
-                 QString("amix=inputs=%1:duration=longest:dropout_transition=0[aout]")
+                 QString("amix=inputs=%1:duration=longest:dropout_transition=0,alimiter=limit=0.95:level=disabled[aout]")
                      .arg(audioLabels.size());
         *arguments << "-filter_complex" << graph << "-map" << "[vout]" << "-map" << "[aout]";
     } else {
