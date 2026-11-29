@@ -8,6 +8,8 @@
 #include <QStandardPaths>
 #include <QFileInfo>
 #include <QDebug>
+#include <cmath>
+#include <cstdint>
 
 #include <cassert>
 
@@ -197,6 +199,69 @@ int main()
                && static_cast<unsigned char>(midpoint[2]) > 50);
         assert(static_cast<unsigned char>(after[2]) > 150
                && static_cast<unsigned char>(after[0]) < 100);
+
+        const QString audioSourcePath = renderDir.filePath("tone.wav");
+        const QString animatedAudioPath = renderDir.filePath("animated-audio.mp4");
+        QProcess audioGenerator;
+        audioGenerator.start(ffmpegPath, {"-f", "lavfi", "-i",
+            "sine=frequency=440:sample_rate=48000:duration=1.2",
+            "-filter:a", "volume=0.5", "-y", audioSourcePath});
+        assert(audioGenerator.waitForStarted(10000));
+        assert(audioGenerator.waitForFinished(60000));
+        if (audioGenerator.exitStatus() != QProcess::NormalExit || audioGenerator.exitCode() != 0)
+            qCritical().noquote() << "Could not create audio test source:" << audioGenerator.readAllStandardError();
+        assert(audioGenerator.exitStatus() == QProcess::NormalExit && audioGenerator.exitCode() == 0);
+
+        QJsonObject realAnimatedAudio = audio;
+        realAnimatedAudio.insert("path", audioSourcePath);
+        realAnimatedAudio.insert("timelineStartMs", 0);
+        realAnimatedAudio.insert("durationMs", 1000);
+        realAnimatedAudio.insert("fadeInMs", 0);
+        realAnimatedAudio.insert("fadeOutMs", 0);
+        realAnimatedAudio.insert("audioVolume", 100);
+        realAnimatedAudio.insert("audioVolumeKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 0}, {"value", 20}},
+            QJsonObject{{"timeMs", 1000}, {"value", 80}}
+        });
+        QJsonObject audioTestVideo = video;
+        audioTestVideo.insert("path", redSourcePath);
+        audioTestVideo.insert("timelineStartMs", 0);
+        audioTestVideo.insert("durationMs", 1200);
+        audioTestVideo.insert("sourceInMs", 0);
+        audioTestVideo.insert("playbackRate", 1.0);
+        assert(FfmpegExport::buildArguments(QJsonArray{audioTestVideo, realAnimatedAudio},
+            64, 64, 25, 1, animatedAudioPath, &args, &error));
+        QProcess audioRenderer;
+        audioRenderer.start(ffmpegPath, args);
+        assert(audioRenderer.waitForStarted(10000));
+        assert(audioRenderer.waitForFinished(120000));
+        if (audioRenderer.exitStatus() != QProcess::NormalExit || audioRenderer.exitCode() != 0)
+            qCritical().noquote() << "Animated audio render failed:" << audioRenderer.readAllStandardError();
+        assert(audioRenderer.exitStatus() == QProcess::NormalExit && audioRenderer.exitCode() == 0);
+
+        auto readAudioRms = [&](const QString &time) {
+            QProcess sampler;
+            sampler.start(ffmpegPath, {"-v", "error", "-ss", time, "-t", "0.12",
+                "-i", animatedAudioPath, "-vn", "-ac", "1", "-ar", "48000",
+                "-f", "s16le", "-"});
+            assert(sampler.waitForStarted(10000));
+            assert(sampler.waitForFinished(60000));
+            assert(sampler.exitStatus() == QProcess::NormalExit && sampler.exitCode() == 0);
+            const QByteArray samples = sampler.readAllStandardOutput();
+            assert(samples.size() >= 4);
+            const auto *pcm = reinterpret_cast<const qint16 *>(samples.constData());
+            const int sampleCount = samples.size() / static_cast<int>(sizeof(qint16));
+            long double sumSquares = 0.0;
+            for (int i = 0; i < sampleCount; ++i) {
+                const long double sample = pcm[i];
+                sumSquares += sample * sample;
+            }
+            return std::sqrt(static_cast<double>(sumSquares / sampleCount));
+        };
+        const double earlyRms = readAudioRms("0.10");
+        const double lateRms = readAudioRms("0.82");
+        assert(earlyRms > 0.0);
+        assert(lateRms > earlyRms * 2.2);
     } else {
         qInfo() << "Skipping FFmpeg runtime render check: ffmpeg executable not found.";
     }
