@@ -2,6 +2,8 @@
 #include "audio_crossfade.h"
 
 #include <QFileInfo>
+#include <QPointF>
+#include <QVector>
 #include <QRegularExpression>
 #include <QJsonObject>
 #include <QtMath>
@@ -106,6 +108,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         int fadeOutMs = 0;
         double audioTransitionIn = 0.0;
         double audioTransitionOut = 0.0;
+        QVector<QPointF> audioVolumeKeyframes;
         bool muted = false;
     };
     QVector<Segment> video;
@@ -169,6 +172,16 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.fadeInMs = qMax(0, clip.value("fadeInMs").toInt(0));
         segment.fadeOutMs = qMax(0, clip.value("fadeOutMs").toInt(0));
         segment.muted = clip.value("audioMuted").toBool(false);
+        const QJsonArray volumeFrames = clip.value("audioVolumeKeyframes").toArray();
+        for (const QJsonValue &frameValue : volumeFrames) {
+            if (!frameValue.isObject()) continue;
+            const QJsonObject frame = frameValue.toObject();
+            const double time = qBound(0.0, frame.value("timeMs").toDouble() / 1000.0, segment.duration);
+            const double value = qBound(0.0, frame.value("value").toDouble(100.0) / 100.0, 1.0);
+            segment.audioVolumeKeyframes.append(QPointF(time, value));
+        }
+        std::sort(segment.audioVolumeKeyframes.begin(), segment.audioVolumeKeyframes.end(),
+                  [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
         segment.videoTransitionIn = qMax(0.0,
             clip.value("videoTransitionInMs").toDouble(0.0)) / 1000.0;
         if (track < 3) {
@@ -306,8 +319,25 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 chain += QString(",afade=t=out:st=%1:d=%2:curve=iqsin")
                              .arg(number(qMax(0.0, segment.duration - segment.audioTransitionOut)))
                              .arg(number(segment.audioTransitionOut));
+            QString volume = segment.muted ? "0" : number(segment.volume / 100.0);
+            if (!segment.muted && !segment.audioVolumeKeyframes.isEmpty()) {
+                QString expression = number(segment.audioVolumeKeyframes.last().y());
+                for (int i = segment.audioVolumeKeyframes.size() - 2; i >= 0; --i) {
+                    const QPointF left = segment.audioVolumeKeyframes.at(i);
+                    const QPointF right = segment.audioVolumeKeyframes.at(i + 1);
+                    const double span = qMax(0.000001, right.x() - left.x());
+                    const QString interpolation = QString("%1+(%2-%1)*(t-%3)/%4")
+                        .arg(number(left.y()), number(right.y()), number(left.x()), number(span));
+                    expression = QString("if(lt(t\\,%1)\\,%2\\,%3)")
+                        .arg(number(right.x()), interpolation, expression);
+                }
+                expression = QString("if(lt(t\\,%1)\\,%2\\,%3)")
+                    .arg(number(segment.audioVolumeKeyframes.first().x()),
+                         number(segment.audioVolumeKeyframes.first().y()), expression);
+                volume = "'" + expression + "'";
+            }
             chain += QString(",volume=%1,adelay=%2|%2,apad,atrim=duration=%3[%4]")
-                         .arg(segment.muted ? "0" : number(segment.volume / 100.0))
+                         .arg(volume)
                          .arg(qRound64(segment.start * 1000.0))
                          .arg(number(totalDuration)).arg(label);
             filters << chain;
