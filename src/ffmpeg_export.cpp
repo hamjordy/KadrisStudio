@@ -104,6 +104,8 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         int volume = 100;
         int fadeInMs = 0;
         int fadeOutMs = 0;
+        double audioTransitionIn = 0.0;
+        double audioTransitionOut = 0.0;
         bool muted = false;
     };
     QVector<Segment> video;
@@ -257,6 +259,28 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
     filters << QString("[%1]trim=duration=%2,fps=%3,format=yuv420p[vout]")
                    .arg(current).arg(number(totalDuration)).arg(fps);
 
+    // Match overlapping clips on the same audio track as equal-power crossfades.
+    for (int i = 0; i < audio.size(); ++i) {
+        int outgoingMatches = 0;
+        int incomingMatches = 0;
+        for (int j = 0; j < audio.size(); ++j) {
+            if (i == j || audio[i].track != audio[j].track) continue;
+            const int outgoingIndex = audio[i].start <= audio[j].start ? i : j;
+            const int incomingIndex = outgoingIndex == i ? j : i;
+            const double overlapStart = audio[incomingIndex].start;
+            const double overlapEnd = qMin(audio[outgoingIndex].start + audio[outgoingIndex].duration,
+                                            audio[incomingIndex].start + audio[incomingIndex].duration);
+            const double overlap = overlapEnd - overlapStart;
+            if (overlap <= 0.0) continue;
+            if (outgoingIndex == i) ++outgoingMatches;
+            if (incomingIndex == i) ++incomingMatches;
+            audio[outgoingIndex].audioTransitionOut = qMax(audio[outgoingIndex].audioTransitionOut, overlap);
+            audio[incomingIndex].audioTransitionIn = qMax(audio[incomingIndex].audioTransitionIn, overlap);
+        }
+        if (outgoingMatches > 1 || incomingMatches > 1)
+            return fail("An audio clip overlaps multiple clips on the same track; split the edit into unambiguous crossfades before export.");
+    }
+
     if (!audio.isEmpty()) {
         QStringList audioLabels;
         int audioNumber = 0;
@@ -275,6 +299,13 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 chain += QString(",afade=t=out:st=%1:d=%2")
                              .arg(number(qMax(0.0, segment.duration - fadeOut)))
                              .arg(number(fadeOut));
+            if (segment.audioTransitionIn > 0.0)
+                chain += QString(",afade=t=in:st=0:d=%1:curve=qsin")
+                             .arg(number(segment.audioTransitionIn));
+            if (segment.audioTransitionOut > 0.0)
+                chain += QString(",afade=t=out:st=%1:d=%2:curve=iqsin")
+                             .arg(number(qMax(0.0, segment.duration - segment.audioTransitionOut)))
+                             .arg(number(segment.audioTransitionOut));
             chain += QString(",volume=%1,adelay=%2|%2,apad,atrim=duration=%3[%4]")
                          .arg(segment.muted ? "0" : number(segment.volume / 100.0))
                          .arg(qRound64(segment.start * 1000.0))
