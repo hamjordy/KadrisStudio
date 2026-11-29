@@ -46,6 +46,16 @@ int main()
     assert(args.join(" ").contains("alimiter=limit=0.95:level=disabled"));
     assert(args.join(" ").contains("afade=t=in:st=0:d=0.200000"));
     assert(args.join(" ").contains("afade=t=out:st=0.700000:d=0.300000"));
+    QJsonObject animatedAudio = audio;
+    animatedAudio.insert("audioVolumeKeyframes", QJsonArray{
+        QJsonObject{{"timeMs", 0}, {"value", 20}},
+        QJsonObject{{"timeMs", 1000}, {"value", 80}}
+    });
+    assert(FfmpegExport::buildArguments(QJsonArray{video, animatedAudio}, 1280, 720, 25, 1,
+                                        "animated-audio.mp4", &args, &error));
+    assert(args.join(" ").contains("volume='if(lt(t\\\\,0.000000)\\\\,0.200000"));
+    assert(args.join(" ").contains("if(lt(t\\\\,1.000000)"));
+
     QJsonObject overlappingAudio = audio;
     overlappingAudio.insert("id", 4);
     overlappingAudio.insert("timelineStartMs", 500);
