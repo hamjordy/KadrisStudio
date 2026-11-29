@@ -53,8 +53,8 @@ int main()
     });
     assert(FfmpegExport::buildArguments(QJsonArray{video, animatedAudio}, 1280, 720, 25, 1,
                                         "animated-audio.mp4", &args, &error));
-    assert(args.join(" ").contains("volume='if(lt(t\\\\,0.000000)\\\\,0.200000"));
-    assert(args.join(" ").contains("if(lt(t\\\\,1.000000)"));
+    assert(args.join(" ").contains("volume='if(lt(t\\,0.000000)\\,0.200000"));
+    assert(args.join(" ").contains("if(lt(t\\,1.000000)"));
 
     QJsonObject overlappingAudio = audio;
     overlappingAudio.insert("id", 4);
