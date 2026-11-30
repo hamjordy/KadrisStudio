@@ -73,9 +73,27 @@ jobs:
           Media format support depends on Windows, Qt Multimedia and installed codecs.
           '@ | Set-Content -Path "package\README-FIRST.txt" -Encoding UTF8
           Compress-Archive -Path "package\*" -DestinationPath "KadrisStudio-0.1.0-beta-Windows-x64.zip" -Force
-          if (-not (Test-Path "KadrisStudio-0.1.0-beta-Windows-x64.zip")) {
-            throw "Portable ZIP archive was not created."
+          $archive = "KadrisStudio-0.1.0-beta-Windows-x64.zip"
+          if (-not (Test-Path $archive)) { throw "Portable ZIP archive was not created." }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $archive))
+          try {
+            $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace("\\", "/") })
+            $requiredEntries = @(
+              "kadris-studio.exe", "Qt6Core.dll", "Qt6Widgets.dll",
+              "platforms/qwindows.dll", "README-FIRST.txt"
+            )
+            foreach ($entry in $requiredEntries) {
+              if ($entries -notcontains $entry) { throw "Portable ZIP is missing required entry: $entry" }
+            }
+          } finally { $zip.Dispose() }
+          $testFolder = Join-Path $PWD "portable-zip-smoke-test"
+          Expand-Archive -Path $archive -DestinationPath $testFolder -Force
+          foreach ($entry in $requiredEntries) {
+            $path = Join-Path $testFolder ($entry.Replace("/", "\\"))
+            if (-not (Test-Path $path)) { throw "Extracted ZIP is missing: $entry" }
           }
+          "Portable ZIP integrity and required-file checks passed." | Write-Host
       - name: Smoke-test packaged app and capture screenshot
         shell: pwsh
         run: |
@@ -89,7 +107,7 @@ jobs:
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
           }
           "@
-          $appPath = Join-Path $PWD "package\kadris-studio.exe"
+          $appPath = Join-Path $PWD "portable-zip-smoke-test\kadris-studio.exe"
           $app = Start-Process -FilePath $appPath -PassThru
           Start-Sleep -Seconds 12
           $app.Refresh()
