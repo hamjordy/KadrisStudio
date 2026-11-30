@@ -22,7 +22,7 @@ KadrisStudio is an independent, open-source Windows desktop video-editor project
 
 ### Video and image adjustments
 - Per-clip brightness, contrast, saturation, shadows/midtones/highlights color controls, RGB gamma controls, scale, position, and opacity.
-- Opacity, brightness, contrast, and transform keyframes are supported by the MP4 export renderer and evaluated against the sequence clock. Blend modes remain preview-only and are explicitly rejected during MP4 export until the compositing renderer supports them.
+- Opacity, brightness, contrast, and transform keyframes are supported by the MP4 export renderer and evaluated against the sequence clock. Multiply, Screen, and Overlay blend modes are composited in the MP4 export pipeline using the upper clip's alpha mask.
 - Per-clip blur, sharpen, and vignette effects are supported in preview and the MP4 export renderer.
 - Video fade-in/fade-out and paired Cross Dissolve transitions are supported in preview and MP4 export.
 - Editing workspaces for Editing, Color, and Audio.
@@ -42,7 +42,7 @@ KadrisStudio is an independent, open-source Windows desktop video-editor project
 ## Important limitations and release status
 
 - The preview/playback pipeline is not a frame-accurate final render engine. Always inspect exported media before relying on it.
-- Preview and export are not yet feature-identical. Blend modes are not supported by the current export renderer and are rejected rather than silently ignored. Brightness, contrast, transform, and opacity keyframes are rendered by the MP4 export pipeline. Always review the exported file, especially when using nested sequences or layered compositions.
+- Preview and export are not yet feature-identical. Brightness, contrast, transform, and opacity keyframes plus Multiply, Screen, and Overlay blend modes are supported by the MP4 export pipeline. Always review the exported file, especially when using nested sequences or layered compositions. Always review the exported file, especially when using nested sequences or layered compositions.
 - The export renderer has a deliberately limited transition model. Audio crossfades must be unambiguous overlaps on the same track; complex multi-way overlaps and advanced routing are not supported. Video Cross Dissolves require a valid paired outgoing/incoming clip arrangement.
 - Nested sequence export expands nested clips, but nested sequence source trimming and speed changes are not currently supported by the export renderer.
 - This is not yet a complete professional editing suite: advanced color grading and scopes, masks/tracking, stabilization, multicamera editing, proxy workflows, advanced audio processing, broad plugin support, and a fully polished installer/release process remain future work.
