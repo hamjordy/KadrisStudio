@@ -92,10 +92,23 @@ int main()
     });
 
     const QString projectPath = projectDirectory.filePath("NestedEdit.kadris");
-    QSaveFile output(projectPath);
-    assert(output.open(QIODevice::WriteOnly));
-    assert(output.write(QJsonDocument(project).toJson(QJsonDocument::Compact)) > 0);
-    assert(output.commit());
+    QString saveError;
+    assert(KadrisProject::writeDocumentAtomically(projectPath, project, &saveError));
+    assert(saveError.isEmpty());
+
+    // A failed write to an unavailable destination must not alter the last
+    // successfully saved project.
+    const QByteArray lastGoodProject = [&]() {
+        QFile existing(projectPath);
+        assert(existing.open(QIODevice::ReadOnly));
+        return existing.readAll();
+    }();
+    const QString unavailablePath = projectDirectory.filePath("missing-folder/failed.kadris");
+    assert(!KadrisProject::writeDocumentAtomically(unavailablePath, validDocument(), &saveError));
+    assert(!saveError.isEmpty());
+    QFile unchanged(projectPath);
+    assert(unchanged.open(QIODevice::ReadOnly));
+    assert(unchanged.readAll() == lastGoodProject);
 
     QFile input(projectPath);
     assert(input.open(QIODevice::ReadOnly));
