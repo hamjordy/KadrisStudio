@@ -1593,11 +1593,17 @@ void MainWindow::saveProjectAs()
         this, "Save Kadris Project", "Untitled.kadris", "Kadris Projects (*.kadris)");
     if (path.isEmpty()) return;
     if (!path.endsWith(".kadris", Qt::CaseInsensitive)) path += ".kadris";
+
+    // Capture the previous location before writeProject switches m_projectPath.
+    // A Save As must clear stale recovery snapshots for both the old and new path.
+    const QString previousPath = m_projectPath;
     if (!writeProject(path)) {
         QMessageBox::warning(this, "Save Project", "The project could not be saved.");
         return;
     }
-    QFile::remove(m_projectPath + ".autosave");
+    if (!previousPath.isEmpty())
+        QFile::remove(previousPath + ".autosave");
+    QFile::remove(path + ".autosave");
     QFile::remove(untitledRecoveryPath());
     m_projectDirty = false;
 }
