@@ -127,10 +127,10 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{animatedGrade}, 1280, 720, 25, 1,
                                         "animated-grade.mp4", &args, &error));
     const QString animatedGradeGraph = args.join(" ");
-    assert(animatedGradeGraph.contains("eq=brightness='if(lt(t\\,1)"));
-    assert(animatedGradeGraph.contains("contrast='if(lt(t\\,1)"));
-    assert(animatedGradeGraph.contains("scale=w=iw*'if(lt(t\\,1)"));
-    assert(animatedGradeGraph.contains("overlay=x='(W-w)/2+W*(if(lt(t\\,1)"));
+    assert(animatedGradeGraph.contains("eq=brightness='if(lt(t\\,0.5)"));
+    assert(animatedGradeGraph.contains("contrast='if(lt(t\\,0.5)"));
+    assert(animatedGradeGraph.contains("scale=w=iw*'if(lt(t\\,0.5)"));
+    assert(animatedGradeGraph.contains("overlay=x='(W-w)/2+W*(if(lt(t\\,0.5)"));
     assert(animatedGradeGraph.contains("eval=frame"));
 
     QJsonObject imageEffects = video;
