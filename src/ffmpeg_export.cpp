@@ -479,18 +479,23 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             const QString timed = QString("blendtimed%1").arg(layer);
             // Give both inputs to blend identical clip-local timestamps. The
             // completed window is then placed back on the sequence clock.
-            filters << QString("[%1]trim=start=%2:duration=%3,setpts=PTS-STARTPTS,format=gbrap[%4]")
+            filters << QString("[%1]trim=start=%2:duration=%3,setpts=PTS-STARTPTS,format=gbrp[%4]")
                            .arg(current).arg(number(segment.start))
                            .arg(number(segment.duration)).arg(base);
-            filters << QString("[%1]format=gbrap,split=2[%2][%3]")
+            // Keep the blend operation and maskedmerge in planar RGB. Allowing
+            // FFmpeg to negotiate gbrap + gray through a subsampled YUV format
+            // changes the mask values and leaves a visible portion of the base
+            // image in the result. Extract alpha separately as a full-range gray
+            // mask, then make the fully composited result opaque for overlay.
+            filters << QString("[%1]format=rgba,split=2[%2][%3]")
                            .arg(label, blendLayer, maskLayer);
-            filters << QString("[%1]setpts=PTS-%2/TB[%3]")
+            filters << QString("[%1]format=gbrp,setpts=PTS-%2/TB[%3]")
                            .arg(blendLayer, number(segment.start), blendLayer + "local");
-            filters << QString("[%1]setpts=PTS-%2/TB,alphaextract[%3]")
+            filters << QString("[%1]setpts=PTS-%2/TB,alphaextract,format=gray[%3]")
                            .arg(maskLayer, number(segment.start), mask);
             const QString mode = segment.blendMode == 1 ? "multiply"
                 : segment.blendMode == 2 ? "screen" : "overlay";
-            filters << QString("[%1][%2]blend=c0_mode=%3:c1_mode=%3:c2_mode=%3:c3_expr='A':shortest=1[%4]")
+            filters << QString("[%1][%2]blend=c0_mode=%3:c1_mode=%3:c2_mode=%3:shortest=1[%4]")
                            .arg(base, blendLayer + "local", mode, blendResult);
             filters << QString("[%1][%2][%3]maskedmerge=planes=7,format=rgba[%4]")
                            .arg(base, blendResult, mask, merged);
