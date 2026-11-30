@@ -551,6 +551,13 @@ void MainWindow::showWelcomeScreen()
 
 void MainWindow::buildInterface()
 {
+    // Use a nested, editor-style dock layout rather than stacking every panel
+    // around the preview as unrelated floating-style panes.
+    setDockNestingEnabled(true);
+    setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
+    setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks
+                   | QMainWindow::AllowTabbedDocks | QMainWindow::GroupedDragging);
+
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
     layout->setContentsMargins(12, 10, 12, 10);
@@ -615,6 +622,7 @@ void MainWindow::buildInterface()
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
     mediaDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    mediaDock->setMinimumWidth(220);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
     auto *buttons = new QHBoxLayout();
@@ -1132,6 +1140,7 @@ void MainWindow::buildInterface()
     inspectorLayout->addWidget(removeTransformKeyframeButton);
     inspectorLayout->addStretch(1);
     inspectorDock->setWidget(inspector);
+    inspectorDock->setMinimumWidth(270);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
 
     auto *mixerDock = new QDockWidget("Audio Mixer", this);
@@ -1298,9 +1307,7 @@ void MainWindow::buildInterface()
         });
 
     mixerDock->setWidget(mixerPanel);
-    addDockWidget(Qt::RightDockWidgetArea, mixerDock);
-    splitDockWidget(inspectorDock, mixerDock, Qt::Vertical);
-    resizeDocks({inspectorDock, mixerDock}, {240, 260}, Qt::Vertical);
+    addDockWidget(Qt::BottomDockWidgetArea, mixerDock);
 
     auto *timelineDock = new QDockWidget("Timeline", this);
     timelineDock->setObjectName("timelineDock");
@@ -1365,7 +1372,9 @@ void MainWindow::buildInterface()
     timelineLayout->addWidget(scroll, 1);
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);
-    resizeDocks({timelineDock}, {350}, Qt::Vertical);
+    tabifyDockWidget(timelineDock, mixerDock);
+    timelineDock->raise();
+    resizeDocks({timelineDock}, {340}, Qt::Vertical);
 
     auto *markerDock = new QDockWidget("Timeline Markers", this);
     markerDock->setObjectName("timelineMarkersDock");
@@ -1376,7 +1385,7 @@ void MainWindow::buildInterface()
     markerList->setContextMenuPolicy(Qt::CustomContextMenu);
     markerDock->setWidget(markerList);
     addDockWidget(Qt::BottomDockWidgetArea, markerDock);
-    splitDockWidget(timelineDock, markerDock, Qt::Horizontal);
+    tabifyDockWidget(timelineDock, markerDock);
 
     const auto refreshMarkerList = [this, markerList]() {
         markerList->clear();
