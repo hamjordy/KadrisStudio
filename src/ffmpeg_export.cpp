@@ -569,7 +569,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 chain += QString(",afade=t=in:st=0:d=%1:curve=qsin")
                              .arg(number(segment.audioTransitionIn));
             if (segment.audioTransitionOut > 0.0)
-                chain += QString(",afade=t=out:st=%1:d=%2:curve=iqsin")
+                chain += QString(",afade=t=out:st=%1:d=%2:curve=qsin")
                              .arg(number(qMax(0.0, segment.duration - segment.audioTransitionOut)))
                              .arg(number(segment.audioTransitionOut));
             QString volume = segment.muted ? "0" : number(segment.volume / 100.0);
@@ -597,17 +597,20 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 chain += QString(",volume=%1:eval=frame").arg(volume);
             else
                 chain += QString(",volume=%1").arg(volume);
-            chain += QString(",adelay=%1|%1,apad,atrim=duration=%2[%3]")
-                         .arg(qRound64(segment.start * 1000.0))
-                         .arg(number(totalDuration)).arg(label);
+            // Keep the delayed clip's leading silence intact. Padding/trimming
+            // each delayed stream after atempo can collapse its timeline offset;
+            // pad the final mix instead, once all clip delays have been applied.
+            chain += QString(",adelay=%1|%1[%2]")
+                         .arg(qRound64(segment.start * 1000.0)).arg(label);
             filters << chain;
             audioLabels << QString("[%1]").arg(label);
             ++audioNumber;
         }
         QString graph = filters.join(';');
         graph += ';' + audioLabels.join("") +
-                 QString("amix=inputs=%1:duration=longest:dropout_transition=0,alimiter=limit=0.95:level=disabled[aout]")
-                     .arg(audioLabels.size());
+                 QString("amix=inputs=%1:duration=longest:dropout_transition=0:normalize=0,"
+                         "alimiter=limit=0.95:level=disabled,apad,atrim=duration=%2[aout]")
+                     .arg(audioLabels.size()).arg(number(totalDuration));
         *arguments << "-filter_complex" << graph << "-map" << "[vout]" << "-map" << "[aout]";
     } else {
         *arguments << "-filter_complex" << filters.join(';') << "-map" << "[vout]";

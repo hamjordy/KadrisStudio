@@ -587,34 +587,44 @@ int main()
             qCritical().noquote() << "Audio crossfade render failed:" << crossfadeRenderer.readAllStandardError();
         assert(crossfadeRenderer.exitStatus() == QProcess::NormalExit && crossfadeRenderer.exitCode() == 0);
 
-        auto readBandRms = [&](const QString &time, int lowHz, int highHz) {
+        // Measure the actual 440 Hz and 880 Hz components with a
+        // single-frequency DFT. Broad high/low-pass filters let substantial
+        // energy from the other tone leak into each measurement.
+        auto readToneRms = [&](const QString &time, int frequency) {
             QProcess sampler;
-            const QString bandFilter = QString("highpass=f=%1,lowpass=f=%2").arg(lowHz).arg(highHz);
             sampler.start(ffmpegPath, {"-v", "error", "-ss", time, "-t", "0.15",
-                "-i", crossfadedAudioPath, "-vn", "-af", bandFilter,
-                "-ac", "1", "-ar", "48000", "-f", "s16le", "-"});
+                "-i", crossfadedAudioPath, "-vn", "-ac", "1", "-ar", "48000",
+                "-f", "s16le", "-"});
             assert(sampler.waitForStarted(10000));
             assert(sampler.waitForFinished(60000));
             assert(sampler.exitStatus() == QProcess::NormalExit && sampler.exitCode() == 0);
             const QByteArray samples = sampler.readAllStandardOutput();
-            assert(samples.size() >= 4);
-            long double sumSquares = 0;
-            const int sampleCount = samples.size() / 2;
+            const int sampleCount = samples.size() / static_cast<int>(sizeof(qint16));
+            assert(sampleCount >= 4);
+            constexpr long double pi = 3.141592653589793238462643383279502884L;
+            long double real = 0.0L;
+            long double imag = 0.0L;
             for (int i = 0; i < sampleCount; ++i) {
                 qint16 sample = 0;
-                std::memcpy(&sample, samples.constData() + i * 2, sizeof(sample));
-                const long double value = sample;
-                sumSquares += value * value;
+                std::memcpy(&sample,
+                            samples.constData() + i * static_cast<int>(sizeof(qint16)),
+                            sizeof(sample));
+                const long double phase = 2.0L * pi * frequency * i / 48000.0L;
+                real += sample * std::cos(phase);
+                imag += sample * std::sin(phase);
             }
-            return std::sqrt(static_cast<double>(sumSquares / sampleCount));
+            const long double scale = 2.0L / sampleCount;
+            const long double peak = std::sqrt(
+                (real * scale) * (real * scale) + (imag * scale) * (imag * scale));
+            return static_cast<double>(peak / std::sqrt(2.0L));
         };
-        const double outgoingBefore = readBandRms("0.45", 380, 500);
-        const double incomingBefore = readBandRms("0.45", 780, 980);
-        const double outgoingAfter = readBandRms("2.35", 380, 500);
-        const double incomingAfter = readBandRms("2.35", 780, 980);
-        const double outgoingMid = readBandRms("1.45", 380, 500);
-        const double incomingMid = readBandRms("1.45", 780, 980);
-        std::fprintf(stderr, "Audio crossfade RMS: outgoing before=%.2f after=%.2f mid=%.2f; incoming before=%.2f after=%.2f mid=%.2f\\n",
+        const double outgoingBefore = readToneRms("0.45", 440);
+        const double incomingBefore = readToneRms("0.45", 880);
+        const double outgoingAfter = readToneRms("2.35", 440);
+        const double incomingAfter = readToneRms("2.35", 880);
+        const double outgoingMid = readToneRms("1.45", 440);
+        const double incomingMid = readToneRms("1.45", 880);
+        std::fprintf(stderr, "Audio crossfade tone RMS: outgoing before=%.2f after=%.2f mid=%.2f; incoming before=%.2f after=%.2f mid=%.2f\\n",
             outgoingBefore, outgoingAfter, outgoingMid, incomingBefore, incomingAfter, incomingMid);
         std::fflush(stderr);
         assert(outgoingBefore > outgoingAfter * 4);
