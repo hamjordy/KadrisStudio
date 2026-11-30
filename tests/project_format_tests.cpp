@@ -1,6 +1,6 @@
 #include "project_format.h"
 
-#include <QJsonDocument>
+#include <QJsonDocument>\n#include <QFile>\n#include <QSaveFile>\n#include <QTemporaryDir>
 #include <QJsonObject>
 #include <cassert>
 
