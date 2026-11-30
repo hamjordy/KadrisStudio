@@ -458,24 +458,12 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 .arg(number(segment.start), number(transitionInEnd),
                      number(segment.videoTransitionIn));
         }
-        if (segment.videoTransitionOut > 0.0) {
-            const double transitionOutStart =
-                segment.start + segment.duration - segment.videoTransitionOut;
-            const double transitionOutEnd = segment.start + segment.duration;
-            const QString fadeOutExpression =
-                QString("if(lt(T\\,%1)\\,1\\,if(lt(T\\,%2)\\,(%2-T)/%3\\,0))")
-                    .arg(number(transitionOutStart), number(transitionOutEnd),
-                         number(segment.videoTransitionOut));
-            transitionExpression = transitionExpression == "1"
-                ? fadeOutExpression
-                : QString("(%1)*(%2)").arg(transitionExpression, fadeOutExpression);
-        }
         const QString combinedAlpha = QString("(%1)*(%2)")
             .arg(opacityExpression, transitionExpression);
         if (!segment.opacityKeyframes.isEmpty()
             || qAbs(segment.opacity - 1.0) > 0.000001
             || segment.videoTransitionIn > 0.0
-            || segment.videoTransitionOut > 0.0) {
+            ) {
             videoChain += QString(",format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='clip(alpha(X,Y)*(%1),0,255)'")
                 .arg(combinedAlpha);
         }
