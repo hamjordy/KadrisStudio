@@ -64,6 +64,7 @@ int main()
     assert(args.join(" ").contains("alimiter=limit=0.95:level=disabled"));
     assert(args.join(" ").contains("afade=t=in:st=0:d=0.2"));
     assert(args.join(" ").contains("afade=t=out:st=0.7:d=0.3"));
+    assert(args.last() == "render.mp4");
     QJsonObject animatedAudio = audio;
     animatedAudio.insert("audioVolumeKeyframes", QJsonArray{
         QJsonObject{{"timeMs", 0}, {"value", 20}},
@@ -94,7 +95,6 @@ int main()
     assert(args.contains("192k"));
     assert(args.contains("-ar"));
     assert(args.contains("48000"));
-    assert(args.last() == "render.mp4");
 
     QJsonObject animatedOpacity = video;
     animatedOpacity.insert("opacity", 80);
