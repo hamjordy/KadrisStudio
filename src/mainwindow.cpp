@@ -656,12 +656,15 @@ void MainWindow::buildInterface()
         slider->setObjectName("colorCorrectionSlider");
         slider->setRange(0, 100);
         slider->setValue(0);
-        slider->setToolTip(name + " strength (0–100%). Applied to the program preview.");
+        slider->setToolTip(name + " strength (0–100%). Applied to the selected clip and program preview.");
         connect(slider, &QSlider::valueChanged, this,
             [this, label, name, blurSlider, sharpenSlider, vignetteSlider](int value) {
                 label->setText(QString("%1: %2%").arg(name).arg(value));
                 m_monitor->setImageEffects(blurSlider->value(),
                     sharpenSlider->value(), vignetteSlider->value());
+                if (m_timeline->selectedClipId() >= 0)
+                    m_timeline->setClipImageEffects(m_timeline->selectedClipId(),
+                        blurSlider->value(), sharpenSlider->value(), vignetteSlider->value());
             });
         inspectorLayout->addWidget(label);
         inspectorLayout->addWidget(slider);
