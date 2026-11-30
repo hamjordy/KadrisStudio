@@ -25,8 +25,10 @@ This checklist is for hands-on testing of the portable Windows x64 beta. Passing
 - [ ] Place clips on more than one video and audio track.
 - [ ] Move, trim, split, duplicate, and delete clips.
 - [ ] Test snapping, markers, track lock, mute, solo, and ripple editing.
-- [ ] Create a nested sequence, open it, edit a child clip, return to the parent, save, and reopen.
+- [ ] Create a nested sequence and place it in a parent sequence.
 - [ ] Confirm nested video and audio can be previewed in the parent sequence.
+- [ ] Export a short parent sequence containing nested video and audio; inspect the result.
+- [ ] Record that direct open/edit/save-back navigation for nested sequences is not yet implemented.
 
 ## Picture and sound
 
@@ -69,8 +71,8 @@ For every failure, record:
 
 - This is a portable pre-release build, not a signed installer.
 - FFmpeg and FFprobe are separate prerequisites for MP4 export and are not bundled.
-- Preview and export are not fully feature-identical. Blend modes and brightness/contrast/transform keyframes are not supported by the current export renderer.
-- Nested sequence export does not currently support nested source trimming or speed changes.
+- Preview and export are not fully feature-identical. Brightness, contrast, transform, and opacity keyframes plus Multiply, Screen, and Overlay blend modes are implemented in the MP4 export renderer; inspect exported output rather than assuming it will exactly match the Program Monitor.
+- Nested sequences can be previewed and expanded for export, but direct open/edit/save-back navigation is not yet implemented. Nested sequence source trimming and speed changes are not currently supported by the export renderer.
 - Advanced scopes, masks/tracking, stabilization, multicamera editing, proxy workflows, advanced audio processing, and broad plugin support are not included yet.
 - Media format support depends on Qt Multimedia, Windows codecs, and installed components.
 
