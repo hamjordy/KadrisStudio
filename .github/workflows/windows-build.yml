@@ -94,6 +94,11 @@ jobs:
             if (-not (Test-Path $path)) { throw "Extracted ZIP is missing: $entry" }
           }
           "Portable ZIP integrity and required-file checks passed." | Write-Host
+          $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $archive" | Set-Content -Path "$archive.sha256" -Encoding ASCII
+          $verifiedHash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $verifiedHash) { throw "Portable ZIP SHA-256 verification failed." }
+          "Portable ZIP SHA-256: $hash" | Write-Host
       - name: Smoke-test packaged app and capture screenshot
         shell: pwsh
         run: |
@@ -145,6 +150,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KadrisStudio-Portable-Windows-x64
-          path: KadrisStudio-0.1.0-beta-Windows-x64.zip
+          path: |
+            KadrisStudio-0.1.0-beta-Windows-x64.zip
+            KadrisStudio-0.1.0-beta-Windows-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14
