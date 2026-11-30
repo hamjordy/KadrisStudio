@@ -50,11 +50,13 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [ ] Frame-accurate compositing clock and robust A/V synchronization
 - [ ] Dedicated decode, cache, and render pipeline
 - [ ] FFmpeg integration with documented licensing/build choices
-- [ ] Sequence export, export presets, and batch queue
+- [x] Sequence export and export presets
+- [ ] Batch export queue
 - [ ] Output verification and render retry/recovery
 
 ## Milestone 4 — Creative tools
 - [x] Per-clip brightness, contrast, saturation, color wheels, and RGB curves
+- [x] Brightness, contrast, transform, and opacity keyframes rendered in MP4 export
 - [x] Per-clip transform, opacity, and blend modes
 - [x] Brightness, contrast, transform, and opacity keyframes
 - [x] Per-clip audio volume, mute, fades, and volume automation keyframes
