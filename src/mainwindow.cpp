@@ -1850,11 +1850,12 @@ void MainWindow::autosaveProject()
         return;
     }
 
-    // writeProject updates the active path; restore the real project location.
+    // writeProject temporarily switches the active path to the recovery file.
+    // Restore the real project location and keep the dirty flag: an autosave is
+    // not a user save and must never make the window appear fully saved.
     m_projectPath = originalPath;
-    m_projectDirty = false;
     updateWindowTitle();
-    statusBar()->showMessage("Crash-recovery autosave created", 2500);
+    statusBar()->showMessage("Crash-recovery autosave created — project still has unsaved changes", 3500);
 }
 
 bool MainWindow::createProjectBackup(const QString &path)
