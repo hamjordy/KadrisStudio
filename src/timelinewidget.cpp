@@ -500,6 +500,7 @@ bool TimelineWidget::selectedClipInfo(ClipInfo *result) const
         result->scale = clip.scale; result->positionX = clip.positionX;
         result->positionY = clip.positionY;
         result->opacity = clip.opacity;
+        result->blur = clip.blur; result->sharpen = clip.sharpen; result->vignette = clip.vignette;
         result->blendMode = clip.blendMode;
         result->audioVolume = clip.audioVolume;
         result->audioMuted = clip.audioMuted;
@@ -679,6 +680,19 @@ int TimelineWidget::evaluatedContrast(int clipId, qint64 timelineTimeMs) const
 
 
 
+
+bool TimelineWidget::setClipImageEffects(int clipId, int blur, int sharpen, int vignette)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    Clip &clip = m_clips[index];
+    clip.blur = qBound(0, blur, 100);
+    clip.sharpen = qBound(0, sharpen, 100);
+    clip.vignette = qBound(0, vignette, 100);
+    emit timelineEdited();
+    update();
+    return true;
+}
 
 bool TimelineWidget::setClipBlendMode(int clipId, int blendMode)
 {
@@ -1140,6 +1154,9 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             item.insert("positionX", clip.positionX);
             item.insert("positionY", clip.positionY);
             item.insert("opacity", clip.opacity);
+        item.insert("blur", clip.blur);
+        item.insert("sharpen", clip.sharpen);
+        item.insert("vignette", clip.vignette);
             item.insert("blendMode", clip.blendMode);
             item.insert("audioVolume", clip.audioVolume);
             item.insert("audioMuted", clip.audioMuted);
@@ -1853,6 +1870,9 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
         clip.positionX = qBound(-100, item.value("positionX").toInt(0), 100);
         clip.positionY = qBound(-100, item.value("positionY").toInt(0), 100);
         clip.opacity = qBound(0, item.value("opacity").toInt(100), 100);
+        clip.blur = qBound(0, item.value("blur").toInt(0), 100);
+        clip.sharpen = qBound(0, item.value("sharpen").toInt(0), 100);
+        clip.vignette = qBound(0, item.value("vignette").toInt(0), 100);
         clip.blendMode = qBound(0, item.value("blendMode").toInt(0), 3);
         clip.audioVolume = qBound(0, item.value("audioVolume").toInt(100), 100);
         clip.audioMuted = item.value("audioMuted").toBool(false);
