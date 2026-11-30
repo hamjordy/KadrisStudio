@@ -512,26 +512,34 @@ void MainWindow::showWelcomeScreen()
     footer->addWidget(continueButton);
     root->addLayout(footer);
 
-    connect(newButton, &QPushButton::clicked, &dialog, &QDialog::accept);
-    connect(openButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+    int selectedAction = 0;
+    connect(newButton, &QPushButton::clicked, &dialog, [&]() {
+        selectedAction = 1;
+        dialog.accept();
+    });
+    connect(openButton, &QPushButton::clicked, &dialog, [&]() {
+        selectedAction = 2;
+        dialog.accept();
+    });
     connect(continueButton, &QPushButton::clicked, &dialog, &QDialog::accept);
-    connect(openRecentButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(openRecentButton, &QPushButton::clicked, &dialog, [&]() {
+        selectedAction = 3;
+        dialog.accept();
+    });
     connect(recentList, &QListWidget::itemDoubleClicked,
-        &dialog, [&dialog](QListWidgetItem *) { dialog.accept(); });
+        &dialog, [&](QListWidgetItem *) {
+            selectedAction = 3;
+            dialog.accept();
+        });
 
-    const int result = dialog.exec();
-    if (result != QDialog::Accepted)
+    if (dialog.exec() != QDialog::Accepted)
         return;
 
-    if (dialog.sender() == newButton) {
+    if (selectedAction == 1) {
         newProject();
-        return;
-    }
-    if (dialog.sender() == openButton) {
+    } else if (selectedAction == 2) {
         openProject();
-        return;
-    }
-    if (dialog.sender() == openRecentButton || dialog.sender() == recentList) {
+    } else if (selectedAction == 3) {
         QListWidgetItem *item = recentList->currentItem();
         if (item)
             openRecentProject(item->data(Qt::UserRole).toString());
