@@ -136,6 +136,10 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         double rate = 1.0;
         double videoTransitionIn = 0.0;
         double videoTransitionOut = 0.0;
+        double scale = 1.0;
+        double positionX = 0.0;
+        double positionY = 0.0;
+        double opacity = 1.0;
         qint64 timelineStartMs = 0;
         qint64 durationMs = 0;
         int volume = 100;
@@ -169,11 +173,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         if (track < 3) {
             const QJsonObject color = clip.value("color").toObject();
             const bool hasUnsupportedEffects =
-                clip.value("scale").toInt(100) != 100
-                || clip.value("positionX").toInt(0) != 0
-                || clip.value("positionY").toInt(0) != 0
-                || clip.value("opacity").toInt(100) != 100
-                || clip.value("blendMode").toInt(0) != 0
+                clip.value("blendMode").toInt(0) != 0
                 || color.value("brightness").toInt(0) != 0
                 || color.value("contrast").toInt(0) != 0
                 || color.value("saturation").toInt(100) != 100
@@ -203,6 +203,10 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.durationMs = qRound64(durationMs);
         segment.videoTransitionOut = qMax(0.0,
             clip.value("videoTransitionOutMs").toDouble(0.0)) / 1000.0;
+        segment.scale = qBound(10.0, clip.value("scale").toDouble(100.0), 300.0) / 100.0;
+        segment.positionX = qBound(-100.0, clip.value("positionX").toDouble(0.0), 100.0) / 100.0;
+        segment.positionY = qBound(-100.0, clip.value("positionY").toDouble(0.0), 100.0) / 100.0;
+        segment.opacity = qBound(0.0, clip.value("opacity").toDouble(100.0), 100.0) / 100.0;
         segment.volume = qBound(0, clip.value("audioVolume").toInt(100), 100);
         segment.fadeInMs = qMax(0, clip.value("fadeInMs").toInt(0));
         segment.fadeOutMs = qMax(0, clip.value("fadeOutMs").toInt(0));
@@ -290,17 +294,25 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                        .arg(segment.input).arg(number(segment.sourceIn))
                        .arg(number(segment.duration * segment.rate)).arg(number(segment.rate))
                        .arg(number(segment.start)).arg(fps).arg(width).arg(height);
-        if (segment.videoTransitionIn > 0.0) {
+        // Static transform and opacity mirror the Program Monitor coordinate system.
+        if (qAbs(segment.scale - 1.0) > 0.000001)
+            videoChain += QString(",scale=w=iw*%1:h=ih*%1").arg(number(segment.scale));
+        if (segment.videoTransitionIn > 0.0)
             videoChain += QString(",format=rgba,fade=t=in:st=%1:d=%2:alpha=1")
-                              .arg(number(segment.start))
-                              .arg(number(segment.videoTransitionIn));
-        }
+                              .arg(number(segment.start)).arg(number(segment.videoTransitionIn));
+        if (qAbs(segment.opacity - 1.0) > 0.000001)
+            videoChain += QString(",format=rgba,colorchannelmixer=aa=%1").arg(number(segment.opacity));
         videoChain += QString("[%1]").arg(label);
         filters << videoChain;
         const QString next = QString("mix%1").arg(layer);
-        filters << QString("[%1][%2]overlay=eof_action=pass:shortest=0:"
-                           "enable='gte(t,%3)'[%4]")
-                       .arg(current, label).arg(number(segment.start)).arg(next);
+        const QString overlayX = qAbs(segment.positionX) > 0.000001
+            ? QString("(W-w)/2+W*(%1)").arg(number(segment.positionX)) : "(W-w)/2";
+        const QString overlayY = qAbs(segment.positionY) > 0.000001
+            ? QString("(H-h)/2+H*(%1)").arg(number(segment.positionY)) : "(H-h)/2";
+        filters << QString("[%1][%2]overlay=x=%3:y=%4:eof_action=pass:shortest=0:"
+                           "enable='gte(t,%5)'[%6]")
+                       .arg(current, label, overlayX, overlayY)
+                       .arg(number(segment.start)).arg(next);
         current = next;
         ++layer;
     }
