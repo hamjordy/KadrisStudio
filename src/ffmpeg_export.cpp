@@ -143,6 +143,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         double brightness = 0.0;
         double contrast = 1.0;
         double saturation = 1.0;
+        double blur = 0.0;
+        double sharpen = 0.0;
+        double vignette = 0.0;
         qint64 timelineStartMs = 0;
         qint64 durationMs = 0;
         int volume = 100;
@@ -215,6 +218,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.contrast = (259.0 * (contrastValue + 255.0))
             / (255.0 * (259.0 - contrastValue));
         segment.saturation = saturationValue / 100.0;
+        segment.blur = qBound(0.0, clip.value("blur").toDouble(0.0), 100.0) / 100.0;
+        segment.sharpen = qBound(0.0, clip.value("sharpen").toDouble(0.0), 100.0) / 100.0;
+        segment.vignette = qBound(0.0, clip.value("vignette").toDouble(0.0), 100.0) / 100.0;
         segment.volume = qBound(0, clip.value("audioVolume").toInt(100), 100);
         segment.fadeInMs = qMax(0, clip.value("fadeInMs").toInt(0));
         segment.fadeOutMs = qMax(0, clip.value("fadeOutMs").toInt(0));
@@ -311,6 +317,17 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 .arg(number(segment.contrast))
                 .arg(number(segment.saturation));
         }
+        if (segment.blur > 0.000001) {
+            const double radius = qMax(1.0, segment.blur * 20.0);
+            videoChain += QString(",boxblur=luma_radius=%1:luma_power=1:chroma_radius=%1:chroma_power=1")
+                .arg(number(radius));
+        }
+        if (segment.sharpen > 0.000001) {
+            const double amount = segment.sharpen * 2.0;
+            videoChain += QString(",unsharp=5:5:%1:5:5:0") .arg(number(amount));
+        }
+        if (segment.vignette > 0.000001)
+            videoChain += QString(",vignette=angle=PI/4*%1").arg(number(segment.vignette));
         // Static transform and opacity mirror the Program Monitor coordinate system.
         if (qAbs(segment.scale - 1.0) > 0.000001)
             videoChain += QString(",scale=w=iw*%1:h=ih*%1").arg(number(segment.scale));
