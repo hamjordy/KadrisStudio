@@ -163,7 +163,9 @@ int main()
     // single alpha expression, avoiding per-filter fade timestamp drift.
     assert(dissolveGraph.contains("alpha(X,Y)"));
     assert(dissolveGraph.contains("(T-1.5)/0.5"));
-    assert(dissolveGraph.contains("(2-T)/0.5"));
+    // The incoming clip fades over the opaque outgoing layer; fading both
+    // clips would expose the black background and darken the dissolve.
+    assert(!dissolveGraph.contains("(2-T)/0.5"));
     assert(!dissolveGraph.contains("fade=t=in"));
     assert(!dissolveGraph.contains("fade=t=out"));
     assert(dissolveGraph.contains("format=rgba"));
@@ -190,11 +192,11 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{last, middle, first}, 1280, 720, 25, 1,
                                         "multiple-dissolves.mp4", &args, &error));
     const QString multipleDissolveGraph = args.join(" ");
-    assert(multipleDissolveGraph.count("alpha(X,Y)") == 3);
-    assert(multipleDissolveGraph.count("(T-1.5)/0.5") >= 1);
-    assert(multipleDissolveGraph.count("(2-T)/0.5") >= 1);
-    assert(multipleDissolveGraph.count("(T-3)/0.5") >= 1);
-    assert(multipleDissolveGraph.count("(3.5-T)/0.5") >= 1);
+    assert(multipleDissolveGraph.count("alpha(X,Y)") == 2);
+    assert(multipleDissolveGraph.count("(T-1.5)/0.5") == 1);
+    assert(multipleDissolveGraph.count("(T-3)/0.5") == 1);
+    assert(!multipleDissolveGraph.contains("(2-T)/0.5"));
+    assert(!multipleDissolveGraph.contains("(3.5-T)/0.5"));
     assert(!multipleDissolveGraph.contains("fade=t=in"));
     assert(!multipleDissolveGraph.contains("fade=t=out"));
     assert(multipleDissolveGraph.count(":eof_action=pass:shortest=0") == 3);
