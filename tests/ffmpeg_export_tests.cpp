@@ -107,7 +107,7 @@ int main()
                                         "animated-opacity.mp4", &args, &error));
     const QString animatedOpacityGraph = args.join(" ");
     assert(animatedOpacityGraph.contains("geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)'"));
-    assert(animatedOpacityGraph.contains("alpha(X,Y)*(0.8)"));
+    assert(animatedOpacityGraph.contains("alpha(X,Y)*((0.8)*(1))"));
     assert(animatedOpacityGraph.contains("T\\,1"));
     assert(animatedOpacityGraph.contains("0.2"));
 
