@@ -34,7 +34,7 @@ KadrisStudio is an independent, open-source Windows desktop video-editor project
 - Live peak metering and clipping indication on supported Qt 6.8+ builds.
 
 ### Export
-- FFmpeg-based asynchronous MP4 export with H.264 video and AAC audio, progress reporting, cancellation, and quality/encoding settings.
+- FFmpeg-based asynchronous MP4 export with H.264 video and AAC audio, progress reporting, cancellation, and quality/encoding settings. Completed MP4 files are checked with FFprobe for a valid video stream and duration.
 - Audio fades, audio-volume automation, a peak limiter, and unambiguous same-track audio crossfades are included in the export filter pipeline.
 - Paired video Cross Dissolve transitions are supported by the export renderer.
 - Automated tests exercise FFmpeg argument generation and, when FFmpeg is installed in the test environment, render and inspect real output media.
@@ -53,7 +53,7 @@ KadrisStudio is an independent, open-source Windows desktop video-editor project
 
 ## Build on Windows 11
 
-Requirements: Visual Studio 2022 C++ tools, CMake 3.24+, Ninja, and Qt 6.8+ with Widgets, Multimedia, MultimediaWidgets, and Svg. FFmpeg must also be available on `PATH` for timeline export.
+Requirements: Visual Studio 2022 C++ tools, CMake 3.24+, Ninja, and Qt 6.8+ with Widgets, Multimedia, MultimediaWidgets, and Svg. FFmpeg and FFprobe must also be available on `PATH` for timeline export and output verification (the standard FFmpeg Windows package includes both).
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64"
