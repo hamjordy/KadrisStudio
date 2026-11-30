@@ -49,6 +49,12 @@ if(BUILD_TESTING)
     target_include_directories(project-format-tests PRIVATE src)
     target_link_libraries(project-format-tests PRIVATE Qt6::Widgets)
     add_test(NAME project-format-tests COMMAND project-format-tests)
+
+    add_executable(project-recovery-tests tests/project_recovery_tests.cpp)
+    target_include_directories(project-recovery-tests PRIVATE src)
+    target_link_libraries(project-recovery-tests PRIVATE Qt6::Core)
+    add_test(NAME project-recovery-tests COMMAND project-recovery-tests)
+    target_compile_options(project-recovery-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     target_compile_options(project-format-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 
     add_executable(project-media-paths-tests tests/project_media_paths_tests.cpp)
