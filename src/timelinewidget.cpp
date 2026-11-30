@@ -2198,12 +2198,19 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
             ? formatTime(clip.durationMs)
             : QString("~%1").arg(formatTime(clip.durationMs));
         p.setPen(QColor("#f2f6f7"));
+        // Use a dedicated compact font and a taller text box so descenders
+        // are not clipped by the short timeline clip rows at Windows DPI scales.
+        const QFont timelineLabelFont = p.font();
+        QFont compactLabelFont = timelineLabelFont;
+        compactLabelFont.setPointSizeF(8.0);
+        p.setFont(compactLabelFont);
+        const int labelWidth = qMax(0, bounds.width() - 18);
+        const QString clipLabel = name + "  [" + durationLabel + "]";
         p.drawText(QRect(bounds.left() + 10, bounds.top() + 1,
-                         qMax(0, bounds.width() - 18), 16),
+                         labelWidth, 19),
             Qt::AlignVCenter | Qt::AlignLeft,
-            p.fontMetrics().elidedText(
-                name + "  [" + durationLabel + "]",
-                Qt::ElideRight, qMax(0, bounds.width() - 18)));
+            p.fontMetrics().elidedText(clipLabel, Qt::ElideRight, labelWidth));
+        p.setFont(timelineLabelFont);
 
         if (audio && !clip.waveformPeaks.isEmpty() && bounds.width() > 8) {
             const int centerY = bounds.top() + 25;
