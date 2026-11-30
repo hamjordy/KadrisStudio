@@ -37,11 +37,45 @@ jobs:
         run: choco install ffmpeg --no-progress -y
       - name: Run regression tests
         run: ctest --test-dir build --build-config Release --output-on-failure
-      - name: Stage application
+      - name: Stage and validate portable application
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           cmake --install build --prefix package --config Release
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release "package\kadris-studio.exe"
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
+          $requiredFiles = @(
+            "package\kadris-studio.exe",
+            "package\Qt6Core.dll",
+            "package\Qt6Widgets.dll",
+            "package\platforms\qwindows.dll"
+          )
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path $file)) { throw "Required deployment file is missing: $file" }
+          }
+          @'
+          KadrisStudio 0.1.0 - Windows x64 portable build
+
+          INSTALL / START
+          1. Extract the complete ZIP file to a writable folder.
+          2. Keep the extracted folder structure intact.
+          3. Start kadris-studio.exe.
+
+          VIDEO EXPORT REQUIREMENT
+          FFmpeg is not bundled with this build. Install a compatible FFmpeg
+          Windows build separately and add the folder containing ffmpeg.exe
+          to your system PATH. Open a new terminal and run: ffmpeg -version
+          Timeline MP4 export requires FFmpeg to be available on PATH.
+
+          IMPORTANT
+          This is a pre-release portable build, not a signed installer.
+          Back up important projects and inspect exported files before use.
+          Media format support depends on Windows, Qt Multimedia and installed codecs.
+          '@ | Set-Content -Path "package\README-FIRST.txt" -Encoding UTF8
+          Compress-Archive -Path "package\*" -DestinationPath "KadrisStudio-0.1.0-beta-Windows-x64.zip" -Force
+          if (-not (Test-Path "KadrisStudio-0.1.0-beta-Windows-x64.zip")) {
+            throw "Portable ZIP archive was not created."
+          }
       - name: Capture actual application screenshot
         shell: pwsh
         continue-on-error: true
@@ -88,5 +122,12 @@ jobs:
         with:
           name: KadrisStudio-Windows-x64
           path: package/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload portable Windows ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: KadrisStudio-Portable-Windows-x64
+          path: KadrisStudio-0.1.0-beta-Windows-x64.zip
           if-no-files-found: error
           retention-days: 14
