@@ -143,6 +143,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         double brightness = 0.0;
         double contrast = 1.0;
         double saturation = 1.0;
+        double shadows = 0.0;
+        double midtones = 0.0;
+        double highlights = 0.0;
         double blur = 0.0;
         double sharpen = 0.0;
         double vignette = 0.0;
@@ -180,9 +183,6 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             const QJsonObject color = clip.value("color").toObject();
             const bool hasUnsupportedEffects =
                 clip.value("blendMode").toInt(0) != 0
-                || color.value("shadows").toInt(0) != 0
-                || color.value("midtones").toInt(0) != 0
-                || color.value("highlights").toInt(0) != 0
                 || color.value("redCurve").toInt(0) != 0
                 || color.value("greenCurve").toInt(0) != 0
                 || color.value("blueCurve").toInt(0) != 0
@@ -218,6 +218,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.contrast = (259.0 * (contrastValue + 255.0))
             / (255.0 * (259.0 - contrastValue));
         segment.saturation = saturationValue / 100.0;
+        segment.shadows = qBound(-100, color.value("shadows").toInt(0), 100) / 100.0;
+        segment.midtones = qBound(-100, color.value("midtones").toInt(0), 100) / 100.0;
+        segment.highlights = qBound(-100, color.value("highlights").toInt(0), 100) / 100.0;
         segment.blur = qBound(0.0, clip.value("blur").toDouble(0.0), 100.0) / 100.0;
         segment.sharpen = qBound(0.0, clip.value("sharpen").toDouble(0.0), 100.0) / 100.0;
         segment.vignette = qBound(0.0, clip.value("vignette").toDouble(0.0), 100.0) / 100.0;
@@ -308,7 +311,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                        .arg(segment.input).arg(number(segment.sourceIn))
                        .arg(number(segment.duration * segment.rate)).arg(number(segment.rate))
                        .arg(number(segment.start)).arg(fps).arg(width).arg(height);
-        // Basic color correction is rendered in FFmpeg; advanced wheels/curves remain guarded.
+        // Basic correction and the three tonal wheels are rendered in FFmpeg.
         if (qAbs(segment.brightness) > 0.000001
             || qAbs(segment.contrast - 1.0) > 0.000001
             || qAbs(segment.saturation - 1.0) > 0.000001) {
@@ -316,6 +319,19 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 .arg(number(segment.brightness))
                 .arg(number(segment.contrast))
                 .arg(number(segment.saturation));
+        }
+        if (qAbs(segment.shadows) > 0.000001
+            || qAbs(segment.midtones) > 0.000001
+            || qAbs(segment.highlights) > 0.000001) {
+            // The Program Monitor's wheel controls warm/cool the image by shifting
+            // red and blue in each tonal range; colorbalance provides the matching ranges.
+            const double shadowShift = segment.shadows * 42.0 / 255.0;
+            const double midtoneShift = segment.midtones * 42.0 / 255.0;
+            const double highlightShift = segment.highlights * 42.0 / 255.0;
+            videoChain += QString(",colorbalance=rs=%1:gs=0:bs=%2:rm=%3:gm=0:bm=%4:rh=%5:gh=0:bh=%6:pl=0")
+                .arg(number(shadowShift)).arg(number(-shadowShift))
+                .arg(number(midtoneShift)).arg(number(-midtoneShift))
+                .arg(number(highlightShift)).arg(number(-highlightShift));
         }
         if (segment.blur > 0.000001) {
             const double radius = qMax(1.0, segment.blur * 20.0);
