@@ -662,9 +662,9 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{transformed}, 1280, 720, 25, 1,
                                         "transformed.mp4", &args, &error));
     const QString transformGraph = args.join(" ");
-    assert(transformGraph.contains("scale=w=iw*1.5:h=ih*1.5"));
-    assert(transformGraph.contains("colorchannelmixer=aa=0.5"));
-    assert(transformGraph.contains("overlay=x=(W-w)/2+W*(0.25):y=(H-h)/2+H*(-0.1)"));
+    assert(transformGraph.contains("scale=w=iw*'1.5':h=ih*'1.5':eval=frame"));
+    assert(transformGraph.contains("geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='clip(alpha(X,Y)*((0.5)*(1)),0,255)'"));
+    assert(transformGraph.contains("overlay=x='(W-w)/2+W*(0.25)':y='(H-h)/2+H*(-0.1)':eval=frame"));
 
     QJsonObject graded = video;
     graded.insert("color", QJsonObject{
@@ -672,7 +672,7 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{graded}, 1280, 720, 25, 1,
                                         "graded.mp4", &args, &error));
     const QString gradeGraph = args.join(" ");
-    assert(gradeGraph.contains("eq=brightness=039216:contrast=1:saturation=1.5"));
+    assert(gradeGraph.contains("eq=brightness='0.039216':contrast='1':saturation=1.5:eval=frame"));
     QJsonObject wheeled = video;
     wheeled.insert("color", QJsonObject{
         {"brightness", 0}, {"contrast", 0}, {"saturation", 100},
@@ -680,8 +680,8 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{wheeled}, 1280, 720, 25, 1,
                                         "wheeled.mp4", &args, &error));
     const QString wheelGraph = args.join(" ");
-    assert(wheelGraph.contains("colorbalance=rs=082353:gs=0:bs=-082353"));
-    assert(wheelGraph.contains("rm=-041176:gm=0:bm=041176"));
+    assert(wheelGraph.contains("colorbalance=rs=0.082353:gs=0:bs=-0.082353"));
+    assert(wheelGraph.contains("rm=-0.041176:gm=0:bm=0.041176"));
     assert(wheelGraph.contains("rh=0.123529:gh=0:bh=-0.123529"));
     QJsonObject rgbGamma = video;
     rgbGamma.insert("color", QJsonObject{
@@ -690,7 +690,7 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{rgbGamma}, 1280, 720, 25, 1,
                                         "rgb-gamma.mp4", &args, &error));
     const QString gammaGraph = args.join(" ");
-    assert(gammaGraph.contains("lutrgb=r='pow(val/255,0.77107)*255':g='pow(val/255,1.414214)*255':b='pow(val/255,0.84896)*255'"));
+    assert(gammaGraph.contains("lutrgb=r='pow(val/255,0.707107)*255':g='pow(val/255,1.414214)*255':b='pow(val/255,0.840896)*255'"));
     const QStringList blendModeNames{"", "multiply", "screen", "overlay"};
     for (int blendMode = 1; blendMode <= 3; ++blendMode) {
         QJsonObject blendedVideo = video;
@@ -702,9 +702,9 @@ int main()
         const QString blendGraph = args.join(" ");
         const QString mode = blendModeNames.at(blendMode);
         assert(blendGraph.contains("color=black@0"));
-        assert(blendGraph.contains("format=gbrap"));
+        assert(blendGraph.contains("format=gbrp"));
         assert(blendGraph.contains("alphaextract"));
-        assert(blendGraph.contains("maskedmerge=planes=7"));
+        assert(blendGraph.contains("alphamerge"));
         assert(blendGraph.contains("c0_mode=" + mode));
         assert(blendGraph.contains("c1_mode=" + mode));
         assert(blendGraph.contains("c2_mode=" + mode));
