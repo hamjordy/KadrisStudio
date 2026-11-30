@@ -25,6 +25,7 @@
 #include <QStandardPaths>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFrame>
 #include <QDir>
 #include <QGroupBox>
 #include <QHBoxLayout>
