@@ -429,6 +429,13 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         if (segment.videoTransitionIn > 0.0)
             videoChain += QString(",format=rgba,fade=t=in:st=%1:d=%2:alpha=1")
                               .arg(number(segment.start)).arg(number(segment.videoTransitionIn));
+        if (segment.videoTransitionOut > 0.0) {
+            const double transitionOutStart =
+                segment.start + segment.duration - segment.videoTransitionOut;
+            videoChain += QString(",format=rgba,fade=t=out:st=%1:d=%2:alpha=1")
+                              .arg(number(transitionOutStart))
+                              .arg(number(segment.videoTransitionOut));
+        }
         if (!segment.opacityKeyframes.isEmpty()) {
             // Keyframe times are clip-local; geq's T is sequence time after setpts.
             QString expression = number(segment.opacityKeyframes.last().y());
