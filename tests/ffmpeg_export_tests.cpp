@@ -322,6 +322,32 @@ int main()
         assert(static_cast<unsigned char>(gradedPixels[1]) > 80);
         assert(static_cast<unsigned char>(gradedPixels[2]) > 80);
 
+        // Render per-channel gamma through the same FFmpeg path used by exports.
+        const QString gammaRenderPath = renderDir.filePath("rgb-gamma-render.mp4");
+        QJsonObject gammaRuntimeClip = gradedRuntimeClip;
+        gammaRuntimeClip.insert("color", QJsonObject{
+            {"brightness", 0}, {"contrast", 0}, {"saturation", 100},
+            {"redCurve", 50}, {"greenCurve", -50}, {"blueCurve", 25}});
+        assert(FfmpegExport::buildArguments(QJsonArray{gammaRuntimeClip},
+            64, 64, 25, 1, gammaRenderPath, &args, &error));
+        QProcess gammaRenderer;
+        gammaRenderer.start(ffmpegPath, args);
+        assert(gammaRenderer.waitForStarted(10000));
+        assert(gammaRenderer.waitForFinished(120000));
+        if (gammaRenderer.exitStatus() != QProcess::NormalExit || gammaRenderer.exitCode() != 0)
+            qCritical().noquote() << "RGB gamma render failed:" << gammaRenderer.readAllStandardError();
+        assert(gammaRenderer.exitStatus() == QProcess::NormalExit && gammaRenderer.exitCode() == 0);
+        QProcess gammaSampler;
+        gammaSampler.start(ffmpegPath, {"-v", "error", "-ss", "0.5", "-i",
+            gammaRenderPath, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
+        assert(gammaSampler.waitForStarted(10000));
+        assert(gammaSampler.waitForFinished(60000));
+        assert(gammaSampler.exitStatus() == QProcess::NormalExit && gammaSampler.exitCode() == 0);
+        const QByteArray gammaPixels = gammaSampler.readAllStandardOutput();
+        assert(gammaPixels.size() >= 3);
+        assert(static_cast<unsigned char>(gammaPixels[0])
+               > static_cast<unsigned char>(gammaPixels[1]) + 10);
+
         const QString audioSourcePath = renderDir.filePath("tone.wav");
         const QString animatedAudioPath = renderDir.filePath("animated-audio.mp4");
         QProcess audioGenerator;
