@@ -70,7 +70,7 @@ Replace the Qt path with your local Qt installation. The GitHub Actions Windows 
 - `docs/` — roadmap and technical notes
 - `.github/workflows/` — CI workflows
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for development milestones.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for development milestones and [docs/BETA-0.1-TEST-CHECKLIST.md](docs/BETA-0.1-TEST-CHECKLIST.md) for the hands-on Windows beta test checklist.
 
 ## License and project identity
 
