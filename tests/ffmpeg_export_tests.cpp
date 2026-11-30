@@ -96,6 +96,20 @@ int main()
     assert(args.contains("48000"));
     assert(args.last() == "render.mp4");
 
+    QJsonObject animatedOpacity = video;
+    animatedOpacity.insert("opacity", 80);
+    animatedOpacity.insert("opacityKeyframes", QJsonArray{
+        QJsonObject{{"timeMs", 0}, {"value", 20}},
+        QJsonObject{{"timeMs", 1000}, {"value", 100}}
+    });
+    assert(FfmpegExport::buildArguments(QJsonArray{animatedOpacity}, 1280, 720, 25, 1,
+                                        "animated-opacity.mp4", &args, &error));
+    const QString animatedOpacityGraph = args.join(" ");
+    assert(animatedOpacityGraph.contains("geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)'"));
+    assert(animatedOpacityGraph.contains("alpha(X,Y)*(0.8)"));
+    assert(animatedOpacityGraph.contains("T\\,1"));
+    assert(animatedOpacityGraph.contains("0.200000"));
+
     QJsonObject imageEffects = video;
     imageEffects.insert("blur", 25);
     imageEffects.insert("sharpen", 50);
