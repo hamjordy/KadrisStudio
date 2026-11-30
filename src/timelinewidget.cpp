@@ -1157,9 +1157,9 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             item.insert("positionX", clip.positionX);
             item.insert("positionY", clip.positionY);
             item.insert("opacity", clip.opacity);
-        item.insert("blur", clip.blur);
-        item.insert("sharpen", clip.sharpen);
-        item.insert("vignette", clip.vignette);
+            item.insert("blur", clip.blur);
+            item.insert("sharpen", clip.sharpen);
+            item.insert("vignette", clip.vignette);
             item.insert("blendMode", clip.blendMode);
             item.insert("audioVolume", clip.audioVolume);
             item.insert("audioMuted", clip.audioMuted);
@@ -1754,6 +1754,9 @@ QJsonArray TimelineWidget::toJson() const
         item.insert("positionX", clip.positionX);
         item.insert("positionY", clip.positionY);
         item.insert("opacity", clip.opacity);
+        item.insert("blur", clip.blur);
+        item.insert("sharpen", clip.sharpen);
+        item.insert("vignette", clip.vignette);
         item.insert("blendMode", clip.blendMode);
         item.insert("audioVolume", clip.audioVolume);
         item.insert("audioMuted", clip.audioMuted);
