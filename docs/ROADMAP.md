@@ -79,10 +79,10 @@ This roadmap distinguishes implemented prototype functionality from work still r
 
 ## Immediate priorities
 
-1. Add automated crash/restart recovery tests and rotating project backups.
-2. Complete direct open/edit/save-back navigation for nested sequences, with safe parent/child project-state handling.
-3. Improve frame-accurate preview compositing and robust audio/video synchronization.
-4. Add batch export queueing and reliable retry/recovery for interrupted renders.
+1. Add end-to-end crash/restart recovery tests and verify backup rotation, restore, and discard behavior.
+2. Improve frame-accurate preview compositing and robust audio/video synchronization across mixed frame rates.
+3. Add a batch export queue with cancellation, retry, and recovery after interrupted renders.
+4. Expand media metadata, searchable bins, thumbnail generation, and drag-and-drop import.
 5. Expand hands-on Windows testing across different PCs, media formats, and long editing sessions.
 
 ## Long-term target
