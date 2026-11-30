@@ -153,6 +153,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
     struct Segment {
         int input = -1;
         int track = 0;
+        int blendMode = 0;
         double start = 0.0;
         double duration = 0.0;
         double sourceIn = 0.0;
@@ -211,12 +212,10 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             || rate <= 0.0 || !qIsFinite(rate))
             return fail(QString("Clip %1 has invalid timing or track data.")
                         .arg(clip.value("id").toInt()));
-        if (track < 3 && clip.value("blendMode").toInt(0) != 0)
-            return fail(QString("Clip %1 uses a blend mode that is not supported by MP4 export yet.")
-                        .arg(clip.value("id").toInt()));
         Segment segment;
         segment.input = inputIndex++;
         segment.track = track;
+        segment.blendMode = track < 3 ? qBound(0, clip.value("blendMode").toInt(0), 3) : 0;
         segment.start = startMs / 1000.0;
         segment.duration = durationMs / 1000.0;
         segment.sourceIn = sourceInMs / 1000.0;
@@ -372,7 +371,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         QString videoChain = QString("[%1:v:0]trim=start=%2:duration=%3,"
                            "setpts=(PTS-STARTPTS)/%4+%5/TB,"
                            "fps=%6,scale=%7:%8:force_original_aspect_ratio=decrease,"
-                           "pad=%7:%8:(ow-iw)/2:(oh-ih)/2,setsar=1")
+                           "pad=%7:%8:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,format=rgba")
                        .arg(segment.input).arg(number(segment.sourceIn))
                        .arg(number(segment.duration * segment.rate)).arg(number(segment.rate))
                        .arg(number(segment.start)).arg(fps).arg(width).arg(height);
@@ -462,10 +461,31 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             segment.positionYKeyframes, segment.positionY, segment.start);
         const QString overlayX = QString("(W-w)/2+W*(%1)").arg(xExpression);
         const QString overlayY = QString("(H-h)/2+H*(%1)").arg(yExpression);
-        filters << QString("[%1][%2]overlay=x='%3':y='%4':eval=frame:eof_action=pass:shortest=0:"
-                           "enable='gte(t,%5)'[%6]")
-                       .arg(current, label, overlayX, overlayY)
-                       .arg(number(segment.start)).arg(next);
+        if (segment.blendMode == 0) {
+            filters << QString("[%1][%2]overlay=x='%3':y='%4':eval=frame:eof_action=pass:shortest=0:"
+                               "enable='gte(t,%5)'[%6]")
+                           .arg(current, label, overlayX, overlayY)
+                           .arg(number(segment.start)).arg(next);
+        } else {
+            // Blend only the visible pixels of the upper clip. Its transparent
+            // padding is converted to an alpha mask so black letterbox pixels
+            // never contaminate the lower video layer.
+            const QString base = QString("blendbase%1").arg(layer);
+            const QString blendLayer = QString("blendlayer%1").arg(layer);
+            const QString maskLayer = QString("blendmasklayer%1").arg(layer);
+            const QString blendResult = QString("blendresult%1").arg(layer);
+            const QString mask = QString("blendmask%1").arg(layer);
+            filters << QString("[%1]format=rgba[%2]").arg(current, base);
+            filters << QString("[%1]split=2[%2][%3]")
+                           .arg(label, blendLayer, maskLayer);
+            const QString mode = segment.blendMode == 1 ? "multiply"
+                : segment.blendMode == 2 ? "screen" : "overlay";
+            filters << QString("[%1][%2]blend=c0_mode=%3:c1_mode=%3:c2_mode=%3:c3_expr='A':shortest=1[%4]")
+                           .arg(base, blendLayer, mode, blendResult);
+            filters << QString("[%1]alphaextract[%2]").arg(maskLayer, mask);
+            filters << QString("[%1][%2][%3]maskedmerge=planes=7[%4]")
+                           .arg(base, blendResult, mask, next);
+        }
         current = next;
         ++layer;
     }
