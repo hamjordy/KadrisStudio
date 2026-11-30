@@ -723,7 +723,7 @@ int main()
     const QString nestedGraph = args.join(" ");
     assert(!nestedGraph.contains("nest://"));
     assert(nestedGraph.contains("+3.25/TB"));
-    assert(nestedGraph.contains("+3.5/TB"));
+    assert(nestedGraph.contains("adelay=3500|3500[a0]"));
     assert(nestedGraph.contains("amix=inputs=1"));
 
     QJsonObject unsupportedNested = nested;
