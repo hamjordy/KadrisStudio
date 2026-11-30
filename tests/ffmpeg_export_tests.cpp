@@ -218,6 +218,60 @@ int main()
         createColorSource("red", redSourcePath);
         createColorSource("blue", blueSourcePath);
 
+        // End-to-end test all three compositing modes against known solid colors.
+        // Multiply(red, blue) is black; Screen is magenta; Overlay preserves red.
+        const QStringList expectedBlendPixels{"", "0,0,0", "255,0,255", "255,0,0"};
+        for (int blendMode = 1; blendMode <= 3; ++blendMode) {
+            const QString blendOutputPath = renderDir.filePath(
+                QString("blend-mode-%1.mp4").arg(blendMode));
+            QJsonObject lower = video;
+            lower.insert("path", redSourcePath);
+            lower.insert("track", 0);
+            lower.insert("timelineStartMs", 0);
+            lower.insert("sourceInMs", 0);
+            lower.insert("durationMs", 1500);
+            lower.insert("playbackRate", 1.0);
+            QJsonObject upper = lower;
+            upper.insert("path", blueSourcePath);
+            upper.insert("track", 1);
+            upper.insert("blendMode", blendMode);
+            assert(FfmpegExport::buildArguments(QJsonArray{lower, upper},
+                64, 64, 25, 1, blendOutputPath, &args, &error));
+            QProcess blendRenderer;
+            blendRenderer.start(ffmpegPath, args);
+            assert(blendRenderer.waitForStarted(10000));
+            assert(blendRenderer.waitForFinished(120000));
+            if (blendRenderer.exitStatus() != QProcess::NormalExit
+                || blendRenderer.exitCode() != 0)
+                qCritical().noquote() << "Blend-mode render failed:"
+                                      << blendRenderer.readAllStandardError();
+            assert(blendRenderer.exitStatus() == QProcess::NormalExit
+                   && blendRenderer.exitCode() == 0);
+            QProcess pixelSampler;
+            pixelSampler.start(ffmpegPath, {"-v", "error", "-ss", "0.5",
+                "-i", blendOutputPath, "-vf", "crop=1:1:32:32",
+                "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
+            assert(pixelSampler.waitForStarted(10000));
+            assert(pixelSampler.waitForFinished(60000));
+            assert(pixelSampler.exitStatus() == QProcess::NormalExit
+                   && pixelSampler.exitCode() == 0);
+            const QByteArray pixel = pixelSampler.readAllStandardOutput();
+            assert(pixel.size() >= 3);
+            const QString actualPixel = QString("%1,%2,%3")
+                .arg(static_cast<unsigned char>(pixel[0]))
+                .arg(static_cast<unsigned char>(pixel[1]))
+                .arg(static_cast<unsigned char>(pixel[2]));
+            const QString expectedPixel = expectedBlendPixels.at(blendMode);
+            if (actualPixel != expectedPixel)
+                qWarning().noquote() << "Blend mode" << blendMode
+                                     << "pixel was" << actualPixel
+                                     << "expected near" << expectedPixel;
+            const auto channels = expectedPixel.split(',');
+            assert(qAbs(actualPixel.split(',').at(0).toInt() - channels.at(0).toInt()) < 20);
+            assert(qAbs(actualPixel.split(',').at(1).toInt() - channels.at(1).toInt()) < 20);
+            assert(qAbs(actualPixel.split(',').at(2).toInt() - channels.at(2).toInt()) < 20);
+        }
+
         // Render all three per-clip image effects through real FFmpeg filters.
         const QString effectsSourcePath = renderDir.filePath("effects-source.mp4");
         const QString effectsOutputPath = renderDir.filePath("image-effects.mp4");
@@ -583,23 +637,23 @@ int main()
                                         "rgb-gamma.mp4", &args, &error));
     const QString gammaGraph = args.join(" ");
     assert(gammaGraph.contains("lutrgb=r='pow(val/255,0.707107)*255':g='pow(val/255,1.414214)*255':b='pow(val/255,0.840896)*255'"));
-    for (const auto &blendCase : {
-             qMakePair(1, QString("multiply")),
-             qMakePair(2, QString("screen")),
-             qMakePair(3, QString("overlay"))}) {
+    const QStringList blendModeNames{"", "multiply", "screen", "overlay"};
+    for (int blendMode = 1; blendMode <= 3; ++blendMode) {
         QJsonObject blendedVideo = video;
         blendedVideo.insert("track", 1);
-        blendedVideo.insert("blendMode", blendCase.first);
+        blendedVideo.insert("blendMode", blendMode);
         assert(FfmpegExport::buildArguments(QJsonArray{video, blendedVideo},
                                             1280, 720, 25, 1,
                                             "blend-mode.mp4", &args, &error));
         const QString blendGraph = args.join(" ");
+        const QString mode = blendModeNames.at(blendMode);
         assert(blendGraph.contains("color=black@0"));
+        assert(blendGraph.contains("format=gbrap"));
         assert(blendGraph.contains("alphaextract"));
         assert(blendGraph.contains("maskedmerge=planes=7"));
-        assert(blendGraph.contains("c0_mode=" + blendCase.second));
-        assert(blendGraph.contains("c1_mode=" + blendCase.second));
-        assert(blendGraph.contains("c2_mode=" + blendCase.second));
+        assert(blendGraph.contains("c0_mode=" + mode));
+        assert(blendGraph.contains("c1_mode=" + mode));
+        assert(blendGraph.contains("c2_mode=" + mode));
     }
 
     QJsonObject nestedVideo = video;
