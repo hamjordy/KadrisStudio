@@ -161,6 +161,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         double audioTransitionIn = 0.0;
         double audioTransitionOut = 0.0;
         QVector<QPointF> audioVolumeKeyframes;
+        QVector<QPointF> opacityKeyframes;
         bool muted = false;
     };
     QVector<Segment> video;
@@ -189,7 +190,6 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 clip.value("blendMode").toInt(0) != 0
                 || !clip.value("brightnessKeyframes").toArray().isEmpty()
                 || !clip.value("contrastKeyframes").toArray().isEmpty()
-                || !clip.value("opacityKeyframes").toArray().isEmpty()
                 || !clip.value("transformKeyframes").toArray().isEmpty();
             if (hasUnsupportedEffects)
                 return fail(QString("Clip %1 uses effects not yet supported by this first export renderer.")
@@ -211,6 +211,16 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.positionX = qBound(-100.0, clip.value("positionX").toDouble(0.0), 100.0) / 100.0;
         segment.positionY = qBound(-100.0, clip.value("positionY").toDouble(0.0), 100.0) / 100.0;
         segment.opacity = qBound(0.0, clip.value("opacity").toDouble(100.0), 100.0) / 100.0;
+        const QJsonArray opacityFrames = clip.value("opacityKeyframes").toArray();
+        for (const QJsonValue &frameValue : opacityFrames) {
+            if (!frameValue.isObject()) continue;
+            const QJsonObject frame = frameValue.toObject();
+            const double time = qBound(0.0, frame.value("timeMs").toDouble() / 1000.0, segment.duration);
+            const double value = qBound(0.0, frame.value("value").toDouble(100.0) / 100.0, 1.0);
+            segment.opacityKeyframes.append(QPointF(time, value));
+        }
+        std::sort(segment.opacityKeyframes.begin(), segment.opacityKeyframes.end(),
+                  [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
         const QJsonObject color = clip.value("color").toObject();
         const int brightnessValue = qBound(-100, color.value("brightness").toInt(0), 100);
         const int contrastValue = qBound(-100, color.value("contrast").toInt(0), 100);
@@ -362,8 +372,29 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         if (segment.videoTransitionIn > 0.0)
             videoChain += QString(",format=rgba,fade=t=in:st=%1:d=%2:alpha=1")
                               .arg(number(segment.start)).arg(number(segment.videoTransitionIn));
-        if (qAbs(segment.opacity - 1.0) > 0.000001)
+        if (!segment.opacityKeyframes.isEmpty()) {
+            // Keyframe times are clip-local; geq's T is sequence time after setpts.
+            QString expression = number(segment.opacityKeyframes.last().y());
+            for (int i = segment.opacityKeyframes.size() - 2; i >= 0; --i) {
+                const QPointF left = segment.opacityKeyframes.at(i);
+                const QPointF right = segment.opacityKeyframes.at(i + 1);
+                const double span = qMax(0.000001, right.x() - left.x());
+                const QString interpolated = QString("%1+(%2)*((T-%3)/%4)")
+                    .arg(number(left.y()))
+                    .arg(number(right.y() - left.y()))
+                    .arg(number(segment.start + left.x()))
+                    .arg(number(span));
+                expression = QString("if(lt(T\\,%1)\\,%2\\,%3)")
+                    .arg(number(segment.start + right.x()), interpolated, expression);
+            }
+            const QPointF first = segment.opacityKeyframes.first();
+            expression = QString("if(lt(T\\,%1)\\,%2\\,%3)")
+                .arg(number(segment.start + first.x()), number(first.y()), expression);
+            videoChain += QString(",format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='clip(alpha(X,Y)*(%1)*%2,0,255)'")
+                .arg(number(segment.opacity), expression);
+        } else if (qAbs(segment.opacity - 1.0) > 0.000001) {
             videoChain += QString(",format=rgba,colorchannelmixer=aa=%1").arg(number(segment.opacity));
+        }
         videoChain += QString("[%1]").arg(label);
         filters << videoChain;
         const QString next = QString("mix%1").arg(layer);
