@@ -373,7 +373,7 @@ int main()
         const QByteArray midpoint = readPixelAt("1.75");
         const QByteArray after = readPixelAt("2.25");
         auto logRgb = [](const char *label, const QByteArray &pixel) {
-            qInfo().noquote() << label << "RGB:"
+            qCritical().noquote() << label << "RGB:"
                 << static_cast<unsigned char>(pixel[0])
                 << static_cast<unsigned char>(pixel[1])
                 << static_cast<unsigned char>(pixel[2]);
