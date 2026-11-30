@@ -1055,6 +1055,9 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
         clip.positionX = item.value("positionX").toInt(0);
         clip.positionY = item.value("positionY").toInt(0);
         clip.opacity = item.value("opacity").toInt(100);
+        clip.blur = qBound(0, item.value("blur").toInt(0), 100);
+        clip.sharpen = qBound(0, item.value("sharpen").toInt(0), 100);
+        clip.vignette = qBound(0, item.value("vignette").toInt(0), 100);
         clip.blendMode = item.value("blendMode").toInt(0);
         clip.audioVolume = item.value("audioVolume").toInt(100);
         clip.audioMuted = item.value("audioMuted").toBool(false);
