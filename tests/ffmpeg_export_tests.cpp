@@ -614,7 +614,10 @@ int main()
         const double incomingAfter = readBandRms("2.35", 780, 980);
         const double outgoingMid = readBandRms("1.45", 380, 500);
         const double incomingMid = readBandRms("1.45", 780, 980);
-        std::fprintf(stderr, "Audio crossfade RMS: outgoing before=%.2f after=%.2f mid=%.2f; incoming before=%.2f after=%.2f mid=%.2f\\n",\n            outgoingBefore, outgoingAfter, outgoingMid, incomingBefore, incomingAfter, incomingMid);\n        std::fflush(stderr);\n        assert(outgoingBefore > outgoingAfter * 4);
+        std::fprintf(stderr, "Audio crossfade RMS: outgoing before=%.2f after=%.2f mid=%.2f; incoming before=%.2f after=%.2f mid=%.2f\\n",
+            outgoingBefore, outgoingAfter, outgoingMid, incomingBefore, incomingAfter, incomingMid);
+        std::fflush(stderr);
+        assert(outgoingBefore > outgoingAfter * 4);
         assert(incomingAfter > incomingBefore * 4);
         assert(outgoingMid > 100 && incomingMid > 100);
     } else {
