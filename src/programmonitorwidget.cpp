@@ -147,10 +147,20 @@ void ProgramMonitorWidget::rebuildCorrectedFrames()
 
 void ProgramMonitorWidget::setImageEffects(int blur, int sharpen, int vignette)
 {
-    m_blur = qBound(0, blur, 100);
-    m_sharpen = qBound(0, sharpen, 100);
-    m_vignette = qBound(0, vignette, 100);
-    rebuildCorrectedFrames();
+    for (int track = 0; track < kLayerCount; ++track)
+        setTrackImageEffects(track, blur, sharpen, vignette);
+}
+
+void ProgramMonitorWidget::setTrackImageEffects(int track, int blur, int sharpen, int vignette)
+{
+    if (track < 0 || track >= kLayerCount) return;
+    ImageEffects &effects = m_imageEffects[static_cast<size_t>(track)];
+    const ImageEffects next{qBound(0, blur, 100), qBound(0, sharpen, 100),
+                            qBound(0, vignette, 100)};
+    if (effects.blur == next.blur && effects.sharpen == next.sharpen
+        && effects.vignette == next.vignette) return;
+    effects = next;
+    rebuildCorrectedFrame(track);
     update();
 }
 
@@ -203,7 +213,8 @@ void ProgramMonitorWidget::rebuildCorrectedFrame(int frameIndex)
                 line[x] = qRgba(red, green, blue, qAlpha(pixel));
             }
         }
-        if (m_blur > 0 || m_sharpen > 0) {
+        const ImageEffects &effects = m_imageEffects[static_cast<size_t>(frameIndex)];
+        if (effects.blur > 0 || effects.sharpen > 0) {
             const QImage source = image;
             for (int y = 1; y < image.height() - 1; ++y) {
                 QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
@@ -224,8 +235,8 @@ void ProgramMonitorWidget::rebuildCorrectedFrame(int frameIndex)
                     int channels[3] = {qRed(center), qGreen(center), qBlue(center)};
                     for (int c = 0; c < 3; ++c) {
                         const double blurred = (sums[c] + channels[c]) / 9.0;
-                        const double blurMix = m_blur / 100.0;
-                        const double sharpenMix = m_sharpen / 100.0;
+                        const double blurMix = effects.blur / 100.0;
+                        const double sharpenMix = effects.sharpen / 100.0;
                         const double sharpened = channels[c] * 2.0 - neighbors[c] / 4.0;
                         channels[c] = qBound(0, qRound(channels[c] * (1.0 - blurMix)
                             + blurred * blurMix + (sharpened - channels[c]) * sharpenMix), 255);
@@ -234,7 +245,7 @@ void ProgramMonitorWidget::rebuildCorrectedFrame(int frameIndex)
                 }
             }
         }
-        if (m_vignette > 0) {
+        if (effects.vignette > 0) {
             const double cx = (image.width() - 1) / 2.0;
             const double cy = (image.height() - 1) / 2.0;
             const double maxDistance = std::sqrt(cx * cx + cy * cy);
@@ -242,7 +253,7 @@ void ProgramMonitorWidget::rebuildCorrectedFrame(int frameIndex)
                 QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
                 for (int x = 0; x < image.width(); ++x) {
                     const double distance = std::sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
-                    const double amount = (m_vignette / 100.0) * qBound(0.0, distance / maxDistance, 1.0) * 0.72;
+                    const double amount = (effects.vignette / 100.0) * qBound(0.0, distance / maxDistance, 1.0) * 0.72;
                     const QRgb p = line[x];
                     line[x] = qRgba(qRound(qRed(p) * (1.0 - amount)),
                         qRound(qGreen(p) * (1.0 - amount)),
