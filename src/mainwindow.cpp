@@ -1558,8 +1558,12 @@ void MainWindow::openProject()
         if (choice == QMessageBox::Yes) {
             if (readProject(recoveryPath)) {
                 m_projectPath = path;
+                // The recovered snapshot is newer than the saved project on disk.
+                // Keep it dirty until the user explicitly saves the recovered work.
+                m_projectDirty = true;
                 updateWindowTitle();
-                statusBar()->showMessage("Recovered the latest autosaved project", 6000);
+                statusBar()->showMessage(
+                    "Recovered the latest autosave — save the project to keep these changes", 7000);
                 return;
             }
             QMessageBox::warning(this, "Recover Project",
@@ -1617,10 +1621,13 @@ void MainWindow::recoverUntitledProject()
     }
 
     if (readProject(recoveryPath)) {
-        // Keep this as an untitled project; the next manual save will ask for a filename.
+        // This session has never been saved as a project. Keep it dirty so closing
+        // the application prompts the user to save it with a filename.
         m_projectPath.clear();
+        m_projectDirty = true;
         updateWindowTitle();
-        statusBar()->showMessage("Recovered the previous unsaved session", 6000);
+        statusBar()->showMessage(
+            "Recovered unsaved session — use Save As to keep this project", 7000);
     } else {
         QMessageBox::warning(this, "Recover Unsaved Session",
             "The recovery file could not be opened and will be discarded.");
