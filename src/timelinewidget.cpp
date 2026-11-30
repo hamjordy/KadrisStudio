@@ -681,6 +681,83 @@ int TimelineWidget::evaluatedContrast(int clipId, qint64 timelineTimeMs) const
 
 
 
+bool TimelineWidget::addSaturationKeyframe(int clipId, qint64 timelineTimeMs, int value)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    Clip &clip = m_clips[index];
+    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+                                            clip.durationMs);
+    const qint64 snappedTime = m_timebase.snapMilliseconds(localTime);
+    for (Keyframe &keyframe : clip.saturationKeyframes) {
+        if (keyframe.timeMs == snappedTime) {
+            keyframe.value = qBound(0, value, 200);
+            update();
+            emit timelineEdited();
+            return true;
+        }
+    }
+    clip.saturationKeyframes.append({snappedTime, static_cast<double>(qBound(0, value, 200))});
+    std::sort(clip.saturationKeyframes.begin(), clip.saturationKeyframes.end(),
+        [](const Keyframe &a, const Keyframe &b) { return a.timeMs < b.timeMs; });
+    update();
+    emit timelineEdited();
+    return true;
+}
+
+bool TimelineWidget::removeSaturationKeyframeAt(int clipId, qint64 timelineTimeMs)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    Clip &clip = m_clips[index];
+    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    int nearest = -1;
+    qint64 distance = std::numeric_limits<qint64>::max();
+    for (int i = 0; i < clip.saturationKeyframes.size(); ++i) {
+        const qint64 candidate = qAbs(clip.saturationKeyframes.at(i).timeMs - localTime);
+        if (candidate < distance) { distance = candidate; nearest = i; }
+    }
+    if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
+    clip.saturationKeyframes.removeAt(nearest);
+    update();
+    emit timelineEdited();
+    return true;
+}
+
+int TimelineWidget::saturationKeyframeCount(int clipId) const
+{
+    const int index = indexForClipId(clipId);
+    return index < 0 ? 0 : m_clips.at(index).saturationKeyframes.size();
+}
+
+int TimelineWidget::evaluatedSaturation(int clipId, qint64 timelineTimeMs) const
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return 100;
+    const Clip &clip = m_clips.at(index);
+    if (clip.saturationKeyframes.isEmpty()) return clip.saturation;
+    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+                                            clip.durationMs);
+    const auto &frames = clip.saturationKeyframes;
+    if (localTime <= frames.first().timeMs) return qRound(frames.first().value);
+    if (localTime >= frames.last().timeMs) return qRound(frames.last().value);
+    for (int i = 1; i < frames.size(); ++i) {
+        const Keyframe &right = frames.at(i);
+        const Keyframe &left = frames.at(i - 1);
+        if (localTime <= right.timeMs) {
+            const double span = static_cast<double>(right.timeMs - left.timeMs);
+            const double t = span <= 0.0 ? 0.0
+                : static_cast<double>(localTime - left.timeMs) / span;
+            return qBound(0, qRound(left.value + (right.value - left.value) * t), 200);
+        }
+    }
+    return clip.saturation;
+}
+
+
+
+
+
 bool TimelineWidget::setClipImageEffects(int clipId, int blur, int sharpen, int vignette)
 {
     const int index = indexForClipId(clipId);
@@ -1051,6 +1128,14 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
         clip.redCurve = color.value("redCurve").toInt(0);
         clip.greenCurve = color.value("greenCurve").toInt(0);
         clip.blueCurve = color.value("blueCurve").toInt(0);
+        for (const QJsonValue &frameValue : item.value("saturationKeyframes").toArray()) {
+            if (!frameValue.isObject()) continue;
+            const QJsonObject frame = frameValue.toObject();
+            clip.saturationKeyframes.append({qMax<qint64>(0, qRound64(frame.value("timeMs").toDouble())),
+                static_cast<double>(qBound(0, frame.value("value").toInt(100), 200))});
+        }
+        std::sort(clip.saturationKeyframes.begin(), clip.saturationKeyframes.end(),
+            [](const Keyframe &a, const Keyframe &b) { return a.timeMs < b.timeMs; });
         clip.scale = item.value("scale").toInt(100);
         clip.positionX = item.value("positionX").toInt(0);
         clip.positionY = item.value("positionY").toInt(0);
@@ -1750,6 +1835,14 @@ QJsonArray TimelineWidget::toJson() const
             contrastKeyframes.append(frame);
         }
         item.insert("contrastKeyframes", contrastKeyframes);
+        QJsonArray saturationKeyframes;
+        for (const Keyframe &keyframe : clip.saturationKeyframes) {
+            QJsonObject frame;
+            frame.insert("timeMs", static_cast<double>(keyframe.timeMs));
+            frame.insert("value", keyframe.value);
+            saturationKeyframes.append(frame);
+        }
+        item.insert("saturationKeyframes", saturationKeyframes);
         item.insert("scale", clip.scale);
         item.insert("positionX", clip.positionX);
         item.insert("positionY", clip.positionY);
