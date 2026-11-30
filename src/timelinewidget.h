@@ -46,6 +46,7 @@ public:
         int audioVolume = 100;
         bool audioMuted = false;
         QVector<QPointF> audioVolumeKeyframes;
+        QVector<QPointF> saturationKeyframes;
         bool nestedTrackMuted = false;
         QVector<float> waveformPeaks;
         QJsonArray nestedClips;
