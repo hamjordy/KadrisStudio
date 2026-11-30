@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "project_format.h"
+#include "project_recovery.h"
 #include "audio_crossfade.h"
 #include "timelinewidget.h"
 #include "programmonitorwidget.h"
@@ -1549,8 +1550,8 @@ void MainWindow::openProject()
     const QString recoveryPath = path + ".autosave";
     const QFileInfo originalInfo(path);
     const QFileInfo recoveryInfo(recoveryPath);
-    const bool recoveryAvailable = recoveryInfo.exists()
-        && recoveryInfo.lastModified() > originalInfo.lastModified();
+    const bool recoveryAvailable = KadrisProject::isRecoveryNewer(
+        recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
     if (recoveryAvailable) {
         const auto choice = QMessageBox::question(this, "Recover Project",
             "A newer autosave was found for this project. Recover it?",
