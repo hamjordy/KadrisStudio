@@ -18,7 +18,7 @@ int main()
 {
     QString validationError;
     assert(FfmpegExport::validateProbeOutput(
-        R"({"format":{"duration":"2.500000"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]})",
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]})",
         &validationError));
     assert(validationError.isEmpty());
     assert(!FfmpegExport::validateProbeOutput(
@@ -33,7 +33,7 @@ int main()
     assert(!validationError.isEmpty());
     const QJsonObject clip{{"id", 1}, {"path", "fixture.mp4"}, {"track", 0},
         {"timelineStartMs", 1000}, {"sourceInMs", 500}, {"durationMs", 2000},
-        {"playbackRate", 2.0}};
+        {"playbackRate", 2}};
     QStringList args;
     QString error;
     assert(!FfmpegExport::buildArguments(QJsonArray{clip}, 1920, 1080, 25, 1,
@@ -45,7 +45,7 @@ int main()
         {"fadeInMs", 200}, {"fadeOutMs", 300}};
     QJsonObject video{{"id", 3}, {"path", "fixture.mp4"}, {"track", 0},
         {"timelineStartMs", 500}, {"sourceInMs", 100}, {"durationMs", 2000},
-        {"playbackRate", 2.0}};
+        {"playbackRate", 2}};
     // Use existing paths in the test working directory only when supplied by CI.
     // Path validation is exercised separately above; this test uses a local placeholder
     // file to verify deterministic argument construction.
@@ -59,11 +59,11 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{video, audio}, 1280, 720, 25, 1,
                                         "render.mp4", &args, &error));
     assert(args.contains("-filter_complex"));
-    assert(args.join(" ").contains("setpts=(PTS-STARTPTS)/2.000000"));
+    assert(args.join(" ").contains("setpts=(PTS-STARTPTS)/2"));
     assert(args.join(" ").contains("amix=inputs=1"));
     assert(args.join(" ").contains("alimiter=limit=0.95:level=disabled"));
-    assert(args.join(" ").contains("afade=t=in:st=0:d=0.200000"));
-    assert(args.join(" ").contains("afade=t=out:st=0.700000:d=0.300000"));
+    assert(args.join(" ").contains("afade=t=in:st=0:d=0.2"));
+    assert(args.join(" ").contains("afade=t=out:st=0.7:d=0.3"));
     QJsonObject animatedAudio = audio;
     animatedAudio.insert("audioVolumeKeyframes", QJsonArray{
         QJsonObject{{"timeMs", 0}, {"value", 20}},
@@ -71,8 +71,8 @@ int main()
     });
     assert(FfmpegExport::buildArguments(QJsonArray{video, animatedAudio}, 1280, 720, 25, 1,
                                         "animated-audio.mp4", &args, &error));
-    assert(args.join(" ").contains("volume='if(lt(t\\,0.000000)\\,0.200000"));
-    assert(args.join(" ").contains("if(lt(t\\,1.000000)"));
+    assert(args.join(" ").contains("volume='if(lt(t\\,0)\\,0.2"));
+    assert(args.join(" ").contains("if(lt(t\\,1)"));
 
     QJsonObject overlappingAudio = audio;
     overlappingAudio.insert("id", 4);
@@ -81,8 +81,8 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{video, audio, overlappingAudio},
         1280, 720, 25, 1, "audio-crossfade.mp4", &args, &error));
     const QString audioCrossfadeGraph = args.join(" ");
-    assert(audioCrossfadeGraph.contains("afade=t=in:st=0:d=0.500000:curve=qsin"));
-    assert(audioCrossfadeGraph.contains("afade=t=out:st=0.500000:d=0.500000:curve=iqsin"));
+    assert(audioCrossfadeGraph.contains("afade=t=in:st=0:d=0.5:curve=qsin"));
+    assert(audioCrossfadeGraph.contains("afade=t=out:st=0.5:d=0.5:curve=iqsin"));
 
     assert(args.contains("[vout]"));
     assert(args.contains("[aout]"));
@@ -108,7 +108,7 @@ int main()
     assert(animatedOpacityGraph.contains("geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)'"));
     assert(animatedOpacityGraph.contains("alpha(X,Y)*(0.8)"));
     assert(animatedOpacityGraph.contains("T\\,1"));
-    assert(animatedOpacityGraph.contains("0.200000"));
+    assert(animatedOpacityGraph.contains("0.2"));
 
     // Brightness, contrast, and transform keyframes are rendered, not rejected.
     QJsonObject animatedGrade = video;
@@ -127,10 +127,10 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{animatedGrade}, 1280, 720, 25, 1,
                                         "animated-grade.mp4", &args, &error));
     const QString animatedGradeGraph = args.join(" ");
-    assert(animatedGradeGraph.contains("eq=brightness='if(lt(t\\,1.000000)"));
-    assert(animatedGradeGraph.contains("contrast='if(lt(t\\,1.000000)"));
-    assert(animatedGradeGraph.contains("scale=w=iw*'if(lt(t\\,1.000000)"));
-    assert(animatedGradeGraph.contains("overlay=x='(W-w)/2+W*(if(lt(t\\,1.000000)"));
+    assert(animatedGradeGraph.contains("eq=brightness='if(lt(t\\,1)"));
+    assert(animatedGradeGraph.contains("contrast='if(lt(t\\,1)"));
+    assert(animatedGradeGraph.contains("scale=w=iw*'if(lt(t\\,1)"));
+    assert(animatedGradeGraph.contains("overlay=x='(W-w)/2+W*(if(lt(t\\,1)"));
     assert(animatedGradeGraph.contains("eval=frame"));
 
     QJsonObject imageEffects = video;
@@ -157,13 +157,13 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{incoming, outgoing}, 1280, 720, 25, 1,
                                         "cross-dissolve.mp4", &args, &error));
     const QString dissolveGraph = args.join(" ");
-    assert(dissolveGraph.contains("fade=t=in:st=1.500000:d=0.500000:alpha=1"));
+    assert(dissolveGraph.contains("fade=t=in:st=1.5:d=0.5:alpha=1"));
     assert(dissolveGraph.contains("format=rgba"));
     assert(dissolveGraph.contains("overlay=eof_action=pass:shortest=0"));
-    assert(dissolveGraph.contains("+1.500000/TB"));
+    assert(dissolveGraph.contains("+1.5/TB"));
     assert(dissolveGraph.contains("overlay=eof_action=pass:shortest=0"));
-    assert(dissolveGraph.contains("enable='gte(t,0.000000)'"));
-    assert(dissolveGraph.contains("enable='gte(t,1.500000)'"));
+    assert(dissolveGraph.contains("enable='gte(t,0)'"));
+    assert(dissolveGraph.contains("enable='gte(t,1.5)'"));
     assert(dissolveGraph.indexOf("[1:v:0]") < dissolveGraph.indexOf("[0:v:0]"));
 
     // Multiple independent dissolves can be rendered in one multi-layer sequence.
@@ -184,8 +184,8 @@ int main()
     const QString multipleDissolveGraph = args.join(" ");
     assert(multipleDissolveGraph.count("fade=t=in:") == 2);
     assert(multipleDissolveGraph.count("overlay=eof_action=pass:shortest=0") == 3);
-    assert(multipleDissolveGraph.contains("st=1.500000:d=0.500000:alpha=1"));
-    assert(multipleDissolveGraph.contains("st=3.000000:d=0.500000:alpha=1"));
+    assert(multipleDissolveGraph.contains("st=1.5:d=0.5:alpha=1"));
+    assert(multipleDissolveGraph.contains("st=3:d=0.5:alpha=1"));
 
     // An incoming transition that could match two outgoing clips is rejected.
     QJsonObject ambiguousOutgoing = first;
@@ -230,7 +230,7 @@ int main()
             lower.insert("timelineStartMs", 0);
             lower.insert("sourceInMs", 0);
             lower.insert("durationMs", 1500);
-            lower.insert("playbackRate", 1.0);
+            lower.insert("playbackRate", 1);
             QJsonObject upper = lower;
             upper.insert("path", blueSourcePath);
             upper.insert("track", 1);
@@ -291,7 +291,7 @@ int main()
         effectedClip.insert("timelineStartMs", 0);
         effectedClip.insert("sourceInMs", 0);
         effectedClip.insert("durationMs", 1200);
-        effectedClip.insert("playbackRate", 1.0);
+        effectedClip.insert("playbackRate", 1);
         effectedClip.insert("blur", 35);
         effectedClip.insert("sharpen", 45);
         effectedClip.insert("vignette", 70);
@@ -359,9 +359,9 @@ int main()
             assert(pixels.size() >= 3);
             return pixels;
         };
-        const QByteArray before = readPixelAt("1.250");
-        const QByteArray midpoint = readPixelAt("1.750");
-        const QByteArray after = readPixelAt("2.250");
+        const QByteArray before = readPixelAt("1.25");
+        const QByteArray midpoint = readPixelAt("1.75");
+        const QByteArray after = readPixelAt("2.25");
         assert(static_cast<unsigned char>(before[0]) > 150
                && static_cast<unsigned char>(before[2]) < 100);
         assert(static_cast<unsigned char>(midpoint[0]) > 50
@@ -388,7 +388,7 @@ int main()
         gradedRuntimeClip.insert("timelineStartMs", 0);
         gradedRuntimeClip.insert("sourceInMs", 0);
         gradedRuntimeClip.insert("durationMs", 1000);
-        gradedRuntimeClip.insert("playbackRate", 1.0);
+        gradedRuntimeClip.insert("playbackRate", 1);
         gradedRuntimeClip.insert("color", QJsonObject{
             {"brightness", 30}, {"contrast", 0}, {"saturation", 100}});
         assert(FfmpegExport::buildArguments(QJsonArray{gradedRuntimeClip},
@@ -467,7 +467,7 @@ int main()
         audioTestVideo.insert("timelineStartMs", 0);
         audioTestVideo.insert("durationMs", 1200);
         audioTestVideo.insert("sourceInMs", 0);
-        audioTestVideo.insert("playbackRate", 1.0);
+        audioTestVideo.insert("playbackRate", 1);
         assert(FfmpegExport::buildArguments(QJsonArray{audioTestVideo, realAnimatedAudio},
             64, 64, 25, 1, animatedAudioPath, &args, &error));
         QProcess audioRenderer;
@@ -489,7 +489,7 @@ int main()
             const QByteArray samples = sampler.readAllStandardOutput();
             assert(samples.size() >= 4);
             const int sampleCount = samples.size() / static_cast<int>(sizeof(qint16));
-            long double sumSquares = 0.0;
+            long double sumSquares = 0;
             for (int i = 0; i < sampleCount; ++i) {
                 qint16 pcmSample = 0;
                 std::memcpy(&pcmSample, samples.constData() + i * static_cast<int>(sizeof(qint16)),
@@ -499,9 +499,9 @@ int main()
             }
             return std::sqrt(static_cast<double>(sumSquares / sampleCount));
         };
-        const double earlyRms = readAudioRms("0.10");
+        const double earlyRms = readAudioRms("0.1");
         const double lateRms = readAudioRms("0.82");
-        assert(earlyRms > 0.0);
+        assert(earlyRms > 0);
         assert(lateRms > earlyRms * 2.2);
 
         // Verify a rendered same-track audio crossfade using two distinct tones.
@@ -539,7 +539,7 @@ int main()
         crossfadeVideo.insert("timelineStartMs", 0);
         crossfadeVideo.insert("durationMs", 3000);
         crossfadeVideo.insert("sourceInMs", 0);
-        crossfadeVideo.insert("playbackRate", 1.0);
+        crossfadeVideo.insert("playbackRate", 1);
         assert(FfmpegExport::buildArguments(
             QJsonArray{crossfadeVideo, outgoingTone, incomingTone},
             64, 64, 25, 1, crossfadedAudioPath, &args, &error));
@@ -562,7 +562,7 @@ int main()
             assert(sampler.exitStatus() == QProcess::NormalExit && sampler.exitCode() == 0);
             const QByteArray samples = sampler.readAllStandardOutput();
             assert(samples.size() >= 4);
-            long double sumSquares = 0.0;
+            long double sumSquares = 0;
             const int sampleCount = samples.size() / 2;
             for (int i = 0; i < sampleCount; ++i) {
                 qint16 sample = 0;
@@ -578,9 +578,9 @@ int main()
         const double incomingAfter = readBandRms("2.35", 780, 980);
         const double outgoingMid = readBandRms("1.45", 380, 500);
         const double incomingMid = readBandRms("1.45", 780, 980);
-        assert(outgoingBefore > outgoingAfter * 4.0);
-        assert(incomingAfter > incomingBefore * 4.0);
-        assert(outgoingMid > 100.0 && incomingMid > 100.0);
+        assert(outgoingBefore > outgoingAfter * 4);
+        assert(incomingAfter > incomingBefore * 4);
+        assert(outgoingMid > 100 && incomingMid > 100);
     } else {
         qInfo() << "Skipping FFmpeg runtime render check: ffmpeg executable not found.";
     }
@@ -618,7 +618,7 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{graded}, 1280, 720, 25, 1,
                                         "graded.mp4", &args, &error));
     const QString gradeGraph = args.join(" ");
-    assert(gradeGraph.contains("eq=brightness=0.039216:contrast=1.000000:saturation=1.500000"));
+    assert(gradeGraph.contains("eq=brightness=039216:contrast=1:saturation=1.5"));
     QJsonObject wheeled = video;
     wheeled.insert("color", QJsonObject{
         {"brightness", 0}, {"contrast", 0}, {"saturation", 100},
@@ -626,8 +626,8 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{wheeled}, 1280, 720, 25, 1,
                                         "wheeled.mp4", &args, &error));
     const QString wheelGraph = args.join(" ");
-    assert(wheelGraph.contains("colorbalance=rs=0.082353:gs=0:bs=-0.082353"));
-    assert(wheelGraph.contains("rm=-0.041176:gm=0:bm=0.041176"));
+    assert(wheelGraph.contains("colorbalance=rs=082353:gs=0:bs=-082353"));
+    assert(wheelGraph.contains("rm=-041176:gm=0:bm=041176"));
     assert(wheelGraph.contains("rh=0.123529:gh=0:bh=-0.123529"));
     QJsonObject rgbGamma = video;
     rgbGamma.insert("color", QJsonObject{
@@ -636,7 +636,7 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{rgbGamma}, 1280, 720, 25, 1,
                                         "rgb-gamma.mp4", &args, &error));
     const QString gammaGraph = args.join(" ");
-    assert(gammaGraph.contains("lutrgb=r='pow(val/255,0.707107)*255':g='pow(val/255,1.414214)*255':b='pow(val/255,0.840896)*255'"));
+    assert(gammaGraph.contains("lutrgb=r='pow(val/255,0.77107)*255':g='pow(val/255,1.414214)*255':b='pow(val/255,0.84896)*255'"));
     const QStringList blendModeNames{"", "multiply", "screen", "overlay"};
     for (int blendMode = 1; blendMode <= 3; ++blendMode) {
         QJsonObject blendedVideo = video;
@@ -668,12 +668,12 @@ int main()
                                         "nested-render.mp4", &args, &error));
     const QString nestedGraph = args.join(" ");
     assert(!nestedGraph.contains("nest://"));
-    assert(nestedGraph.contains("+3.250000/TB"));
-    assert(nestedGraph.contains("+3.500000/TB"));
+    assert(nestedGraph.contains("+3.25/TB"));
+    assert(nestedGraph.contains("+3.5/TB"));
     assert(nestedGraph.contains("amix=inputs=1"));
 
     QJsonObject unsupportedNested = nested;
-    unsupportedNested.insert("playbackRate", 2.0);
+    unsupportedNested.insert("playbackRate", 2);
     assert(!FfmpegExport::buildArguments(QJsonArray{unsupportedNested}, 1920, 1080, 25, 1,
                                          "nested-render.mp4", &args, &error));
     assert(error.contains("Nested sequence"));
