@@ -181,6 +181,57 @@ int main()
         createColorSource("red", redSourcePath);
         createColorSource("blue", blueSourcePath);
 
+        // Render all three per-clip image effects through real FFmpeg filters.
+        const QString effectsSourcePath = renderDir.filePath("effects-source.mp4");
+        const QString effectsOutputPath = renderDir.filePath("image-effects.mp4");
+        QProcess effectsGenerator;
+        effectsGenerator.start(ffmpegPath, {"-f", "lavfi", "-i",
+            "testsrc2=size=128x96:rate=25:duration=1.5",
+            "-an", "-pix_fmt", "yuv420p", "-y", effectsSourcePath});
+        assert(effectsGenerator.waitForStarted(10000));
+        assert(effectsGenerator.waitForFinished(60000));
+        if (effectsGenerator.exitStatus() != QProcess::NormalExit || effectsGenerator.exitCode() != 0)
+            qCritical().noquote() << "Could not create image-effects source:"
+                                  << effectsGenerator.readAllStandardError();
+        assert(effectsGenerator.exitStatus() == QProcess::NormalExit
+               && effectsGenerator.exitCode() == 0);
+        QJsonObject effectedClip = video;
+        effectedClip.insert("path", effectsSourcePath);
+        effectedClip.insert("timelineStartMs", 0);
+        effectedClip.insert("sourceInMs", 0);
+        effectedClip.insert("durationMs", 1200);
+        effectedClip.insert("playbackRate", 1.0);
+        effectedClip.insert("blur", 35);
+        effectedClip.insert("sharpen", 45);
+        effectedClip.insert("vignette", 70);
+        assert(FfmpegExport::buildArguments(QJsonArray{effectedClip},
+            128, 96, 25, 1, effectsOutputPath, &args, &error));
+        const QString effectsGraph = args.join(" ");
+        assert(effectsGraph.contains("boxblur=luma_radius=7:luma_power=1"));
+        assert(effectsGraph.contains("unsharp=5:5:0.9:5:5:0"));
+        assert(effectsGraph.contains("vignette=angle=PI/4*0.7"));
+        QProcess effectsRenderer;
+        effectsRenderer.start(ffmpegPath, args);
+        assert(effectsRenderer.waitForStarted(10000));
+        assert(effectsRenderer.waitForFinished(120000));
+        if (effectsRenderer.exitStatus() != QProcess::NormalExit || effectsRenderer.exitCode() != 0)
+            qCritical().noquote() << "Image-effects MP4 render failed:"
+                                  << effectsRenderer.readAllStandardError();
+        assert(effectsRenderer.exitStatus() == QProcess::NormalExit
+               && effectsRenderer.exitCode() == 0);
+        assert(QFileInfo::exists(effectsOutputPath)
+               && QFileInfo(effectsOutputPath).size() > 0);
+        QProcess effectsDecoder;
+        effectsDecoder.start(ffmpegPath, {"-v", "error", "-i", effectsOutputPath,
+            "-frames:v", "1", "-f", "null", "-"});
+        assert(effectsDecoder.waitForStarted(10000));
+        assert(effectsDecoder.waitForFinished(60000));
+        if (effectsDecoder.exitStatus() != QProcess::NormalExit || effectsDecoder.exitCode() != 0)
+            qCritical().noquote() << "Image-effects MP4 decode failed:"
+                                  << effectsDecoder.readAllStandardError();
+        assert(effectsDecoder.exitStatus() == QProcess::NormalExit
+               && effectsDecoder.exitCode() == 0);
+
         QJsonObject realOutgoing = outgoing;
         realOutgoing.insert("path", redSourcePath);
         QJsonObject realIncoming = incoming;
