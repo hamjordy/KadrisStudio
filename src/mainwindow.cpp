@@ -396,6 +396,148 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     resize(1440, 900);
 }
 
+void MainWindow::rememberRecentProject(const QString &path)
+{
+    if (path.isEmpty() || !path.endsWith(".kadris", Qt::CaseInsensitive))
+        return;
+    QSettings settings;
+    QStringList recent = settings.value("RecentProjects").toStringList();
+    recent.removeAll(path);
+    recent.prepend(path);
+    while (recent.size() > 10)
+        recent.removeLast();
+    settings.setValue("RecentProjects", recent);
+}
+
+void MainWindow::showWelcomeScreen()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle("Welcome to KadrisStudio");
+    dialog.setModal(true);
+    dialog.setMinimumSize(900, 590);
+    dialog.resize(980, 640);
+
+    auto *root = new QVBoxLayout(&dialog);
+    root->setContentsMargins(30, 26, 30, 26);
+    root->setSpacing(18);
+
+    auto *brand = new QLabel("K A D R I S  S T U D I O");
+    brand->setObjectName("welcomeBrand");
+    root->addWidget(brand);
+
+    auto *headline = new QLabel("Make something extraordinary.");
+    headline->setObjectName("welcomeHeadline");
+    root->addWidget(headline);
+
+    auto *subtitle = new QLabel(
+        "Your creative workspace for video, sound and storytelling.");
+    subtitle->setObjectName("welcomeSubtitle");
+    root->addWidget(subtitle);
+
+    auto *columns = new QHBoxLayout();
+    columns->setSpacing(18);
+
+    auto *startPanel = new QFrame();
+    startPanel->setObjectName("welcomePanel");
+    auto *startLayout = new QVBoxLayout(startPanel);
+    startLayout->setContentsMargins(22, 22, 22, 22);
+    startLayout->setSpacing(14);
+    auto *startTitle = new QLabel("START CREATING");
+    startTitle->setObjectName("sectionTitle");
+    startLayout->addWidget(startTitle);
+
+    auto *newButton = new QPushButton("＋   New Project");
+    newButton->setObjectName("welcomePrimary");
+    newButton->setMinimumHeight(54);
+    auto *openButton = new QPushButton("Open Project…");
+    openButton->setMinimumHeight(48);
+    startLayout->addWidget(newButton);
+    startLayout->addWidget(openButton);
+
+    auto *tips = new QLabel(
+        "Start with an empty timeline, then import your video, audio and image files.\n\n"
+        "Tip: save your project in its own folder to keep media organised.");
+    tips->setObjectName("mutedLabel");
+    tips->setWordWrap(true);
+    startLayout->addSpacing(10);
+    startLayout->addWidget(tips);
+    startLayout->addStretch();
+
+    auto *recentPanel = new QFrame();
+    recentPanel->setObjectName("welcomePanel");
+    auto *recentLayout = new QVBoxLayout(recentPanel);
+    recentLayout->setContentsMargins(22, 22, 22, 22);
+    recentLayout->setSpacing(12);
+    auto *recentTitle = new QLabel("RECENT PROJECTS");
+    recentTitle->setObjectName("sectionTitle");
+    recentLayout->addWidget(recentTitle);
+
+    auto *recentList = new QListWidget();
+    recentList->setObjectName("welcomeRecentList");
+    recentList->setMinimumWidth(420);
+    recentList->setSpacing(4);
+    QSettings settings;
+    const QStringList recentProjects = settings.value("RecentProjects").toStringList();
+    for (const QString &path : recentProjects) {
+        if (!QFileInfo::exists(path))
+            continue;
+        auto *item = new QListWidgetItem(
+            QString("%1\n%2").arg(QFileInfo(path).completeBaseName(), path));
+        item->setData(Qt::UserRole, path);
+        recentList->addItem(item);
+    }
+    if (recentList->count() == 0) {
+        auto *empty = new QLabel("Your recent projects will appear here.");
+        empty->setObjectName("mutedLabel");
+        recentLayout->addWidget(empty);
+    } else {
+        recentLayout->addWidget(recentList, 1);
+    }
+
+    auto *openRecentButton = new QPushButton("Open Selected Project");
+    openRecentButton->setMinimumHeight(42);
+    openRecentButton->setEnabled(recentList->count() > 0);
+    recentLayout->addWidget(openRecentButton);
+
+    columns->addWidget(startPanel, 1);
+    columns->addWidget(recentPanel, 2);
+    root->addLayout(columns, 1);
+
+    auto *footer = new QHBoxLayout();
+    auto *version = new QLabel("KadrisStudio 0.1.0 Beta  •  Windows x64");
+    version->setObjectName("mutedLabel");
+    auto *continueButton = new QPushButton("Continue to Editor");
+    footer->addWidget(version);
+    footer->addStretch();
+    footer->addWidget(continueButton);
+    root->addLayout(footer);
+
+    connect(newButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(openButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(continueButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(openRecentButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(recentList, &QListWidget::itemDoubleClicked,
+        &dialog, [&dialog](QListWidgetItem *) { dialog.accept(); });
+
+    const int result = dialog.exec();
+    if (result != QDialog::Accepted)
+        return;
+
+    if (dialog.sender() == newButton) {
+        newProject();
+        return;
+    }
+    if (dialog.sender() == openButton) {
+        openProject();
+        return;
+    }
+    if (dialog.sender() == openRecentButton || dialog.sender() == recentList) {
+        QListWidgetItem *item = recentList->currentItem();
+        if (item)
+            openRecentProject(item->data(Qt::UserRole).toString());
+    }
+}
+
 void MainWindow::buildInterface()
 {
     auto *central = new QWidget(this);
