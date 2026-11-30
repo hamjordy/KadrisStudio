@@ -110,6 +110,29 @@ int main()
     assert(animatedOpacityGraph.contains("T\\,1"));
     assert(animatedOpacityGraph.contains("0.200000"));
 
+    // Brightness, contrast, and transform keyframes are rendered, not rejected.
+    QJsonObject animatedGrade = video;
+    animatedGrade.insert("brightnessKeyframes", QJsonArray{
+        QJsonObject{{"timeMs", 0}, {"value", -50}},
+        QJsonObject{{"timeMs", 1000}, {"value", 50}}
+    });
+    animatedGrade.insert("contrastKeyframes", QJsonArray{
+        QJsonObject{{"timeMs", 0}, {"value", -20}},
+        QJsonObject{{"timeMs", 1000}, {"value", 40}}
+    });
+    animatedGrade.insert("transformKeyframes", QJsonArray{
+        QJsonObject{{"timeMs", 0}, {"scale", 100}, {"x", 0}, {"y", 0}},
+        QJsonObject{{"timeMs", 1000}, {"scale", 150}, {"x", 25}, {"y", -10}}
+    });
+    assert(FfmpegExport::buildArguments(QJsonArray{animatedGrade}, 1280, 720, 25, 1,
+                                        "animated-grade.mp4", &args, &error));
+    const QString animatedGradeGraph = args.join(" ");
+    assert(animatedGradeGraph.contains("eq=brightness='if(lt(t\\,1.000000)"));
+    assert(animatedGradeGraph.contains("contrast='if(lt(t\\,1.000000)"));
+    assert(animatedGradeGraph.contains("scale=w=iw*'if(lt(t\\,1.000000)"));
+    assert(animatedGradeGraph.contains("overlay=x='(W-w)/2+W*(if(lt(t\\,1.000000)"));
+    assert(animatedGradeGraph.contains("eval=frame"));
+
     QJsonObject imageEffects = video;
     imageEffects.insert("blur", 25);
     imageEffects.insert("sharpen", 50);
@@ -564,7 +587,7 @@ int main()
     unsupportedBlend.insert("blendMode", 1);
     assert(!FfmpegExport::buildArguments(QJsonArray{unsupportedBlend}, 1280, 720, 25, 1,
                                          "render.mp4", &args, &error));
-    assert(error.contains("effects not yet supported"));
+    assert(error.contains("blend mode"));
 
     QJsonObject nestedVideo = video;
     nestedVideo.insert("timelineStartMs", 250);
