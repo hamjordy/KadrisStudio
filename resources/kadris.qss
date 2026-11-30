@@ -186,3 +186,65 @@ QPushButton#welcomePrimary:hover { background: #8255c0; }
 QListWidget#welcomeRecentList { background: #101720; border: 1px solid #303c49; border-radius: 6px; padding: 6px; }
 QListWidget#welcomeRecentList::item { background: #1c2632; border: 1px solid #2c3947; border-radius: 5px; padding: 12px 10px; margin: 3px; }
 QListWidget#welcomeRecentList::item:selected { background: #49316b; border-color: #a77be8; }
+
+
+/* Professional editing workspace: restrained charcoal surfaces and purple focus */
+QMainWindow::separator {
+    background: #252b35;
+    width: 3px;
+    height: 3px;
+}
+QMainWindow::separator:hover {
+    background: #8d5bd1;
+}
+QDockWidget::title {
+    background: #1b2029;
+    color: #d9dce5;
+    border-bottom: 1px solid #34303f;
+    padding: 8px 10px;
+    text-align: left;
+}
+QTabBar::tab {
+    background: #171b23;
+    color: #9da5b3;
+    border: 0;
+    border-right: 1px solid #2a2e39;
+    padding: 8px 16px;
+    min-width: 76px;
+}
+QTabBar::tab:selected {
+    background: #282033;
+    color: #f3eaff;
+    border-bottom: 2px solid #a477e2;
+}
+QTabBar::tab:hover:!selected {
+    background: #222631;
+    color: #e4d7f7;
+}
+QToolBar#workspaceToolbar {
+    background: #171b23;
+    border-bottom: 1px solid #302a3c;
+    spacing: 6px;
+    padding: 4px 10px;
+}
+QToolBar#workspaceToolbar QLabel {
+    color: #a78acb;
+    font-size: 8pt;
+    font-weight: 700;
+    padding: 0 8px 0 2px;
+}
+QToolBar#workspaceToolbar QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: #c5cad4;
+    padding: 6px 12px;
+}
+QToolBar#workspaceToolbar QToolButton:hover {
+    background: #292333;
+    border-color: #514064;
+}
+QToolBar#workspaceToolbar QToolButton:pressed {
+    background: #493265;
+    color: #ffffff;
+}
