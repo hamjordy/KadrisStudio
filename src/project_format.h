@@ -1,6 +1,10 @@
 #pragma once
 
+#include <QByteArray>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
+#include <QString>
 #include <QJsonObject>
 #include <QJsonValue>
 
@@ -10,6 +14,26 @@ inline bool containsOnly(const QJsonArray &array, QJsonValue::Type expected)
     for (const QJsonValue &value : array) {
         if (value.type() != expected) return false;
     }
+    return true;
+}
+
+inline bool isSupportedDocument(const QJsonObject &root);
+
+inline bool parseDocument(const QByteArray &data, QJsonObject *root, QString *errorMessage = nullptr)
+{
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        if (errorMessage) *errorMessage = parseError.errorString();
+        return false;
+    }
+    const QJsonObject parsed = document.object();
+    if (!isSupportedDocument(parsed)) {
+        if (errorMessage) *errorMessage = QStringLiteral("Unsupported or malformed Kadris Studio project");
+        return false;
+    }
+    if (root) *root = parsed;
+    if (errorMessage) errorMessage->clear();
     return true;
 }
 
