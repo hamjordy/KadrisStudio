@@ -160,6 +160,9 @@ int main(int argc, char **argv)
     restored.trackStatesFromJson(tracksBefore);
 
     assert(restored.toJson() == clipsBefore);
+    QMouseEvent selectRestoredClip(QEvent::MouseButtonPress, QPointF(230, 55),
+        Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&restored, &selectRestoredClip);
     TimelineWidget::ClipInfo restoredEffects;
     assert(restored.selectedClipInfo(&restoredEffects));
     assert(restoredEffects.blur == 24);
