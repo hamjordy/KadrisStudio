@@ -1697,6 +1697,16 @@ void MainWindow::buildMenus()
     toolbar->setMovable(false);
     toolbar->addAction(importAction);
     toolbar->addAction(saveAction);
+    toolbar->addSeparator();
+    toolbar->addAction(exportAction);
+
+    auto *workspaceToolbar = addToolBar("Workspace");
+    workspaceToolbar->setObjectName("workspaceToolbar");
+    workspaceToolbar->setMovable(false);
+    workspaceToolbar->addWidget(new QLabel("WORKSPACE"));
+    workspaceToolbar->addAction(editingWorkspace);
+    workspaceToolbar->addAction(colorWorkspace);
+    workspaceToolbar->addAction(audioWorkspace);
 }
 
 void MainWindow::newProject()
