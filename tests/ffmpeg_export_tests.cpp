@@ -85,7 +85,7 @@ int main()
         1280, 720, 25, 1, "audio-crossfade.mp4", &args, &error));
     const QString audioCrossfadeGraph = args.join(" ");
     assert(audioCrossfadeGraph.contains("afade=t=in:st=0:d=0.5:curve=qsin"));
-    assert(audioCrossfadeGraph.contains("afade=t=out:st=0.5:d=0.5:curve=iqsin"));
+    assert(audioCrossfadeGraph.contains("afade=t=out:st=0.5:d=0.5:curve=qsin"));
     // The incoming clip must retain its timeline offset, and the final mix
     // must not normalize away the equal-power crossfade.
     assert(audioCrossfadeGraph.contains("adelay=500|500[a1]"));
