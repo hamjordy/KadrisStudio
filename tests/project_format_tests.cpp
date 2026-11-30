@@ -1,5 +1,6 @@
 #include "project_format.h"
 
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <cassert>
 
@@ -18,8 +19,22 @@ static QJsonObject validDocument(int version = 6)
 
 int main()
 {
-    for (int version = 1; version <= 6; ++version)
-        assert(KadrisProject::isSupportedDocument(validDocument(version)));
+    for (int version = 1; version <= 6; ++version) {
+        const QJsonObject original = validDocument(version);
+        assert(KadrisProject::isSupportedDocument(original));
+        const QByteArray saved = QJsonDocument(original).toJson(QJsonDocument::Compact);
+        QJsonObject reopened;
+        QString error;
+        assert(KadrisProject::parseDocument(saved, &reopened, &error));
+        assert(error.isEmpty());
+        assert(reopened == original);
+    }
+
+    QJsonObject untouched{{"keep", true}};
+    assert(!KadrisProject::parseDocument("{broken json", &untouched));
+    assert(untouched.value("keep").toBool());
+    assert(!KadrisProject::parseDocument("[]", &untouched));
+    assert(!KadrisProject::parseDocument("{}", &untouched));
 
     assert(!KadrisProject::isSupportedDocument(QJsonObject{}));
     auto invalid = validDocument();
