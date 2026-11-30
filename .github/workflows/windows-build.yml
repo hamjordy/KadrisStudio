@@ -62,10 +62,11 @@ jobs:
           3. Start kadris-studio.exe.
 
           VIDEO EXPORT REQUIREMENT
-          FFmpeg is not bundled with this build. Install a compatible FFmpeg
-          Windows build separately and add the folder containing ffmpeg.exe
-          to your system PATH. Open a new terminal and run: ffmpeg -version
-          Timeline MP4 export requires FFmpeg to be available on PATH.
+          FFmpeg and FFprobe are not bundled with this build. Install a compatible
+          FFmpeg Windows build separately and add the folder containing
+          ffmpeg.exe and ffprobe.exe to your system PATH. Open a new terminal
+          and run: ffmpeg -version and ffprobe -version. MP4 export and its
+          output verification require both tools on PATH.
 
           IMPORTANT
           This is a pre-release portable build, not a signed installer.
