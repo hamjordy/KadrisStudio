@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <cstdio>
 
 #include <cassert>
 
@@ -265,10 +266,11 @@ int main()
                 .arg(static_cast<unsigned char>(pixel[1]))
                 .arg(static_cast<unsigned char>(pixel[2]));
             const QString expectedPixel = expectedBlendPixels.at(blendMode);
-            if (actualPixel != expectedPixel)
-                qWarning().noquote() << "Blend mode" << blendMode
-                                     << "pixel was" << actualPixel
-                                     << "expected near" << expectedPixel;
+            if (actualPixel != expectedPixel) {
+                std::fprintf(stderr, "Blend mode %d decoded RGB pixel: %s; expected: %s\\n",
+                             blendMode, qPrintable(actualPixel), qPrintable(expectedPixel));
+                std::fflush(stderr);
+            }
             const auto channels = expectedPixel.split(',');
             assert(qAbs(actualPixel.split(',').at(0).toInt() - channels.at(0).toInt()) < 20);
             assert(qAbs(actualPixel.split(',').at(1).toInt() - channels.at(1).toInt()) < 20);
