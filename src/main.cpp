@@ -1,8 +1,72 @@
 #include "mainwindow.h"
 #include <QApplication>
 #include <QFile>
+#include <QFont>
 #include <QIcon>
+#include <QLinearGradient>
+#include <QPainter>
+#include <QPixmap>
+#include <QSplashScreen>
 #include <QTextStream>
+#include <QTimer>
+
+namespace {
+QPixmap createStartupSplash()
+{
+    QPixmap splash(760, 420);
+    splash.fill(QColor("#0d1118"));
+
+    QPainter painter(&splash);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+
+    QLinearGradient background(0, 0, 760, 420);
+    background.setColorAt(0.0, QColor("#111923"));
+    background.setColorAt(0.62, QColor("#171326"));
+    background.setColorAt(1.0, QColor("#0b1017"));
+    painter.fillRect(splash.rect(), background);
+
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(132, 83, 190, 32));
+    painter.drawEllipse(510, -170, 420, 420);
+    painter.setBrush(QColor(132, 83, 190, 18));
+    painter.drawEllipse(565, -115, 310, 310);
+    painter.fillRect(0, 0, 7, 420, QColor("#9865d4"));
+
+    const QPixmap logo = QIcon(":/assets/kadris-studio.svg").pixmap(104, 104);
+    painter.drawPixmap(66, 94, logo);
+
+    QFont brandFont("Segoe UI", 30, QFont::Bold);
+    painter.setFont(brandFont);
+    painter.setPen(QColor("#f3edf9"));
+    painter.drawText(QRect(190, 108, 500, 48), Qt::AlignLeft | Qt::AlignVCenter,
+        "KadrisStudio");
+
+    QFont taglineFont("Segoe UI", 11);
+    painter.setFont(taglineFont);
+    painter.setPen(QColor("#b7a9c8"));
+    painter.drawText(QRect(193, 162, 500, 30), Qt::AlignLeft | Qt::AlignVCenter,
+        "VIDEO  •  SOUND  •  STORY");
+
+    painter.setPen(QColor("#d4c9e2"));
+    painter.setFont(QFont("Segoe UI", 10));
+    painter.drawText(QRect(68, 294, 620, 28), Qt::AlignLeft | Qt::AlignVCenter,
+        "Preparing your creative workspace…");
+
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor("#2a2535"));
+    painter.drawRoundedRect(QRect(68, 338, 624, 5), 2, 2);
+    painter.setBrush(QColor("#a77be8"));
+    painter.drawRoundedRect(QRect(68, 338, 180, 5), 2, 2);
+
+    painter.setPen(QColor("#82909d"));
+    painter.setFont(QFont("Segoe UI", 9));
+    painter.drawText(QRect(68, 365, 624, 22), Qt::AlignLeft | Qt::AlignVCenter,
+        "VERSION 0.1.0 BETA");
+    painter.drawText(QRect(68, 365, 624, 22), Qt::AlignRight | Qt::AlignVCenter,
+        "KADRIS STUDIO");
+    return splash;
+}
+}
 
 int main(int argc, char *argv[])
 {
@@ -19,7 +83,16 @@ int main(int argc, char *argv[])
         app.setStyleSheet(stream.readAll());
     }
 
+    QSplashScreen splash(createStartupSplash());
+    splash.show();
+    splash.showMessage("Loading KadrisStudio…", Qt::AlignBottom | Qt::AlignHCenter,
+        QColor("#c6a5f5"));
+    app.processEvents();
+
     MainWindow window;
     window.show();
+    splash.finish(&window);
+
+    QTimer::singleShot(350, &window, &MainWindow::showWelcomeScreen);
     return app.exec();
 }
