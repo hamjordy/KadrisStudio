@@ -32,10 +32,12 @@ class MainWindow final : public QMainWindow
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    void showWelcomeScreen();
 
 private slots:
     void newProject();
     void openProject();
+    void openRecentProject(const QString &path);
     void saveProject();
     void saveProjectAs();
     void autosaveProject();
@@ -73,6 +75,7 @@ private:
     bool createProjectBackup(const QString &path);
     bool readProject(const QString &path);
     void updateWindowTitle();
+    void rememberRecentProject(const QString &path);
     QString untitledRecoveryPath() const;
     void recoverUntitledProject();
     void updatePosition(qint64 position);
