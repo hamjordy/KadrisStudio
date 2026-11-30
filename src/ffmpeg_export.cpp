@@ -10,6 +10,7 @@
 #include <QtMath>
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 QString number(double value)
@@ -146,6 +147,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         double shadows = 0.0;
         double midtones = 0.0;
         double highlights = 0.0;
+        double redGamma = 1.0;
+        double greenGamma = 1.0;
+        double blueGamma = 1.0;
         double blur = 0.0;
         double sharpen = 0.0;
         double vignette = 0.0;
@@ -183,9 +187,6 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             const QJsonObject color = clip.value("color").toObject();
             const bool hasUnsupportedEffects =
                 clip.value("blendMode").toInt(0) != 0
-                || color.value("redCurve").toInt(0) != 0
-                || color.value("greenCurve").toInt(0) != 0
-                || color.value("blueCurve").toInt(0) != 0
                 || !clip.value("brightnessKeyframes").toArray().isEmpty()
                 || !clip.value("contrastKeyframes").toArray().isEmpty()
                 || !clip.value("opacityKeyframes").toArray().isEmpty()
@@ -221,6 +222,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.shadows = qBound(-100, color.value("shadows").toInt(0), 100) / 100.0;
         segment.midtones = qBound(-100, color.value("midtones").toInt(0), 100) / 100.0;
         segment.highlights = qBound(-100, color.value("highlights").toInt(0), 100) / 100.0;
+        segment.redGamma = std::pow(2.0, -qBound(-100, color.value("redCurve").toInt(0), 100) / 100.0);
+        segment.greenGamma = std::pow(2.0, -qBound(-100, color.value("greenCurve").toInt(0), 100) / 100.0);
+        segment.blueGamma = std::pow(2.0, -qBound(-100, color.value("blueCurve").toInt(0), 100) / 100.0);
         segment.blur = qBound(0.0, clip.value("blur").toDouble(0.0), 100.0) / 100.0;
         segment.sharpen = qBound(0.0, clip.value("sharpen").toDouble(0.0), 100.0) / 100.0;
         segment.vignette = qBound(0.0, clip.value("vignette").toDouble(0.0), 100.0) / 100.0;
@@ -332,6 +336,14 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 .arg(number(shadowShift)).arg(number(-shadowShift))
                 .arg(number(midtoneShift)).arg(number(-midtoneShift))
                 .arg(number(highlightShift)).arg(number(-highlightShift));
+        }
+        if (qAbs(segment.redGamma - 1.0) > 0.000001
+            || qAbs(segment.greenGamma - 1.0) > 0.000001
+            || qAbs(segment.blueGamma - 1.0) > 0.000001) {
+            videoChain += QString(",lutrgb=r='pow(val/255,%1)*255':g='pow(val/255,%2)*255':b='pow(val/255,%3)*255'")
+                .arg(number(segment.redGamma))
+                .arg(number(segment.greenGamma))
+                .arg(number(segment.blueGamma));
         }
         if (segment.blur > 0.000001) {
             const double radius = qMax(1.0, segment.blur * 20.0);
