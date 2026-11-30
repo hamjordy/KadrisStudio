@@ -1428,6 +1428,8 @@ void MainWindow::buildMenus()
     auto *openAction = file->addAction("&Open Project...");
     openAction->setShortcut(QKeySequence::Open);
     connect(openAction, &QAction::triggered, this, &MainWindow::openProject);
+    auto *welcomeAction = file->addAction("Welcome Screen...");
+    connect(welcomeAction, &QAction::triggered, this, &MainWindow::showWelcomeScreen);
     file->addSeparator();
     auto *saveAction = file->addAction("&Save Project");
     saveAction->setShortcut(QKeySequence::Save);
