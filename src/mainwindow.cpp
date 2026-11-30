@@ -1981,19 +1981,9 @@ bool MainWindow::writeProject(const QString &path)
     root.insert("timelineMarkers", timelineMarkers);
     root.insert("timelineTrackStates", timelineTrackStates);
 
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        statusBar()->showMessage("Could not save project: " + file.errorString(), 8000);
-        return false;
-    }
-    const QByteArray projectData = QJsonDocument(root).toJson(QJsonDocument::Indented);
-    if (file.write(projectData) != projectData.size()) {
-        statusBar()->showMessage("Could not write complete project: " + file.errorString(), 8000);
-        file.cancelWriting();
-        return false;
-    }
-    if (!file.commit()) {
-        statusBar()->showMessage("Could not finalize project save: " + file.errorString(), 8000);
+    QString saveError;
+    if (!KadrisProject::writeDocumentAtomically(path, root, &saveError)) {
+        statusBar()->showMessage("Could not save project: " + saveError, 8000);
         return false;
     }
     m_projectPath = path;
