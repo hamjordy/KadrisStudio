@@ -343,8 +343,12 @@ int main()
 
         QJsonObject realOutgoing = outgoing;
         realOutgoing.insert("path", redSourcePath);
+        realOutgoing.insert("sourceInMs", 0);
+        realOutgoing.insert("playbackRate", 1);
         QJsonObject realIncoming = incoming;
         realIncoming.insert("path", blueSourcePath);
+        realIncoming.insert("sourceInMs", 0);
+        realIncoming.insert("playbackRate", 1);
         assert(FfmpegExport::buildArguments(QJsonArray{realIncoming, realOutgoing},
             64, 64, 25, 1, renderedPath, &args, &error));
         QProcess renderer;
