@@ -80,9 +80,10 @@ This roadmap distinguishes implemented prototype functionality from work still r
 ## Immediate priorities
 
 1. Add automated crash/restart recovery tests and rotating project backups.
-2. Establish a real render/export pipeline with output validation.
-3. Expand automated tests beyond compilation, including serialization, timeline behavior, and project recovery.
-4. Expand sync-lock behavior to ripple trims and add track groups.
+2. Complete direct open/edit/save-back navigation for nested sequences, with safe parent/child project-state handling.
+3. Improve frame-accurate preview compositing and robust audio/video synchronization.
+4. Add batch export queueing and reliable retry/recovery for interrupted renders.
+5. Expand hands-on Windows testing across different PCs, media formats, and long editing sessions.
 
 ## Long-term target
 
