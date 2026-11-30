@@ -426,19 +426,14 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             segment.scaleKeyframes, segment.scale, segment.start);
         if (!segment.scaleKeyframes.isEmpty() || qAbs(segment.scale - 1.0) > 0.000001)
             videoChain += QString(",scale=w=iw*'%1':h=ih*'%1':eval=frame").arg(scaleExpression);
-        if (segment.videoTransitionIn > 0.0)
-            videoChain += QString(",format=rgba,fade=t=in:st=%1:d=%2:alpha=1")
-                              .arg(number(segment.start)).arg(number(segment.videoTransitionIn));
-        if (segment.videoTransitionOut > 0.0) {
-            const double transitionOutStart =
-                segment.start + segment.duration - segment.videoTransitionOut;
-            videoChain += QString(",format=rgba,fade=t=out:st=%1:d=%2:alpha=1")
-                              .arg(number(transitionOutStart))
-                              .arg(number(segment.videoTransitionOut));
-        }
+        // Apply transition and clip opacity in one alpha expression. FFmpeg's
+        // fade filter can reset or misinterpret timestamps after fps/setpts on
+        // some builds; using geq's sequence timestamp keeps the dissolve aligned
+        // with the timeline for both outgoing and incoming clips.
+        QString opacityExpression = number(segment.opacity);
         if (!segment.opacityKeyframes.isEmpty()) {
             // Keyframe times are clip-local; geq's T is sequence time after setpts.
-            QString expression = number(segment.opacityKeyframes.last().y());
+            opacityExpression = number(segment.opacityKeyframes.last().y());
             for (int i = segment.opacityKeyframes.size() - 2; i >= 0; --i) {
                 const QPointF left = segment.opacityKeyframes.at(i);
                 const QPointF right = segment.opacityKeyframes.at(i + 1);
@@ -448,16 +443,41 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                     .arg(number(right.y() - left.y()))
                     .arg(number(segment.start + left.x()))
                     .arg(number(span));
-                expression = QString("if(lt(T\\,%1)\\,%2\\,%3)")
-                    .arg(number(segment.start + right.x()), interpolated, expression);
+                opacityExpression = QString("if(lt(T\\,%1)\\,%2\\,%3)")
+                    .arg(number(segment.start + right.x()), interpolated, opacityExpression);
             }
             const QPointF first = segment.opacityKeyframes.first();
-            expression = QString("if(lt(T\\,%1)\\,%2\\,%3)")
-                .arg(number(segment.start + first.x()), number(first.y()), expression);
-            videoChain += QString(",format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='clip(alpha(X,Y)*(%1)*%2,0,255)'")
-                .arg(number(segment.opacity), expression);
-        } else if (qAbs(segment.opacity - 1.0) > 0.000001) {
-            videoChain += QString(",format=rgba,colorchannelmixer=aa=%1").arg(number(segment.opacity));
+            opacityExpression = QString("if(lt(T\\,%1)\\,%2\\,%3)")
+                .arg(number(segment.start + first.x()), number(first.y()), opacityExpression);
+        }
+
+        QString transitionExpression = "1";
+        if (segment.videoTransitionIn > 0.0) {
+            const double transitionInEnd = segment.start + segment.videoTransitionIn;
+            transitionExpression = QString("if(lt(T\\,%1)\\,0\\,if(lt(T\\,%2)\\,(T-%1)/%3\\,1))")
+                .arg(number(segment.start), number(transitionInEnd),
+                     number(segment.videoTransitionIn));
+        }
+        if (segment.videoTransitionOut > 0.0) {
+            const double transitionOutStart =
+                segment.start + segment.duration - segment.videoTransitionOut;
+            const double transitionOutEnd = segment.start + segment.duration;
+            const QString fadeOutExpression =
+                QString("if(lt(T\\,%1)\\,1\\,if(lt(T\\,%2)\\,(%2-T)/%3\\,0))")
+                    .arg(number(transitionOutStart), number(transitionOutEnd),
+                         number(segment.videoTransitionOut));
+            transitionExpression = transitionExpression == "1"
+                ? fadeOutExpression
+                : QString("(%1)*(%2)").arg(transitionExpression, fadeOutExpression);
+        }
+        const QString combinedAlpha = QString("(%1)*(%2)")
+            .arg(opacityExpression, transitionExpression);
+        if (!segment.opacityKeyframes.isEmpty()
+            || qAbs(segment.opacity - 1.0) > 0.000001
+            || segment.videoTransitionIn > 0.0
+            || segment.videoTransitionOut > 0.0) {
+            videoChain += QString(",format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='clip(alpha(X,Y)*(%1),0,255)'")
+                .arg(combinedAlpha);
         }
         videoChain += QString("[%1]").arg(label);
         filters << videoChain;
