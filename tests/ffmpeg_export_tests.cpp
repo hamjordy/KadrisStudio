@@ -232,6 +232,58 @@ int main()
         assert(effectsDecoder.exitStatus() == QProcess::NormalExit
                && effectsDecoder.exitCode() == 0);
 
+        // Verify that the vignette changes real rendered pixels, not just
+        // that FFmpeg accepts the filter graph.
+        const QString whiteSourcePath = renderDir.filePath("white-source.mp4");
+        const QString vignetteOutputPath = renderDir.filePath("vignette-render.mp4");
+        QProcess whiteGenerator;
+        whiteGenerator.start(ffmpegPath, {"-f", "lavfi", "-i",
+            "color=c=white:s=128x96:r=25:d=1.2",
+            "-an", "-pix_fmt", "yuv420p", "-y", whiteSourcePath});
+        assert(whiteGenerator.waitForStarted(10000));
+        assert(whiteGenerator.waitForFinished(60000));
+        if (whiteGenerator.exitStatus() != QProcess::NormalExit || whiteGenerator.exitCode() != 0)
+            qCritical().noquote() << "Could not create vignette test source:"
+                                  << whiteGenerator.readAllStandardError();
+        assert(whiteGenerator.exitStatus() == QProcess::NormalExit
+               && whiteGenerator.exitCode() == 0);
+        QJsonObject vignetteClip = video;
+        vignetteClip.insert("path", whiteSourcePath);
+        vignetteClip.insert("timelineStartMs", 0);
+        vignetteClip.insert("sourceInMs", 0);
+        vignetteClip.insert("durationMs", 1000);
+        vignetteClip.insert("playbackRate", 1.0);
+        vignetteClip.insert("vignette", 80);
+        assert(FfmpegExport::buildArguments(QJsonArray{vignetteClip},
+            128, 96, 25, 1, vignetteOutputPath, &args, &error));
+        QProcess vignetteRenderer;
+        vignetteRenderer.start(ffmpegPath, args);
+        assert(vignetteRenderer.waitForStarted(10000));
+        assert(vignetteRenderer.waitForFinished(120000));
+        if (vignetteRenderer.exitStatus() != QProcess::NormalExit || vignetteRenderer.exitCode() != 0)
+            qCritical().noquote() << "Vignette render failed:"
+                                  << vignetteRenderer.readAllStandardError();
+        assert(vignetteRenderer.exitStatus() == QProcess::NormalExit
+               && vignetteRenderer.exitCode() == 0);
+        QProcess vignetteSampler;
+        vignetteSampler.start(ffmpegPath, {"-v", "error", "-ss", "0.5", "-i",
+            vignetteOutputPath, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
+        assert(vignetteSampler.waitForStarted(10000));
+        assert(vignetteSampler.waitForFinished(60000));
+        assert(vignetteSampler.exitStatus() == QProcess::NormalExit
+               && vignetteSampler.exitCode() == 0);
+        const QByteArray vignettePixels = vignetteSampler.readAllStandardOutput();
+        assert(vignettePixels.size() >= 128 * 96 * 3);
+        const int centerOffset = (48 * 128 + 64) * 3;
+        const int cornerOffset = (5 * 128 + 5) * 3;
+        const int centerLuma = (static_cast<unsigned char>(vignettePixels[centerOffset])
+            + static_cast<unsigned char>(vignettePixels[centerOffset + 1])
+            + static_cast<unsigned char>(vignettePixels[centerOffset + 2])) / 3;
+        const int cornerLuma = (static_cast<unsigned char>(vignettePixels[cornerOffset])
+            + static_cast<unsigned char>(vignettePixels[cornerOffset + 1])
+            + static_cast<unsigned char>(vignettePixels[cornerOffset + 2])) / 3;
+        assert(centerLuma > cornerLuma + 20);
+
         QJsonObject realOutgoing = outgoing;
         realOutgoing.insert("path", redSourcePath);
         QJsonObject realIncoming = incoming;
