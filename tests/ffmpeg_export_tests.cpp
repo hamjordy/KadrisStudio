@@ -190,11 +190,14 @@ int main()
     assert(FfmpegExport::buildArguments(QJsonArray{last, middle, first}, 1280, 720, 25, 1,
                                         "multiple-dissolves.mp4", &args, &error));
     const QString multipleDissolveGraph = args.join(" ");
-    assert(multipleDissolveGraph.count("fade=t=in:") == 2);
-    assert(multipleDissolveGraph.count("fade=t=out:") == 2);
+    assert(multipleDissolveGraph.count("alpha(X,Y)") == 3);
+    assert(multipleDissolveGraph.count("(T-1.5)/0.5") >= 1);
+    assert(multipleDissolveGraph.count("(2-T)/0.5") >= 1);
+    assert(multipleDissolveGraph.count("(T-3)/0.5") >= 1);
+    assert(multipleDissolveGraph.count("(3.5-T)/0.5") >= 1);
+    assert(!multipleDissolveGraph.contains("fade=t=in"));
+    assert(!multipleDissolveGraph.contains("fade=t=out"));
     assert(multipleDissolveGraph.count(":eof_action=pass:shortest=0") == 3);
-    assert(multipleDissolveGraph.contains("st=1.5:d=0.5:alpha=1"));
-    assert(multipleDissolveGraph.contains("st=3:d=0.5:alpha=1"));
 
     // An incoming transition that could match two outgoing clips is rejected.
     QJsonObject ambiguousOutgoing = first;
