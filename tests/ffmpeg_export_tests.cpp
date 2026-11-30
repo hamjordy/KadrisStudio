@@ -75,6 +75,7 @@ int main()
                                         "animated-audio.mp4", &args, &error));
     assert(args.join(" ").contains("volume='if(lt(t\\,0)\\,0.2"));
     assert(args.join(" ").contains("if(lt(t\\,1)"));
+    assert(args.join(" ").contains(":eval=frame"));
 
     QJsonObject overlappingAudio = audio;
     overlappingAudio.insert("id", 4);
