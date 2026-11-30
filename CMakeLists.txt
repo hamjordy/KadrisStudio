@@ -39,6 +39,9 @@ if(BUILD_TESTING)
     add_executable(ffmpeg-export-tests tests/ffmpeg_export_tests.cpp src/ffmpeg_export.cpp src/ffmpeg_export.h)
     target_include_directories(ffmpeg-export-tests PRIVATE src)
     target_link_libraries(ffmpeg-export-tests PRIVATE Qt6::Widgets)
+    # Keep assert-based regression checks active in Release; this test performs
+    # setup calls inside assertions and must not silently skip them under NDEBUG.
+    target_compile_options(ffmpeg-export-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     add_test(NAME ffmpeg-export-tests COMMAND ffmpeg-export-tests)
 
     add_executable(frame-timebase-tests tests/frame_timebase_tests.cpp)
