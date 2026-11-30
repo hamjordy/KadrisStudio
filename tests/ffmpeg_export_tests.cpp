@@ -249,12 +249,12 @@ int main()
             assert(blendRenderer.exitStatus() == QProcess::NormalExit
                    && blendRenderer.exitCode() == 0);
             QProcess pixelSampler;
-            // The test sources are solid-color frames, so the first decoded
-            // pixel is representative. Avoid a 1x1 crop: some Windows FFmpeg
-            // builds crash in the crop/scaler path for odd-sized RGB output.
+            // Sample an even-sized crop from the frame center. The outermost
+            // pixel can be affected by edge padding/chroma reconstruction;
+            // a 2x2 crop avoids odd-sized scaler paths on Windows FFmpeg.
             pixelSampler.start(ffmpegPath, {"-v", "error", "-ss", "0.5",
-                "-i", blendOutputPath, "-frames:v", "1",
-                "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
+                "-i", blendOutputPath, "-vf", "crop=2:2:32:32",
+                "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
             assert(pixelSampler.waitForStarted(10000));
             assert(pixelSampler.waitForFinished(60000));
             assert(pixelSampler.exitStatus() == QProcess::NormalExit
