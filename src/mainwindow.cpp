@@ -1583,6 +1583,47 @@ void MainWindow::openProject()
         QMessageBox::warning(this, "Open Project", "This file is not a valid Kadris project.");
 }
 
+void MainWindow::openRecentProject(const QString &path)
+{
+    if (!QFileInfo::exists(path)) {
+        QSettings settings;
+        QStringList recent = settings.value("RecentProjects").toStringList();
+        recent.removeAll(path);
+        settings.setValue("RecentProjects", recent);
+        QMessageBox::information(this, "Recent Project",
+            "This project could not be found. It has been removed from the recent list.");
+        showWelcomeScreen();
+        return;
+    }
+
+    const QString recoveryPath = path + ".autosave";
+    const QFileInfo originalInfo(path);
+    const QFileInfo recoveryInfo(recoveryPath);
+    const bool recoveryAvailable = KadrisProject::isRecoveryNewer(
+        recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
+    if (recoveryAvailable) {
+        const auto choice = QMessageBox::question(this, "Recover Project",
+            "A newer autosave was found for this project. Recover it?",
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+        if (choice == QMessageBox::Yes) {
+            if (readProject(recoveryPath)) {
+                m_projectPath = path;
+                m_projectDirty = true;
+                rememberRecentProject(path);
+                updateWindowTitle();
+                statusBar()->showMessage(
+                    "Recovered the latest autosave — save the project to keep these changes", 7000);
+                return;
+            }
+            QMessageBox::warning(this, "Recover Project",
+                "The autosave could not be opened. The original project will be opened instead.");
+        }
+    }
+    if (!readProject(path))
+        QMessageBox::warning(this, "Open Recent Project",
+            "This file is not a valid Kadris project.");
+}
+
 void MainWindow::saveProject()
 {
     if (m_projectPath.isEmpty()) { saveProjectAs(); return; }
@@ -1614,6 +1655,7 @@ void MainWindow::saveProjectAs()
     QFile::remove(path + ".autosave");
     QFile::remove(untitledRecoveryPath());
     m_projectDirty = false;
+    rememberRecentProject(path);
 }
 
 QString MainWindow::untitledRecoveryPath() const
@@ -2053,6 +2095,7 @@ bool MainWindow::readProject(const QString &path)
     m_player->setSource(QUrl());
     m_sourceLabel->setText("No source loaded");
     updateWindowTitle();
+    rememberRecentProject(path);
     statusBar()->showMessage("Project opened", 4000);
     return true;
 }
