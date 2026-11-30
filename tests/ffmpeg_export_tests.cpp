@@ -377,9 +377,20 @@ int main()
                                          "render.mp4", &args, &error, 60, "slow"));
     assert(error.contains("quality"));
 
-    QJsonObject effect = video;
-    effect.insert("opacity", 50);
-    assert(!FfmpegExport::buildArguments(QJsonArray{effect}, 1280, 720, 25, 1,
+    QJsonObject transformed = video;
+    transformed.insert("scale", 150);
+    transformed.insert("positionX", 25);
+    transformed.insert("positionY", -10);
+    transformed.insert("opacity", 50);
+    assert(FfmpegExport::buildArguments(QJsonArray{transformed}, 1280, 720, 25, 1,
+                                        "transformed.mp4", &args, &error));
+    const QString transformGraph = args.join(" ");
+    assert(transformGraph.contains("scale=w=iw*1.5:h=ih*1.5"));
+    assert(transformGraph.contains("colorchannelmixer=aa=0.5"));
+    assert(transformGraph.contains("overlay=x=(W-w)/2+W*(0.25):y=(H-h)/2+H*(-0.1)"));
+    QJsonObject unsupportedBlend = video;
+    unsupportedBlend.insert("blendMode", 1);
+    assert(!FfmpegExport::buildArguments(QJsonArray{unsupportedBlend}, 1280, 720, 25, 1,
                                          "render.mp4", &args, &error));
     assert(error.contains("effects not yet supported"));
 
