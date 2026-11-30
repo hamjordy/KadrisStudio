@@ -325,6 +325,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 m_monitor->setTrackTransform(clip.track, clip.scale, clip.positionX, clip.positionY);
             if (clip.track < 3) m_monitor->setTrackOpacity(clip.track, clip.opacity);
             if (clip.track < 3) m_monitor->setTrackBlendMode(clip.track, clip.blendMode);
+            if (clip.track < 3) m_monitor->setTrackImageEffects(clip.track, clip.blur, clip.sharpen, clip.vignette);
             if (clip.track < 3) {
                 m_monitor->setTrackColorGrade(clip.track, clip.brightness, clip.contrast,
                     clip.saturation, clip.shadows, clip.midtones, clip.highlights,
@@ -660,11 +661,15 @@ void MainWindow::buildInterface()
         connect(slider, &QSlider::valueChanged, this,
             [this, label, name, blurSlider, sharpenSlider, vignetteSlider](int value) {
                 label->setText(QString("%1: %2%").arg(name).arg(value));
-                m_monitor->setImageEffects(blurSlider->value(),
-                    sharpenSlider->value(), vignetteSlider->value());
-                if (m_timeline->selectedClipId() >= 0)
-                    m_timeline->setClipImageEffects(m_timeline->selectedClipId(),
-                        blurSlider->value(), sharpenSlider->value(), vignetteSlider->value());
+                if (m_timeline->selectedClipId() >= 0) {
+                    TimelineWidget::ClipInfo clip;
+                    if (m_timeline->selectedClipInfo(&clip) && clip.track < 3) {
+                        m_timeline->setClipImageEffects(m_timeline->selectedClipId(),
+                            blurSlider->value(), sharpenSlider->value(), vignetteSlider->value());
+                        m_monitor->setTrackImageEffects(clip.track, blurSlider->value(),
+                            sharpenSlider->value(), vignetteSlider->value());
+                    }
+                }
             });
         inspectorLayout->addWidget(label);
         inspectorLayout->addWidget(slider);
@@ -2476,6 +2481,7 @@ void MainWindow::refreshPausedTimelinePreview()
             m_monitor->setTrackColorGrade(slot, brightness, contrast, clip.saturation,
                 clip.shadows, clip.midtones, clip.highlights, clip.redCurve,
                 clip.greenCurve, clip.blueCurve);
+            m_monitor->setTrackImageEffects(slot, clip.blur, clip.sharpen, clip.vignette);
 
             if (m_activeVideoClipIds[slot] == clip.id
                 && !m_waitingForVideoTrack[slot] && !m_failedVideoTrack[slot]) {
