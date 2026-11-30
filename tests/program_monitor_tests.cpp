@@ -111,6 +111,23 @@ int main(int argc, char **argv)
                                                rendered.height() / 2);
     assert(normal.red() >= 125 && normal.red() <= 131);
 
+    // Image effects are isolated per clip/layer: a vignette on one layer
+    // must not leak into another layer's corrected frame.
+    monitor.clearAllFrames();
+    monitor.setTrackImageEffects(0, 0, 0, 100);
+    monitor.setFrame(0, redFrame);
+    rendered.fill(Qt::black);
+    monitor.render(&rendered);
+    const QColor vignetteCorner = rendered.pixelColor(116, 11);
+    monitor.clearFrame(0);
+    monitor.setTrackImageEffects(1, 0, 0, 0);
+    monitor.setFrame(1, redFrame);
+    rendered.fill(Qt::black);
+    monitor.render(&rendered);
+    const QColor unaffectedCorner = rendered.pixelColor(116, 11);
+    assert(vignetteCorner.red() < unaffectedCorner.red() - 20);
+    assert(unaffectedCorner.red() > 200);
+
     // The program monitor can composite three nested video tracks for each
     // of the three parent video tracks (nine independent layer slots).
     QImage nestedBottom(8, 8, QImage::Format_ARGB32);
