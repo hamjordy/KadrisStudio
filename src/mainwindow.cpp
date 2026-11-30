@@ -1304,6 +1304,11 @@ void MainWindow::buildInterface()
 
     auto *timelineDock = new QDockWidget("Timeline", this);
     timelineDock->setObjectName("timelineDock");
+    // Keep the editing surface available: the timeline must not be closable
+    // accidentally and needs enough vertical room for its toolbar and tracks.
+    timelineDock->setFeatures(QDockWidget::DockWidgetMovable
+                              | QDockWidget::DockWidgetFloatable);
+    timelineDock->setMinimumHeight(330);
     auto *timelinePanel = new QWidget(timelineDock);
     auto *timelineLayout = new QVBoxLayout(timelinePanel);
     timelineLayout->setContentsMargins(8, 6, 8, 8);
@@ -1312,8 +1317,11 @@ void MainWindow::buildInterface()
     auto *timelineTools = new QHBoxLayout();
     auto *splitButton = new QPushButton("Split at playhead");
     auto *deleteButton = new QPushButton("Delete clip");
-    auto *timelineHint = new QLabel("Drag to move  •  Drag clip edges to trim  •  Click to position playhead");
+    auto *timelineHint = new QLabel("Drag to move  •  trim edges  •  click to seek");
     timelineHint->setObjectName("mutedLabel");
+    timelineHint->setMinimumWidth(0);
+    timelineHint->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    timelineHint->setToolTip("Drag a clip to move it, drag either edge to trim, or click the ruler to position the playhead.");
     connect(splitButton, &QPushButton::clicked, this, [this]() {
         if (!m_timeline->splitSelectedClipAtPlayhead())
             statusBar()->showMessage("Place the playhead inside the selected clip to split it", 4000);
@@ -1348,7 +1356,8 @@ void MainWindow::buildInterface()
     timelineLayout->addLayout(timelineTools);
 
     auto *scroll = new QScrollArea(timelinePanel);
-    scroll->setWidgetResizable(false);
+    scroll->setWidgetResizable(true);
+    scroll->setMinimumHeight(270);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_timeline = new TimelineWidget(scroll);
@@ -1356,6 +1365,7 @@ void MainWindow::buildInterface()
     timelineLayout->addWidget(scroll, 1);
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);
+    resizeDocks({timelineDock}, {350}, Qt::Vertical);
 
     auto *markerDock = new QDockWidget("Timeline Markers", this);
     markerDock->setObjectName("timelineMarkersDock");
