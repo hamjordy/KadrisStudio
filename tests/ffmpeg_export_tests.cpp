@@ -159,6 +159,7 @@ int main()
                                         "cross-dissolve.mp4", &args, &error));
     const QString dissolveGraph = args.join(" ");
     assert(dissolveGraph.contains("fade=t=in:st=1.5:d=0.5:alpha=1"));
+    assert(dissolveGraph.contains("fade=t=out:st=1.5:d=0.5:alpha=1"));
     assert(dissolveGraph.contains("format=rgba"));
     assert(dissolveGraph.contains(":eof_action=pass:shortest=0"));
     assert(dissolveGraph.contains("+1.5/TB"));
@@ -184,6 +185,7 @@ int main()
                                         "multiple-dissolves.mp4", &args, &error));
     const QString multipleDissolveGraph = args.join(" ");
     assert(multipleDissolveGraph.count("fade=t=in:") == 2);
+    assert(multipleDissolveGraph.count("fade=t=out:") == 2);
     assert(multipleDissolveGraph.count(":eof_action=pass:shortest=0") == 3);
     assert(multipleDissolveGraph.contains("st=1.5:d=0.5:alpha=1"));
     assert(multipleDissolveGraph.contains("st=3:d=0.5:alpha=1"));
