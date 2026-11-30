@@ -569,7 +569,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 chain += QString(",afade=t=in:st=0:d=%1:curve=qsin")
                              .arg(number(segment.audioTransitionIn));
             if (segment.audioTransitionOut > 0.0)
-                chain += QString(",afade=t=out:st=%1:d=%2:curve=qsin")
+                chain += QString(",afade=t=out:st=%1:d=%2:curve=iqsin")
                              .arg(number(qMax(0.0, segment.duration - segment.audioTransitionOut)))
                              .arg(number(segment.audioTransitionOut));
             QString volume = segment.muted ? "0" : number(segment.volume / 100.0);
