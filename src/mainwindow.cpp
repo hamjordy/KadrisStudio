@@ -3190,8 +3190,39 @@ void MainWindow::exportVideo()
 
             const bool cancelled = m_exportCancelled;
             m_exportCancelled = false;
-            const bool succeeded = exitStatus == QProcess::NormalExit && exitCode == 0
+            const bool ffmpegSucceeded = exitStatus == QProcess::NormalExit && exitCode == 0
                 && QFileInfo::exists(outputPath) && QFileInfo(outputPath).size() > 0;
+            bool succeeded = false;
+            QString verificationError;
+            if (ffmpegSucceeded) {
+                QString ffprobe = QStandardPaths::findExecutable("ffprobe");
+#ifdef Q_OS_WIN
+                if (ffprobe.isEmpty()) {
+                    const QString besideFfmpeg = QFileInfo(QStandardPaths::findExecutable("ffmpeg"))
+                        .dir().filePath("ffprobe.exe");
+                    if (QFileInfo::exists(besideFfmpeg)) ffprobe = besideFfmpeg;
+                }
+#endif
+                if (ffprobe.isEmpty()) {
+                    verificationError = "FFprobe was not found; the exported MP4 could not be verified.";
+                } else {
+                    QProcess verifier;
+                    verifier.start(ffprobe, {"-v", "error", "-show_entries",
+                        "format=duration:stream=codec_type", "-of", "json", outputPath});
+                    if (!verifier.waitForStarted(5000) || !verifier.waitForFinished(20000)) {
+                        verificationError = "FFprobe could not finish checking the exported MP4.";
+                        verifier.kill();
+                        verifier.waitForFinished(1000);
+                    } else if (verifier.exitStatus() != QProcess::NormalExit || verifier.exitCode() != 0) {
+                        verificationError = QString::fromLocal8Bit(verifier.readAllStandardError()).trimmed();
+                        if (verificationError.isEmpty())
+                            verificationError = "FFprobe reported that the exported MP4 is invalid.";
+                    } else {
+                        succeeded = FfmpegExport::validateProbeOutput(
+                            verifier.readAllStandardOutput(), &verificationError);
+                    }
+                }
+            }
 
             if (cancelled) {
                 QFile::remove(outputPath);
@@ -3203,9 +3234,11 @@ void MainWindow::exportVideo()
                 statusBar()->showMessage("MP4 export completed", 5000);
             } else {
                 QFile::remove(outputPath);
-                const QString detail = diagnostics.isEmpty()
-                    ? QString("FFmpeg exited with code %1.").arg(exitCode)
-                    : diagnostics.right(2500);
+                const QString detail = !verificationError.isEmpty()
+                    ? verificationError
+                    : (diagnostics.isEmpty()
+                        ? QString("FFmpeg exited with code %1.").arg(exitCode)
+                        : diagnostics.right(2500));
                 QMessageBox::warning(this, "Export Failed",
                     "The video could not be exported. Any incomplete output file was removed.\n\n"
                     + detail);
