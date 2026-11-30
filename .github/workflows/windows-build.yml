@@ -76,9 +76,8 @@ jobs:
           if (-not (Test-Path "KadrisStudio-0.1.0-beta-Windows-x64.zip")) {
             throw "Portable ZIP archive was not created."
           }
-      - name: Capture actual application screenshot
+      - name: Smoke-test packaged app and capture screenshot
         shell: pwsh
-        continue-on-error: true
         run: |
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
