@@ -512,6 +512,14 @@ int main()
     assert(wheelGraph.contains("colorbalance=rs=0.082353:gs=0:bs=-0.082353"));
     assert(wheelGraph.contains("rm=-0.041176:gm=0:bm=0.041176"));
     assert(wheelGraph.contains("rh=0.123529:gh=0:bh=-0.123529"));
+    QJsonObject rgbGamma = video;
+    rgbGamma.insert("color", QJsonObject{
+        {"brightness", 0}, {"contrast", 0}, {"saturation", 100},
+        {"redCurve", 50}, {"greenCurve", -50}, {"blueCurve", 25}});
+    assert(FfmpegExport::buildArguments(QJsonArray{rgbGamma}, 1280, 720, 25, 1,
+                                        "rgb-gamma.mp4", &args, &error));
+    const QString gammaGraph = args.join(" ");
+    assert(gammaGraph.contains("lutrgb=r='pow(val/255,0.707107)*255':g='pow(val/255,1.414214)*255':b='pow(val/255,0.840896)*255'"));
     QJsonObject unsupportedBlend = video;
     unsupportedBlend.insert("blendMode", 1);
     assert(!FfmpegExport::buildArguments(QJsonArray{unsupportedBlend}, 1280, 720, 25, 1,
