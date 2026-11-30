@@ -479,10 +479,10 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             const QString timed = QString("blendtimed%1").arg(layer);
             // Give both inputs to blend identical clip-local timestamps. The
             // completed window is then placed back on the sequence clock.
-            filters << QString("[%1]trim=start=%2:duration=%3,setpts=PTS-STARTPTS,format=rgba[%4]")
+            filters << QString("[%1]trim=start=%2:duration=%3,setpts=PTS-STARTPTS,format=gbrap[%4]")
                            .arg(current).arg(number(segment.start))
                            .arg(number(segment.duration)).arg(base);
-            filters << QString("[%1]split=2[%2][%3]")
+            filters << QString("[%1]format=gbrap,split=2[%2][%3]")
                            .arg(label, blendLayer, maskLayer);
             filters << QString("[%1]setpts=PTS-%2/TB[%3]")
                            .arg(blendLayer, number(segment.start), blendLayer + "local");
@@ -492,7 +492,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                 : segment.blendMode == 2 ? "screen" : "overlay";
             filters << QString("[%1][%2]blend=c0_mode=%3:c1_mode=%3:c2_mode=%3:c3_expr='A':shortest=1[%4]")
                            .arg(base, blendLayer + "local", mode, blendResult);
-            filters << QString("[%1][%2][%3]maskedmerge=planes=7[%4]")
+            filters << QString("[%1][%2][%3]maskedmerge=planes=7,format=rgba[%4]")
                            .arg(base, blendResult, mask, merged);
             filters << QString("[%1]setpts=PTS+%2/TB[%3]")
                            .arg(merged, number(segment.start), timed);
