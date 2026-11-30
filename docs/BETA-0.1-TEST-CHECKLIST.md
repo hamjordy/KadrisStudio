@@ -25,10 +25,12 @@ This checklist is for hands-on testing of the portable Windows x64 beta. Passing
 - [ ] Place clips on more than one video and audio track.
 - [ ] Move, trim, split, duplicate, and delete clips.
 - [ ] Test snapping, markers, track lock, mute, solo, and ripple editing.
-- [ ] Create a nested sequence and place it in a parent sequence.
+- [ ] Create a nested sequence from at least two clips.
+- [ ] Select the nested clip and use Sequence > Open Selected Nested Sequence.
+- [ ] Edit a child clip, use Shift+Enter to return to the parent, and confirm the nested changes are preserved.
+- [ ] Save and reopen the project; confirm the nested structure and child edits remain intact.
 - [ ] Confirm nested video and audio can be previewed in the parent sequence.
 - [ ] Export a short parent sequence containing nested video and audio; inspect the result.
-- [ ] Record that direct open/edit/save-back navigation for nested sequences is not yet implemented.
 
 ## Picture and sound
 
@@ -72,7 +74,7 @@ For every failure, record:
 - This is a portable pre-release build, not a signed installer.
 - FFmpeg and FFprobe are separate prerequisites for MP4 export and are not bundled.
 - Preview and export are not fully feature-identical. Brightness, contrast, transform, and opacity keyframes plus Multiply, Screen, and Overlay blend modes are implemented in the MP4 export renderer; inspect exported output rather than assuming it will exactly match the Program Monitor.
-- Nested sequences can be previewed and expanded for export, but direct open/edit/save-back navigation is not yet implemented. Nested sequence source trimming and speed changes are not currently supported by the export renderer.
+- Nested sequences support opening a selected nested clip, editing its child timeline, and returning changes to the parent. Nested sequence source trimming and speed changes are not currently supported by the export renderer; test nested edit/save/reopen behavior carefully.
 - Advanced scopes, masks/tracking, stabilization, multicamera editing, proxy workflows, advanced audio processing, and broad plugin support are not included yet.
 - Media format support depends on Qt Multimedia, Windows codecs, and installed components.
 
