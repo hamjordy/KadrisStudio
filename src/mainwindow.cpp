@@ -487,6 +487,8 @@ void MainWindow::showWelcomeScreen()
         item->setData(Qt::UserRole, path);
         recentList->addItem(item);
     }
+    if (recentList->count() > 0)
+        recentList->setCurrentRow(0);
     if (recentList->count() == 0) {
         auto *empty = new QLabel("Your recent projects will appear here.");
         empty->setObjectName("mutedLabel");
