@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "project_format.h"
 #include "audio_crossfade.h"
 #include "timelinewidget.h"
 #include "programmonitorwidget.h"
@@ -1995,13 +1996,7 @@ bool MainWindow::readProject(const QString &path)
     const auto document = QJsonDocument::fromJson(file.readAll(), &error);
     if (error.error != QJsonParseError::NoError || !document.isObject()) return false;
     const QJsonObject root = document.object();
-    if (root.value("format").toString() != "kadris-project"
-        || (root.value("formatVersion").toInt() != 1
-            && root.value("formatVersion").toInt() != 2
-            && root.value("formatVersion").toInt() != 3
-            && root.value("formatVersion").toInt() != 4
-            && root.value("formatVersion").toInt() != 5
-            && root.value("formatVersion").toInt() != 6)) return false;
+    if (!KadrisProject::isSupportedDocument(root)) return false;
 
     m_nestedEditStack.clear();
     m_mediaPaths.clear();
