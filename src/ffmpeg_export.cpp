@@ -211,6 +211,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             || rate <= 0.0 || !qIsFinite(rate))
             return fail(QString("Clip %1 has invalid timing or track data.")
                         .arg(clip.value("id").toInt()));
+        if (track < 3 && clip.value("blendMode").toInt(0) != 0)
+            return fail(QString("Clip %1 uses a blend mode that is not supported by MP4 export yet.")
+                        .arg(clip.value("id").toInt()));
         Segment segment;
         segment.input = inputIndex++;
         segment.track = track;
