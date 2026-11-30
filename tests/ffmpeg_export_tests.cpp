@@ -359,7 +359,7 @@ int main()
             QProcess sampler;
             // Sample the center of the image, not the top-left edge where
             // scaling/padding and chroma reconstruction can alter a boundary pixel.
-            sampler.start(ffmpegPath, {"-v", "error", "-ss", time, "-i", renderedPath,
+            sampler.start(ffmpegPath, {"-v", "error", "-i", renderedPath, "-ss", time,
                 "-vf", "crop=2:2:32:32", "-frames:v", "1",
                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
             assert(sampler.waitForStarted(10000));
@@ -373,10 +373,11 @@ int main()
         const QByteArray midpoint = readPixelAt("1.75");
         const QByteArray after = readPixelAt("2.25");
         auto logRgb = [](const char *label, const QByteArray &pixel) {
-            qCritical().noquote() << label << "RGB:"
-                << static_cast<unsigned char>(pixel[0])
-                << static_cast<unsigned char>(pixel[1])
-                << static_cast<unsigned char>(pixel[2]);
+            std::fprintf(stderr, "%s RGB: %u,%u,%u\\n", label,
+                static_cast<unsigned>(static_cast<unsigned char>(pixel[0])),
+                static_cast<unsigned>(static_cast<unsigned char>(pixel[1])),
+                static_cast<unsigned>(static_cast<unsigned char>(pixel[2])));
+            std::fflush(stderr);
         };
         logRgb("Cross Dissolve before", before);
         logRgb("Cross Dissolve midpoint", midpoint);
