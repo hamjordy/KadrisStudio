@@ -86,6 +86,7 @@ public:
                               int redCurve, int greenCurve, int blueCurve);
     bool addBrightnessKeyframe(int clipId, qint64 timelineTimeMs, int value);
     bool addContrastKeyframe(int clipId, qint64 timelineTimeMs, int value);
+    bool addSaturationKeyframe(int clipId, qint64 timelineTimeMs, int value);
     bool setClipTransformSettings(int clipId, int scale, int positionX, int positionY);
     bool setClipOpacity(int clipId, int opacity);
     bool setClipImageEffects(int clipId, int blur, int sharpen, int vignette);
@@ -107,10 +108,13 @@ public:
     void evaluatedTransform(int clipId, qint64 timelineTimeMs, int *scale, int *positionX, int *positionY) const;
     bool removeBrightnessKeyframeAt(int clipId, qint64 timelineTimeMs);
     bool removeContrastKeyframeAt(int clipId, qint64 timelineTimeMs);
+    bool removeSaturationKeyframeAt(int clipId, qint64 timelineTimeMs);
     int brightnessKeyframeCount(int clipId) const;
     int contrastKeyframeCount(int clipId) const;
+    int saturationKeyframeCount(int clipId) const;
     int evaluatedBrightness(int clipId, qint64 timelineTimeMs) const;
     int evaluatedContrast(int clipId, qint64 timelineTimeMs) const;
+    int evaluatedSaturation(int clipId, qint64 timelineTimeMs) const;
     bool clipAtTimeOnTrack(qint64 positionMs, int track, ClipInfo *clip) const;
     QVector<ClipInfo> clipsAtTimeOnTrack(qint64 positionMs, int track) const;
     bool nextVideoClipAtOrAfter(qint64 positionMs, ClipInfo *clip) const;
@@ -168,6 +172,7 @@ private:
         int redCurve = 0, greenCurve = 0, blueCurve = 0;
         QVector<Keyframe> brightnessKeyframes;
         QVector<Keyframe> contrastKeyframes;
+        QVector<Keyframe> saturationKeyframes;
         int opacity = 100;
         int blur = 0, sharpen = 0, vignette = 0;
         int blendMode = 0;
