@@ -96,6 +96,17 @@ int main()
     assert(args.contains("48000"));
     assert(args.last() == "render.mp4");
 
+    QJsonObject imageEffects = video;
+    imageEffects.insert("blur", 25);
+    imageEffects.insert("sharpen", 50);
+    imageEffects.insert("vignette", 75);
+    assert(FfmpegExport::buildArguments(QJsonArray{imageEffects}, 1280, 720, 25, 1,
+                                        "image-effects.mp4", &args, &error));
+    const QString imageEffectsGraph = args.join(" ");
+    assert(imageEffectsGraph.contains("boxblur=luma_radius=5:luma_power=1"));
+    assert(imageEffectsGraph.contains("unsharp=5:5:1"));
+    assert(imageEffectsGraph.contains("vignette=angle=PI/4*0.75"));
+
     QJsonObject outgoing = video;
     outgoing.insert("timelineStartMs", 0);
     outgoing.insert("durationMs", 2000);
