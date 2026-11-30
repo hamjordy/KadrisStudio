@@ -7,6 +7,8 @@
 #include <QString>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QSaveFile>
+#include <QIODevice>
 
 namespace KadrisProject {
 inline bool containsOnly(const QJsonArray &array, QJsonValue::Type expected)
@@ -59,5 +61,33 @@ inline bool isSupportedDocument(const QJsonObject &root)
         && containsOnly(clips.toArray(), QJsonValue::Object)
         && containsOnly(markers.toArray(), QJsonValue::Object)
         && containsOnly(tracks.toArray(), QJsonValue::Object);
+}
+
+inline bool writeDocumentAtomically(const QString &path, const QJsonObject &root,
+                                    QString *errorMessage = nullptr)
+{
+    if (!isSupportedDocument(root)) {
+        if (errorMessage) *errorMessage = QStringLiteral("Refusing to write an invalid Kadris Studio project");
+        return false;
+    }
+
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        if (errorMessage) *errorMessage = file.errorString();
+        return false;
+    }
+
+    const QByteArray data = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    if (file.write(data) != data.size()) {
+        if (errorMessage) *errorMessage = file.errorString();
+        file.cancelWriting();
+        return false;
+    }
+    if (!file.commit()) {
+        if (errorMessage) *errorMessage = file.errorString();
+        return false;
+    }
+    if (errorMessage) errorMessage->clear();
+    return true;
 }
 } // namespace KadrisProject
