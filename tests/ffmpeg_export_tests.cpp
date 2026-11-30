@@ -372,6 +372,15 @@ int main()
         const QByteArray before = readPixelAt("1.25");
         const QByteArray midpoint = readPixelAt("1.75");
         const QByteArray after = readPixelAt("2.25");
+        auto logRgb = [](const char *label, const QByteArray &pixel) {
+            qInfo().noquote() << label << "RGB:"
+                << static_cast<unsigned char>(pixel[0])
+                << static_cast<unsigned char>(pixel[1])
+                << static_cast<unsigned char>(pixel[2]);
+        };
+        logRgb("Cross Dissolve before", before);
+        logRgb("Cross Dissolve midpoint", midpoint);
+        logRgb("Cross Dissolve after", after);
         assert(static_cast<unsigned char>(before[0]) > 150
                && static_cast<unsigned char>(before[2]) < 100);
         assert(static_cast<unsigned char>(midpoint[0]) > 50
