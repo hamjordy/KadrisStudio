@@ -589,8 +589,15 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                          number(segment.audioVolumeKeyframes.first().y()), expression);
                 volume = "'" + expression + "'";
             }
-            chain += QString(",volume=%1,adelay=%2|%2,apad,atrim=duration=%3[%4]")
-                         .arg(volume)
+            // Keyframed volume depends on the audio frame timestamp. The
+            // volume filter defaults to evaluating its expression only once,
+            // which freezes automation at the first keyframe. Evaluate every
+            // audio frame so automation follows the timeline.
+            if (!segment.muted && !segment.audioVolumeKeyframes.isEmpty())
+                chain += QString(",volume=%1:eval=frame").arg(volume);
+            else
+                chain += QString(",volume=%1").arg(volume);
+            chain += QString(",adelay=%1|%1,apad,atrim=duration=%2[%3]")
                          .arg(qRound64(segment.start * 1000.0))
                          .arg(number(totalDuration)).arg(label);
             filters << chain;
