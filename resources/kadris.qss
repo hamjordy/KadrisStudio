@@ -175,3 +175,14 @@ QComboBox#creativeLookPreset:hover {
     border: 1px solid #c6a5f5;
     background: #2b1f3b;
 }
+
+/* KadrisStudio welcome page */
+QLabel#welcomeBrand { color: #b991ef; font-size: 10pt; font-weight: 800; letter-spacing: 3px; }
+QLabel#welcomeHeadline { color: #f4effb; font-size: 25pt; font-weight: 700; }
+QLabel#welcomeSubtitle { color: #9eacb8; font-size: 11pt; }
+QFrame#welcomePanel { background: #171f29; border: 1px solid #34404e; border-radius: 10px; }
+QPushButton#welcomePrimary { background: #7046aa; border: 1px solid #b48be9; color: #ffffff; font-size: 12pt; font-weight: 700; border-radius: 6px; }
+QPushButton#welcomePrimary:hover { background: #8255c0; }
+QListWidget#welcomeRecentList { background: #101720; border: 1px solid #303c49; border-radius: 6px; padding: 6px; }
+QListWidget#welcomeRecentList::item { background: #1c2632; border: 1px solid #2c3947; border-radius: 5px; padding: 12px 10px; margin: 3px; }
+QListWidget#welcomeRecentList::item:selected { background: #49316b; border-color: #a77be8; }
