@@ -108,6 +108,7 @@ int main(int argc, char **argv)
     assert(timeline.setClipColorSettings(clipId, 12, -8, 115, 4, -5, 6, 7, -9, 10));
     assert(timeline.setClipTransformSettings(clipId, 125, 18, -22));
     assert(timeline.setClipOpacity(clipId, 73));
+    assert(timeline.setClipImageEffects(clipId, 24, 38, 52));
     assert(timeline.setClipBlendMode(clipId, 2));
     assert(timeline.setClipAudioSettings(clipId, 82, 450, 700));
     assert(timeline.setClipAudioMuted(clipId, true));
@@ -159,6 +160,11 @@ int main(int argc, char **argv)
     restored.trackStatesFromJson(tracksBefore);
 
     assert(restored.toJson() == clipsBefore);
+    TimelineWidget::ClipInfo restoredEffects;
+    assert(restored.selectedClipInfo(&restoredEffects));
+    assert(restoredEffects.blur == 24);
+    assert(restoredEffects.sharpen == 38);
+    assert(restoredEffects.vignette == 52);
     assert(restored.markersToJson() == markersBefore);
     assert(restored.trackStatesToJson() == tracksBefore);
     assert(!restored.isTrackTargeted(0));
