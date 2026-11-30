@@ -28,6 +28,28 @@ QString atempoFilters(double rate)
     return filters.join(',');
 }
 
+QString animatedValueExpression(const QVector<QPointF> &keyframes,
+                                double baseValue, double clipStartSeconds)
+{
+    if (keyframes.isEmpty()) return number(baseValue);
+    QString expression = number(keyframes.last().y());
+    for (int i = keyframes.size() - 2; i >= 0; --i) {
+        const QPointF left = keyframes.at(i);
+        const QPointF right = keyframes.at(i + 1);
+        const double span = qMax(0.000001, right.x() - left.x());
+        const QString interpolated = QString("%1+(%2)*((t-%3)/%4)")
+            .arg(number(left.y()))
+            .arg(number(right.y() - left.y()))
+            .arg(number(clipStartSeconds + left.x()))
+            .arg(number(span));
+        expression = QString("if(lt(t\\,%1)\\,%2\\,%3)")
+            .arg(number(clipStartSeconds + right.x()), interpolated, expression);
+    }
+    const QPointF first = keyframes.first();
+    return QString("if(lt(t\\,%1)\\,%2\\,%3)")
+        .arg(number(clipStartSeconds + first.x()), number(first.y()), expression);
+}
+
 bool expandNestedClips(const QJsonArray &source, double offsetMs,
                        QJsonArray *expanded, QString *error, int depth = 0)
 {
@@ -162,6 +184,11 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         double audioTransitionOut = 0.0;
         QVector<QPointF> audioVolumeKeyframes;
         QVector<QPointF> opacityKeyframes;
+        QVector<QPointF> brightnessKeyframes;
+        QVector<QPointF> contrastKeyframes;
+        QVector<QPointF> scaleKeyframes;
+        QVector<QPointF> positionXKeyframes;
+        QVector<QPointF> positionYKeyframes;
         bool muted = false;
     };
     QVector<Segment> video;
@@ -184,18 +211,6 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             || rate <= 0.0 || !qIsFinite(rate))
             return fail(QString("Clip %1 has invalid timing or track data.")
                         .arg(clip.value("id").toInt()));
-        if (track < 3) {
-            const QJsonObject color = clip.value("color").toObject();
-            const bool hasUnsupportedEffects =
-                clip.value("blendMode").toInt(0) != 0
-                || !clip.value("brightnessKeyframes").toArray().isEmpty()
-                || !clip.value("contrastKeyframes").toArray().isEmpty()
-                || !clip.value("transformKeyframes").toArray().isEmpty();
-            if (hasUnsupportedEffects)
-                return fail(QString("Clip %1 uses effects not yet supported by this first export renderer.")
-                            .arg(clip.value("id").toInt()));
-        }
-
         Segment segment;
         segment.input = inputIndex++;
         segment.track = track;
@@ -222,6 +237,39 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         std::sort(segment.opacityKeyframes.begin(), segment.opacityKeyframes.end(),
                   [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
         const QJsonObject color = clip.value("color").toObject();
+        for (const QJsonValue &frameValue : clip.value("brightnessKeyframes").toArray()) {
+            if (!frameValue.isObject()) continue;
+            const QJsonObject frame = frameValue.toObject();
+            const double time = qBound(0.0, frame.value("timeMs").toDouble() / 1000.0, segment.duration);
+            const double value = qBound(-100.0, frame.value("value").toDouble(), 100.0) / 255.0;
+            segment.brightnessKeyframes.append(QPointF(time, value));
+        }
+        for (const QJsonValue &frameValue : clip.value("contrastKeyframes").toArray()) {
+            if (!frameValue.isObject()) continue;
+            const QJsonObject frame = frameValue.toObject();
+            const double time = qBound(0.0, frame.value("timeMs").toDouble() / 1000.0, segment.duration);
+            const double raw = qBound(-100.0, frame.value("value").toDouble(), 100.0);
+            const double value = (259.0 * (raw + 255.0)) / (255.0 * (259.0 - raw));
+            segment.contrastKeyframes.append(QPointF(time, value));
+        }
+        const QJsonArray transformFrames = clip.value("transformKeyframes").toArray();
+        for (const QJsonValue &frameValue : transformFrames) {
+            if (!frameValue.isObject()) continue;
+            const QJsonObject frame = frameValue.toObject();
+            const double time = qBound(0.0, frame.value("timeMs").toDouble() / 1000.0, segment.duration);
+            segment.scaleKeyframes.append(QPointF(time, qBound(10.0, frame.value("scale").toDouble(100.0), 300.0) / 100.0));
+            segment.positionXKeyframes.append(QPointF(time, qBound(-100.0, frame.value("x").toDouble(0.0), 100.0) / 100.0));
+            segment.positionYKeyframes.append(QPointF(time, qBound(-100.0, frame.value("y").toDouble(0.0), 100.0) / 100.0));
+        }
+        auto sortFrames = [](QVector<QPointF> &frames) {
+            std::sort(frames.begin(), frames.end(),
+                [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
+        };
+        sortFrames(segment.brightnessKeyframes);
+        sortFrames(segment.contrastKeyframes);
+        sortFrames(segment.scaleKeyframes);
+        sortFrames(segment.positionXKeyframes);
+        sortFrames(segment.positionYKeyframes);
         const int brightnessValue = qBound(-100, color.value("brightness").toInt(0), 100);
         const int contrastValue = qBound(-100, color.value("contrast").toInt(0), 100);
         const int saturationValue = qBound(0, color.value("saturation").toInt(100), 200);
@@ -325,13 +373,18 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                        .arg(segment.input).arg(number(segment.sourceIn))
                        .arg(number(segment.duration * segment.rate)).arg(number(segment.rate))
                        .arg(number(segment.start)).arg(fps).arg(width).arg(height);
-        // Basic correction and the three tonal wheels are rendered in FFmpeg.
-        if (qAbs(segment.brightness) > 0.000001
+        // Static and animated brightness/contrast use the same clip-local keyframes
+        // as the Program Monitor, evaluated against the sequence clock at frame rate.
+        const QString brightnessExpression = animatedValueExpression(
+            segment.brightnessKeyframes, segment.brightness, segment.start);
+        const QString contrastExpression = animatedValueExpression(
+            segment.contrastKeyframes, segment.contrast, segment.start);
+        if (!segment.brightnessKeyframes.isEmpty() || !segment.contrastKeyframes.isEmpty()
+            || qAbs(segment.brightness) > 0.000001
             || qAbs(segment.contrast - 1.0) > 0.000001
             || qAbs(segment.saturation - 1.0) > 0.000001) {
-            videoChain += QString(",eq=brightness=%1:contrast=%2:saturation=%3")
-                .arg(number(segment.brightness))
-                .arg(number(segment.contrast))
+            videoChain += QString(",eq=brightness='%1':contrast='%2':saturation=%3:eval=frame")
+                .arg(brightnessExpression, contrastExpression)
                 .arg(number(segment.saturation));
         }
         if (qAbs(segment.shadows) > 0.000001
@@ -366,9 +419,11 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         }
         if (segment.vignette > 0.000001)
             videoChain += QString(",vignette=angle=PI/4*%1").arg(number(segment.vignette));
-        // Static transform and opacity mirror the Program Monitor coordinate system.
-        if (qAbs(segment.scale - 1.0) > 0.000001)
-            videoChain += QString(",scale=w=iw*%1:h=ih*%1").arg(number(segment.scale));
+        // Transform keyframes animate scale on every rendered frame.
+        const QString scaleExpression = animatedValueExpression(
+            segment.scaleKeyframes, segment.scale, segment.start);
+        if (!segment.scaleKeyframes.isEmpty() || qAbs(segment.scale - 1.0) > 0.000001)
+            videoChain += QString(",scale=w=iw*'%1':h=ih*'%1':eval=frame").arg(scaleExpression);
         if (segment.videoTransitionIn > 0.0)
             videoChain += QString(",format=rgba,fade=t=in:st=%1:d=%2:alpha=1")
                               .arg(number(segment.start)).arg(number(segment.videoTransitionIn));
@@ -398,11 +453,13 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         videoChain += QString("[%1]").arg(label);
         filters << videoChain;
         const QString next = QString("mix%1").arg(layer);
-        const QString overlayX = qAbs(segment.positionX) > 0.000001
-            ? QString("(W-w)/2+W*(%1)").arg(number(segment.positionX)) : "(W-w)/2";
-        const QString overlayY = qAbs(segment.positionY) > 0.000001
-            ? QString("(H-h)/2+H*(%1)").arg(number(segment.positionY)) : "(H-h)/2";
-        filters << QString("[%1][%2]overlay=x=%3:y=%4:eof_action=pass:shortest=0:"
+        const QString xExpression = animatedValueExpression(
+            segment.positionXKeyframes, segment.positionX, segment.start);
+        const QString yExpression = animatedValueExpression(
+            segment.positionYKeyframes, segment.positionY, segment.start);
+        const QString overlayX = QString("(W-w)/2+W*(%1)").arg(xExpression);
+        const QString overlayY = QString("(H-h)/2+H*(%1)").arg(yExpression);
+        filters << QString("[%1][%2]overlay=x='%3':y='%4':eval=frame:eof_action=pass:shortest=0:"
                            "enable='gte(t,%5)'[%6]")
                        .arg(current, label, overlayX, overlayY)
                        .arg(number(segment.start)).arg(next);
