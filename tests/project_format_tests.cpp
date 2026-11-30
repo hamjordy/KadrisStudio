@@ -1,6 +1,9 @@
 #include "project_format.h"
 
-#include <QJsonDocument>\n#include <QFile>\n#include <QSaveFile>\n#include <QTemporaryDir>
+#include <QJsonDocument>
+#include <QFile>
+#include <QSaveFile>
+#include <QTemporaryDir>
 #include <QJsonObject>
 #include <cassert>
 
@@ -61,5 +64,51 @@ int main()
     assert(!KadrisProject::isSupportedDocument(invalid));
     invalid = validDocument(); invalid.insert("timelineTrackStates", QJsonArray{QString("bad")});
     assert(!KadrisProject::isSupportedDocument(invalid));
+    // Exercise a realistic project save/reopen cycle, including nested sequences,
+    // media paths, track settings and markers. QSaveFile mirrors the application's
+    // atomic project-write strategy.
+    QTemporaryDir projectDirectory;
+    assert(projectDirectory.isValid());
+    QJsonObject project = validDocument();
+    project.insert("fps", 30.0);
+    project.insert("projectName", "Nested Edit");
+    project.insert("mediaFiles", QJsonArray{"Media/interview.mp4", "Media/music.wav"});
+    const QJsonObject nestedChild{
+        {"path", "Media/detail.mp4"}, {"track", 1}, {"start", 1250},
+        {"duration", 2400}, {"sourceIn", 300}, {"playbackRate", 1.25}
+    };
+    const QJsonObject nestedClip{
+        {"path", "nest://sequence-42"}, {"nestedName", "Interview montage"},
+        {"nestedSequence", true}, {"nestedClips", QJsonArray{nestedChild}},
+        {"nestedTrackStates", QJsonArray{QJsonObject{{"muted", false}, {"volume", 0.8}}}}
+    };
+    project.insert("timelineClips", QJsonArray{nestedClip});
+    project.insert("timelineMarkers", QJsonArray{QJsonObject{
+        {"name", "Opening"}, {"position", 1800}, {"color", "#a78bfa"}
+    }});
+    project.insert("timelineTrackStates", QJsonArray{
+        QJsonObject{{"track", 0}, {"muted", false}, {"solo", true}, {"volume", 0.75}},
+        QJsonObject{{"track", 3}, {"muted", true}, {"solo", false}, {"volume", 1.0}}
+    });
+
+    const QString projectPath = projectDirectory.filePath("NestedEdit.kadris");
+    QSaveFile output(projectPath);
+    assert(output.open(QIODevice::WriteOnly));
+    assert(output.write(QJsonDocument(project).toJson(QJsonDocument::Compact)) > 0);
+    assert(output.commit());
+
+    QFile input(projectPath);
+    assert(input.open(QIODevice::ReadOnly));
+    QJsonObject reopenedProject;
+    QString reopenError;
+    assert(KadrisProject::parseDocument(input.readAll(), &reopenedProject, &reopenError));
+    assert(reopenError.isEmpty());
+    assert(reopenedProject == project);
+    const QJsonObject reopenedNested = reopenedProject.value("timelineClips").toArray().first().toObject();
+    assert(reopenedNested.value("nestedClips").toArray().size() == 1);
+    assert(reopenedNested.value("nestedTrackStates").toArray().first().toObject().value("volume").toDouble() == 0.8);
+    assert(reopenedProject.value("mediaFiles").toArray().at(0).toString() == "Media/interview.mp4");
+    assert(reopenedProject.value("timelineTrackStates").toArray().size() == 2);
+
     return 0;
 }
