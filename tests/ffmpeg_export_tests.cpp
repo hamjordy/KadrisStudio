@@ -583,11 +583,24 @@ int main()
                                         "rgb-gamma.mp4", &args, &error));
     const QString gammaGraph = args.join(" ");
     assert(gammaGraph.contains("lutrgb=r='pow(val/255,0.707107)*255':g='pow(val/255,1.414214)*255':b='pow(val/255,0.840896)*255'"));
-    QJsonObject unsupportedBlend = video;
-    unsupportedBlend.insert("blendMode", 1);
-    assert(!FfmpegExport::buildArguments(QJsonArray{unsupportedBlend}, 1280, 720, 25, 1,
-                                         "render.mp4", &args, &error));
-    assert(error.contains("blend mode"));
+    for (const auto &blendCase : {
+             qMakePair(1, QString("multiply")),
+             qMakePair(2, QString("screen")),
+             qMakePair(3, QString("overlay"))}) {
+        QJsonObject blendedVideo = video;
+        blendedVideo.insert("track", 1);
+        blendedVideo.insert("blendMode", blendCase.first);
+        assert(FfmpegExport::buildArguments(QJsonArray{video, blendedVideo},
+                                            1280, 720, 25, 1,
+                                            "blend-mode.mp4", &args, &error));
+        const QString blendGraph = args.join(" ");
+        assert(blendGraph.contains("color=black@0"));
+        assert(blendGraph.contains("alphaextract"));
+        assert(blendGraph.contains("maskedmerge=planes=7"));
+        assert(blendGraph.contains("c0_mode=" + blendCase.second));
+        assert(blendGraph.contains("c1_mode=" + blendCase.second));
+        assert(blendGraph.contains("c2_mode=" + blendCase.second));
+    }
 
     QJsonObject nestedVideo = video;
     nestedVideo.insert("timelineStartMs", 250);
