@@ -355,8 +355,11 @@ int main()
         // blend halfway through, and blue after the incoming clip is fully visible.
         auto readPixelAt = [&](const QString &time) {
             QProcess sampler;
+            // Sample the center of the image, not the top-left edge where
+            // scaling/padding and chroma reconstruction can alter a boundary pixel.
             sampler.start(ffmpegPath, {"-v", "error", "-ss", time, "-i", renderedPath,
-                "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
+                "-vf", "crop=2:2:32:32", "-frames:v", "1",
+                "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
             assert(sampler.waitForStarted(10000));
             assert(sampler.waitForFinished(60000));
             assert(sampler.exitStatus() == QProcess::NormalExit && sampler.exitCode() == 0);
