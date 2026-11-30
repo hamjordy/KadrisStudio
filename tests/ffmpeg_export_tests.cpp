@@ -216,6 +216,50 @@ int main()
         assert(static_cast<unsigned char>(after[2]) > 150
                && static_cast<unsigned char>(after[0]) < 100);
 
+        // Verify basic color correction in an actual MP4 render, not only
+        // that the expected FFmpeg filter text was generated.
+        const QString graySourcePath = renderDir.filePath("gray-source.mp4");
+        const QString gradedRenderPath = renderDir.filePath("graded-render.mp4");
+        QProcess grayGenerator;
+        grayGenerator.start(ffmpegPath, {"-f", "lavfi", "-i",
+            "color=c=0x404040:s=64x64:r=25:d=1.2",
+            "-pix_fmt", "yuv420p", "-y", graySourcePath});
+        assert(grayGenerator.waitForStarted(10000));
+        assert(grayGenerator.waitForFinished(60000));
+        if (grayGenerator.exitStatus() != QProcess::NormalExit || grayGenerator.exitCode() != 0)
+            qCritical().noquote() << "Could not create color-grade test source:" << grayGenerator.readAllStandardError();
+        assert(grayGenerator.exitStatus() == QProcess::NormalExit && grayGenerator.exitCode() == 0);
+
+        QJsonObject gradedRuntimeClip = video;
+        gradedRuntimeClip.insert("path", graySourcePath);
+        gradedRuntimeClip.insert("timelineStartMs", 0);
+        gradedRuntimeClip.insert("sourceInMs", 0);
+        gradedRuntimeClip.insert("durationMs", 1000);
+        gradedRuntimeClip.insert("playbackRate", 1.0);
+        gradedRuntimeClip.insert("color", QJsonObject{
+            {"brightness", 30}, {"contrast", 0}, {"saturation", 100}});
+        assert(FfmpegExport::buildArguments(QJsonArray{gradedRuntimeClip},
+            64, 64, 25, 1, gradedRenderPath, &args, &error));
+        QProcess gradeRenderer;
+        gradeRenderer.start(ffmpegPath, args);
+        assert(gradeRenderer.waitForStarted(10000));
+        assert(gradeRenderer.waitForFinished(120000));
+        if (gradeRenderer.exitStatus() != QProcess::NormalExit || gradeRenderer.exitCode() != 0)
+            qCritical().noquote() << "Color-correction render failed:" << gradeRenderer.readAllStandardError();
+        assert(gradeRenderer.exitStatus() == QProcess::NormalExit && gradeRenderer.exitCode() == 0);
+
+        QProcess gradeSampler;
+        gradeSampler.start(ffmpegPath, {"-v", "error", "-ss", "0.5", "-i",
+            gradedRenderPath, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"});
+        assert(gradeSampler.waitForStarted(10000));
+        assert(gradeSampler.waitForFinished(60000));
+        assert(gradeSampler.exitStatus() == QProcess::NormalExit && gradeSampler.exitCode() == 0);
+        const QByteArray gradedPixels = gradeSampler.readAllStandardOutput();
+        assert(gradedPixels.size() >= 3);
+        assert(static_cast<unsigned char>(gradedPixels[0]) > 80);
+        assert(static_cast<unsigned char>(gradedPixels[1]) > 80);
+        assert(static_cast<unsigned char>(gradedPixels[2]) > 80);
+
         const QString audioSourcePath = renderDir.filePath("tone.wav");
         const QString animatedAudioPath = renderDir.filePath("animated-audio.mp4");
         QProcess audioGenerator;
