@@ -41,6 +41,7 @@ public:
         int keyframeCount = 0;
         int scale = 100, positionX = 0, positionY = 0;
         int opacity = 100;
+        int blur = 0, sharpen = 0, vignette = 0;
         int blendMode = 0;
         int audioVolume = 100;
         bool audioMuted = false;
@@ -87,6 +88,7 @@ public:
     bool addContrastKeyframe(int clipId, qint64 timelineTimeMs, int value);
     bool setClipTransformSettings(int clipId, int scale, int positionX, int positionY);
     bool setClipOpacity(int clipId, int opacity);
+    bool setClipImageEffects(int clipId, int blur, int sharpen, int vignette);
     bool setClipBlendMode(int clipId, int blendMode);
     bool setClipAudioSettings(int clipId, int volume, int fadeInMs, int fadeOutMs);
     bool applyCrossDissolveToSelectedClips();
@@ -167,6 +169,7 @@ private:
         QVector<Keyframe> brightnessKeyframes;
         QVector<Keyframe> contrastKeyframes;
         int opacity = 100;
+        int blur = 0, sharpen = 0, vignette = 0;
         int blendMode = 0;
         int audioVolume = 100;
         bool audioMuted = false;
