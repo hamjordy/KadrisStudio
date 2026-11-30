@@ -388,6 +388,14 @@ int main()
     assert(transformGraph.contains("scale=w=iw*1.5:h=ih*1.5"));
     assert(transformGraph.contains("colorchannelmixer=aa=0.5"));
     assert(transformGraph.contains("overlay=x=(W-w)/2+W*(0.25):y=(H-h)/2+H*(-0.1)"));
+
+    QJsonObject graded = video;
+    graded.insert("color", QJsonObject{
+        {"brightness", 10}, {"contrast", 0}, {"saturation", 150}});
+    assert(FfmpegExport::buildArguments(QJsonArray{graded}, 1280, 720, 25, 1,
+                                        "graded.mp4", &args, &error));
+    const QString gradeGraph = args.join(" ");
+    assert(gradeGraph.contains("eq=brightness=0.039216:contrast=1.000000:saturation=1.500000"));
     QJsonObject unsupportedBlend = video;
     unsupportedBlend.insert("blendMode", 1);
     assert(!FfmpegExport::buildArguments(QJsonArray{unsupportedBlend}, 1280, 720, 25, 1,
