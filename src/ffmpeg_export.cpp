@@ -140,6 +140,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         double positionX = 0.0;
         double positionY = 0.0;
         double opacity = 1.0;
+        double brightness = 0.0;
+        double contrast = 1.0;
+        double saturation = 1.0;
         qint64 timelineStartMs = 0;
         qint64 durationMs = 0;
         int volume = 100;
@@ -174,9 +177,6 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             const QJsonObject color = clip.value("color").toObject();
             const bool hasUnsupportedEffects =
                 clip.value("blendMode").toInt(0) != 0
-                || color.value("brightness").toInt(0) != 0
-                || color.value("contrast").toInt(0) != 0
-                || color.value("saturation").toInt(100) != 100
                 || color.value("shadows").toInt(0) != 0
                 || color.value("midtones").toInt(0) != 0
                 || color.value("highlights").toInt(0) != 0
@@ -207,6 +207,14 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         segment.positionX = qBound(-100.0, clip.value("positionX").toDouble(0.0), 100.0) / 100.0;
         segment.positionY = qBound(-100.0, clip.value("positionY").toDouble(0.0), 100.0) / 100.0;
         segment.opacity = qBound(0.0, clip.value("opacity").toDouble(100.0), 100.0) / 100.0;
+        const QJsonObject color = clip.value("color").toObject();
+        const int brightnessValue = qBound(-100, color.value("brightness").toInt(0), 100);
+        const int contrastValue = qBound(-100, color.value("contrast").toInt(0), 100);
+        const int saturationValue = qBound(0, color.value("saturation").toInt(100), 200);
+        segment.brightness = brightnessValue / 255.0;
+        segment.contrast = (259.0 * (contrastValue + 255.0))
+            / (255.0 * (259.0 - contrastValue));
+        segment.saturation = saturationValue / 100.0;
         segment.volume = qBound(0, clip.value("audioVolume").toInt(100), 100);
         segment.fadeInMs = qMax(0, clip.value("fadeInMs").toInt(0));
         segment.fadeOutMs = qMax(0, clip.value("fadeOutMs").toInt(0));
@@ -294,6 +302,15 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                        .arg(segment.input).arg(number(segment.sourceIn))
                        .arg(number(segment.duration * segment.rate)).arg(number(segment.rate))
                        .arg(number(segment.start)).arg(fps).arg(width).arg(height);
+        // Basic color correction is rendered in FFmpeg; advanced wheels/curves remain guarded.
+        if (qAbs(segment.brightness) > 0.000001
+            || qAbs(segment.contrast - 1.0) > 0.000001
+            || qAbs(segment.saturation - 1.0) > 0.000001) {
+            videoChain += QString(",eq=brightness=%1:contrast=%2:saturation=%3")
+                .arg(number(segment.brightness))
+                .arg(number(segment.contrast))
+                .arg(number(segment.saturation));
+        }
         // Static transform and opacity mirror the Program Monitor coordinate system.
         if (qAbs(segment.scale - 1.0) > 0.000001)
             videoChain += QString(",scale=w=iw*%1:h=ih*%1").arg(number(segment.scale));
