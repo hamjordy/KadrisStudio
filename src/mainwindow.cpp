@@ -1992,11 +1992,8 @@ bool MainWindow::readProject(const QString &path)
     stopSequencePlayback(true);
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError error;
-    const auto document = QJsonDocument::fromJson(file.readAll(), &error);
-    if (error.error != QJsonParseError::NoError || !document.isObject()) return false;
-    const QJsonObject root = document.object();
-    if (!KadrisProject::isSupportedDocument(root)) return false;
+    QJsonObject root;
+    if (!KadrisProject::parseDocument(file.readAll(), &root)) return false;
 
     m_nestedEditStack.clear();
     m_mediaPaths.clear();
