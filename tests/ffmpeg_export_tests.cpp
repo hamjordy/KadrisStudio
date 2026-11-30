@@ -502,6 +502,16 @@ int main()
                                         "graded.mp4", &args, &error));
     const QString gradeGraph = args.join(" ");
     assert(gradeGraph.contains("eq=brightness=0.039216:contrast=1.000000:saturation=1.500000"));
+    QJsonObject wheeled = video;
+    wheeled.insert("color", QJsonObject{
+        {"brightness", 0}, {"contrast", 0}, {"saturation", 100},
+        {"shadows", 50}, {"midtones", -25}, {"highlights", 75}});
+    assert(FfmpegExport::buildArguments(QJsonArray{wheeled}, 1280, 720, 25, 1,
+                                        "wheeled.mp4", &args, &error));
+    const QString wheelGraph = args.join(" ");
+    assert(wheelGraph.contains("colorbalance=rs=0.082353:gs=0:bs=-0.082353"));
+    assert(wheelGraph.contains("rm=-0.041176:gm=0:bm=0.041176"));
+    assert(wheelGraph.contains("rh=0.123529:gh=0:bh=-0.123529"));
     QJsonObject unsupportedBlend = video;
     unsupportedBlend.insert("blendMode", 1);
     assert(!FfmpegExport::buildArguments(QJsonArray{unsupportedBlend}, 1280, 720, 25, 1,
