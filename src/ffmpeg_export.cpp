@@ -6,6 +6,7 @@
 #include <QVector>
 #include <QRegularExpression>
 #include <QJsonObject>
+#include <QJsonDocument>
 #include <QtMath>
 
 #include <algorithm>
@@ -59,6 +60,40 @@ bool expandNestedClips(const QJsonArray &source, double offsetMs,
     }
     return true;
 }
+}
+
+
+bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
+{
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        if (error) *error = QStringLiteral("FFprobe returned invalid media metadata.");
+        return false;
+    }
+
+    const QJsonObject root = document.object();
+    const QJsonObject format = root.value("format").toObject();
+    bool durationOk = false;
+    const double duration = format.value("duration").toString().toDouble(&durationOk);
+    if (!durationOk || !qIsFinite(duration) || duration <= 0.0) {
+        if (error) *error = QStringLiteral("The rendered file has no valid duration.");
+        return false;
+    }
+
+    bool hasVideo = false;
+    for (const QJsonValue &value : root.value("streams").toArray()) {
+        if (value.toObject().value("codec_type").toString() == QStringLiteral("video")) {
+            hasVideo = true;
+            break;
+        }
+    }
+    if (!hasVideo) {
+        if (error) *error = QStringLiteral("The rendered file contains no video stream.");
+        return false;
+    }
+    if (error) error->clear();
+    return true;
 }
 
 bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height,
