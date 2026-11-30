@@ -1131,11 +1131,12 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
         for (const QJsonValue &frameValue : item.value("saturationKeyframes").toArray()) {
             if (!frameValue.isObject()) continue;
             const QJsonObject frame = frameValue.toObject();
-            clip.saturationKeyframes.append({qMax<qint64>(0, qRound64(frame.value("timeMs").toDouble())),
-                static_cast<double>(qBound(0, frame.value("value").toInt(100), 200))});
+            clip.saturationKeyframes.append(QPointF(
+                qMax<qint64>(0, qRound64(frame.value("timeMs").toDouble())),
+                static_cast<double>(qBound(0, frame.value("value").toInt(100), 200))));
         }
         std::sort(clip.saturationKeyframes.begin(), clip.saturationKeyframes.end(),
-            [](const Keyframe &a, const Keyframe &b) { return a.timeMs < b.timeMs; });
+            [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
         clip.scale = item.value("scale").toInt(100);
         clip.positionX = item.value("positionX").toInt(0);
         clip.positionY = item.value("positionY").toInt(0);
