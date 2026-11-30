@@ -475,16 +475,30 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
             const QString maskLayer = QString("blendmasklayer%1").arg(layer);
             const QString blendResult = QString("blendresult%1").arg(layer);
             const QString mask = QString("blendmask%1").arg(layer);
-            filters << QString("[%1]format=rgba[%2]").arg(current, base);
+            const QString merged = QString("mergedwindow%1").arg(layer);
+            const QString timed = QString("blendtimed%1").arg(layer);
+            // Give both inputs to blend identical clip-local timestamps. The
+            // completed window is then placed back on the sequence clock.
+            filters << QString("[%1]trim=start=%2:duration=%3,setpts=PTS-STARTPTS,format=rgba[%4]")
+                           .arg(current).arg(number(segment.start))
+                           .arg(number(segment.duration)).arg(base);
             filters << QString("[%1]split=2[%2][%3]")
                            .arg(label, blendLayer, maskLayer);
+            filters << QString("[%1]setpts=PTS-%2/TB[%3]")
+                           .arg(blendLayer, number(segment.start), blendLayer + "local");
+            filters << QString("[%1]setpts=PTS-%2/TB,alphaextract[%3]")
+                           .arg(maskLayer, number(segment.start), mask);
             const QString mode = segment.blendMode == 1 ? "multiply"
                 : segment.blendMode == 2 ? "screen" : "overlay";
             filters << QString("[%1][%2]blend=c0_mode=%3:c1_mode=%3:c2_mode=%3:c3_expr='A':shortest=1[%4]")
-                           .arg(base, blendLayer, mode, blendResult);
-            filters << QString("[%1]alphaextract[%2]").arg(maskLayer, mask);
+                           .arg(base, blendLayer + "local", mode, blendResult);
             filters << QString("[%1][%2][%3]maskedmerge=planes=7[%4]")
-                           .arg(base, blendResult, mask, next);
+                           .arg(base, blendResult, mask, merged);
+            filters << QString("[%1]setpts=PTS+%2/TB[%3]")
+                           .arg(merged, number(segment.start), timed);
+            filters << QString("[%1][%2]overlay=x=0:y=0:eof_action=pass:shortest=0:"
+                               "enable='gte(t,%3)'[%4]")
+                           .arg(current, timed).arg(number(segment.start)).arg(next);
         }
         current = next;
         ++layer;
