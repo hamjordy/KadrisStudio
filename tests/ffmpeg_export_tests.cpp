@@ -16,6 +16,21 @@
 
 int main()
 {
+    QString validationError;
+    assert(FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.500000"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]})",
+        &validationError));
+    assert(validationError.isEmpty());
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"0"},"streams":[{"codec_type":"video"}]})",
+        &validationError));
+    assert(validationError.contains("duration"));
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"audio"}]})",
+        &validationError));
+    assert(validationError.contains("video stream"));
+    assert(!FfmpegExport::validateProbeOutput("{broken", &validationError));
+    assert(!validationError.isEmpty());
     const QJsonObject clip{{"id", 1}, {"path", "fixture.mp4"}, {"track", 0},
         {"timelineStartMs", 1000}, {"sourceInMs", 500}, {"durationMs", 2000},
         {"playbackRate", 2.0}};
