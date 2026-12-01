@@ -1698,6 +1698,7 @@ void MainWindow::buildMenus()
     view->addSeparator();
     QMenu *workspace = view->addMenu("Workspaces");
     auto *editingWorkspace = workspace->addAction("Editing");
+    auto *effectsWorkspace = workspace->addAction("Effects");
     auto *colorWorkspace = workspace->addAction("Color");
     auto *audioWorkspace = workspace->addAction("Audio");
     auto *resetWorkspace = workspace->addAction("Reset Panels");
@@ -1720,6 +1721,19 @@ void MainWindow::buildMenus()
         if (mixer && markers) tabifyDockWidget(mixer, markers);
         if (inspector) inspector->raise();
         statusBar()->showMessage("Editing workspace", 2500);
+    });
+    connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
+        showDock("mediaDock", false);
+        showDock("inspectorDock", true);
+        showDock("audioMixerDock", false);
+        showDock("timelineDock", true);
+        showDock("timelineMarkersDock", false);
+        if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
+            inspector->raise();
+        if (m_selectedTimelineClipId < 0)
+            statusBar()->showMessage("Effects workspace - select a video clip to edit Blur, Sharpen, Vignette, Opacity and Blend Mode", 5500);
+        else
+            statusBar()->showMessage("Effects workspace - adjustments apply to the selected video clip", 3500);
     });
     connect(colorWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", true);
