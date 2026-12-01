@@ -146,6 +146,7 @@ private:
     QVector<QJsonObject> m_undoHistory;
     QVector<QJsonObject> m_redoHistory;
     QJsonObject m_lastTimelineState;
+    QJsonObject m_copiedEffectSettings;
     bool m_restoringTimeline = false;
     bool m_projectDirty = false;
     struct NestedEditContext {
