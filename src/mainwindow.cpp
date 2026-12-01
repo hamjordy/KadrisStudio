@@ -647,6 +647,22 @@ void MainWindow::buildInterface()
     sequenceTransport->addWidget(new QLabel("TIMELINE POSITION"));
     sequenceTransport->addWidget(m_sequenceTimeLabel);
     layout->addLayout(sequenceTransport);
+
+    auto *breadcrumbBar = new QHBoxLayout();
+    m_sequenceBreadcrumbLabel = new QLabel("ROOT SEQUENCE");
+    m_sequenceBreadcrumbLabel->setObjectName("mutedLabel");
+    m_sequenceBreadcrumbLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_backToParentButton = new QPushButton("← Parent Sequence");
+    m_backToParentButton->setToolTip("Return to the sequence that contains this Nest (Shift+Enter)");
+    m_backToParentButton->setEnabled(false);
+    connect(m_backToParentButton, &QPushButton::clicked, this, [this]() {
+        if (!returnToParentSequence())
+            statusBar()->showMessage("You are already in the root sequence", 3000);
+    });
+    breadcrumbBar->addWidget(new QLabel("EDITING:"));
+    breadcrumbBar->addWidget(m_sequenceBreadcrumbLabel, 1);
+    breadcrumbBar->addWidget(m_backToParentButton);
+    layout->addLayout(breadcrumbBar);
     setCentralWidget(central);
 
     auto *mediaDock = new QDockWidget("Media", this);
@@ -2382,6 +2398,7 @@ void MainWindow::newProject()
     QFile::remove(untitledRecoveryPath());
     m_projectPath.clear();
     m_nestedEditStack.clear();
+    updateSequenceBreadcrumb();
     m_sequenceFpsNumerator = 25;
     m_sequenceFpsDenominator = 1;
     m_timeline->setFrameRate(25, 1);
@@ -2945,6 +2962,21 @@ void MainWindow::restoreTimelineState(const QJsonObject &state)
     m_lastTimelineState = captureTimelineState();
 }
 
+void MainWindow::updateSequenceBreadcrumb()
+{
+    QStringList levels;
+    levels.append(QStringLiteral("ROOT"));
+    for (const NestedEditContext &level : m_nestedEditStack) {
+        const QString name = level.name.trimmed().isEmpty()
+            ? QStringLiteral("Nested sequence") : level.name.trimmed();
+        levels.append(name);
+    }
+    if (m_sequenceBreadcrumbLabel)
+        m_sequenceBreadcrumbLabel->setText(levels.join(QStringLiteral("  ›  ")));
+    if (m_backToParentButton)
+        m_backToParentButton->setEnabled(!m_nestedEditStack.isEmpty());
+}
+
 bool MainWindow::openSelectedNestedSequence()
 {
     TimelineWidget::ClipInfo clip;
@@ -2956,6 +2988,7 @@ bool MainWindow::openSelectedNestedSequence()
     context.clipId = clip.id;
     context.name = clip.nestedName;
     m_nestedEditStack.append(context);
+    updateSequenceBreadcrumb();
     m_timeline->fromJson(clip.nestedClips);
     m_timeline->trackStatesFromJson(clip.nestedTrackStates);
     resetTimelineHistory();
@@ -3003,6 +3036,7 @@ bool MainWindow::returnToParentSequence()
     if (!updated) return false;
     parentState.insert("clips", parentClips);
     m_nestedEditStack.removeLast();
+    updateSequenceBreadcrumb();
     restoreTimelineState(parentState);
     m_timeline->selectClipById(context.clipId);
     resetTimelineHistory();
