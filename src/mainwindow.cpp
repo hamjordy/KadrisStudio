@@ -2238,6 +2238,100 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Workspace could not be saved", 5000);
     });
 
+    auto *exportSavedWorkspace = workspace->addAction("Export Saved Workspace...");
+    connect(exportSavedWorkspace, &QAction::triggered, this, [this]() {
+        QSettings settings;
+        const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        if (layouts.isEmpty()) {
+            statusBar()->showMessage("There are no saved workspaces to export", 3500);
+            return;
+        }
+        bool accepted = false;
+        const QString name = QInputDialog::getItem(
+            this, "Export Workspace", "Choose a workspace to export:",
+            layouts.keys(), 0, false, &accepted);
+        if (!accepted || name.isEmpty()) return;
+        const QByteArray state = layouts.value(name).toByteArray();
+        if (state.isEmpty()) {
+            QMessageBox::warning(this, "Export Workspace",
+                "The selected workspace has no layout data.");
+            return;
+        }
+        const QString path = QFileDialog::getSaveFileName(
+            this, "Export Workspace", name + ".kws",
+            "KadrisStudio Workspace (*.kws)");
+        if (path.isEmpty()) return;
+        QJsonObject document;
+        document.insert("format", "kadrisstudio-workspace");
+        document.insert("version", 1);
+        document.insert("name", name);
+        document.insert("layout", QString::fromLatin1(state.toBase64()));
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly)
+            || file.write(QJsonDocument(document).toJson(QJsonDocument::Indented)) < 0
+            || !file.commit()) {
+            QMessageBox::warning(this, "Export Workspace",
+                "The workspace file could not be written.");
+            return;
+        }
+        statusBar()->showMessage(QString("Workspace '%1' exported").arg(name), 3500);
+    });
+
+    auto *importSavedWorkspace = workspace->addAction("Import Workspace...");
+    connect(importSavedWorkspace, &QAction::triggered, this, [this]() {
+        const QString path = QFileDialog::getOpenFileName(
+            this, "Import Workspace", QString(),
+            "KadrisStudio Workspace (*.kws);;JSON Files (*.json)");
+        if (path.isEmpty()) return;
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            QMessageBox::warning(this, "Import Workspace",
+                "The selected workspace file could not be opened.");
+            return;
+        }
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            QMessageBox::warning(this, "Import Workspace",
+                "This is not a valid KadrisStudio workspace file.");
+            return;
+        }
+        const QJsonObject object = document.object();
+        if (object.value("format").toString() != "kadrisstudio-workspace"
+            || object.value("version").toInt() != 1
+            || !object.value("name").isString()
+            || !object.value("layout").isString()) {
+            QMessageBox::warning(this, "Import Workspace",
+                "The workspace format or version is not supported.");
+            return;
+        }
+        const QString name = object.value("name").toString().trimmed();
+        const QByteArray encoded = object.value("layout").toString().toLatin1();
+        const QByteArray state = QByteArray::fromBase64(encoded);
+        if (name.isEmpty() || encoded.isEmpty() || state.isEmpty()
+            || state.toBase64() != encoded) {
+            QMessageBox::warning(this, "Import Workspace",
+                "The workspace file contains invalid or incomplete layout data.");
+            return;
+        }
+        QSettings settings;
+        QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        if (layouts.contains(name)
+            && QMessageBox::question(this, "Replace Workspace",
+                QString("A workspace named '%1' already exists. Replace it?").arg(name),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return;
+        layouts.insert(name, state);
+        settings.setValue("Workspace/CustomLayouts", layouts);
+        settings.sync();
+        if (settings.status() != QSettings::NoError) {
+            QMessageBox::warning(this, "Import Workspace",
+                "The workspace was read but could not be saved to your settings.");
+            return;
+        }
+        statusBar()->showMessage(QString("Workspace '%1' imported").arg(name), 3500);
+    });
+
     auto *renameSavedWorkspace = workspace->addAction("Rename Saved Workspace...");
     connect(renameSavedWorkspace, &QAction::triggered, this, [this]() {
         QSettings settings;
