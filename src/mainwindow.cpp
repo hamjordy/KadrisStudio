@@ -2277,6 +2277,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Nested sequence renamed", 3000);
     });
     auto *openNestedAction = sequence->addAction("Open Selected Nested Sequence");
+    openNestedAction->setShortcut(QKeySequence("Ctrl+Return"));
     connect(openNestedAction, &QAction::triggered, this, [this]() {
         if (!openSelectedNestedSequence())
             statusBar()->showMessage("Select a nested sequence to open", 3500);
