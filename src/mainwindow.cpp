@@ -1566,6 +1566,36 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip slid; adjacent edit points were preserved", 3500);
     });
 
+
+    auto *rateStretchAction = clip->addAction("Rate Stretch Selected Clip...");
+    rateStretchAction->setStatusTip("Change clip duration by adjusting playback speed while preserving its source range");
+    connect(rateStretchAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected)) {
+            statusBar()->showMessage("Select a clip to rate-stretch", 3000);
+            return;
+        }
+        const double frameMs = 1000.0 * m_timeline->frameRateDenominator()
+            / m_timeline->frameRateNumerator();
+        const int currentFrames = qMax(1, qRound(static_cast<double>(selected.durationMs) / frameMs));
+        bool accepted = false;
+        const int newFrames = QInputDialog::getInt(this, "Rate Stretch Clip",
+            QString("New clip duration in frames (current: %1). Playback speed is adjusted; source range stays the same:")
+                .arg(currentFrames),
+            currentFrames, 1, 1000000, 1, &accepted);
+        if (!accepted || newFrames == currentFrames) return;
+        const qint64 newDurationMs = qRound64(static_cast<double>(newFrames) * frameMs);
+        if (!m_timeline->rateStretchClip(selected.id, newDurationMs)) {
+            statusBar()->showMessage(
+                "Rate stretch unavailable: check track lock, source handles, and supported 25% to 400% speed range",
+                5000);
+        } else {
+            statusBar()->showMessage(
+                QString("Clip duration changed to %1 frames; playback speed adjusted").arg(newFrames),
+                3500);
+        }
+    });
+
     QMenu *view = menuBar()->addMenu("&View");
     auto *zoomInAction = view->addAction("Zoom Timeline In");
     zoomInAction->setShortcut(QKeySequence("Ctrl++"));
