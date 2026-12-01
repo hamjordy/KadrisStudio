@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QStringList>
 
 namespace KadrisProject {
 
@@ -12,6 +13,16 @@ inline bool isRecoveryNewer(bool recoveryExists,
 {
     return recoveryExists && recoveryModified.isValid()
         && projectModified.isValid() && recoveryModified > projectModified;
+}
+
+ 
+// Input paths must be ordered oldest-first (the backup filenames are timestamped).
+// Return only the oldest entries that exceed the retention limit.
+inline QStringList backupPathsToPrune(const QStringList &sortedBackupPaths,
+                                      int maximumBackups = 10)
+{
+    const int excess = qMax(0, sortedBackupPaths.size() - qMax(0, maximumBackups));
+    return sortedBackupPaths.mid(0, excess);
 }
 
 } // namespace KadrisProject
