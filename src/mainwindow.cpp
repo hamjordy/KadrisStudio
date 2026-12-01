@@ -11,6 +11,7 @@
 
 #include <QAction>
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QAudioOutput>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 #include <QAudioBuffer>
@@ -241,6 +242,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 #endif
     applyAudioMixerState();
     buildMenus();
+
+    // Restore the user's last dock arrangement after every panel has been created.
+    QSettings workspaceSettings;
+    const QByteArray savedWorkspace = workspaceSettings.value("Workspace/Layout").toByteArray();
+    if (!savedWorkspace.isEmpty() && !restoreState(savedWorkspace, 1))
+        statusBar()->showMessage("Saved workspace layout could not be restored; using defaults", 5000);
 
     connect(m_player, &QMediaPlayer::positionChanged, this, &MainWindow::updatePosition);
     connect(m_player, &QMediaPlayer::durationChanged, this, &MainWindow::updateDuration);
@@ -3960,6 +3967,15 @@ QString MainWindow::formatTime(qint64 milliseconds) const
     const qint64 secondsTotal = qMax<qint64>(0, milliseconds) / 1000;
     return QString("%1:%2").arg(secondsTotal / 60, 2, 10, QChar('0'))
                            .arg(secondsTotal % 60, 2, 10, QChar('0'));
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    // Keep custom panel positions, sizes, tab groups and visibility between sessions.
+    QSettings settings;
+    settings.setValue("Workspace/Layout", saveState(1));
+    settings.sync();
+    QMainWindow::closeEvent(event);
 }
 
 void MainWindow::updateWindowTitle()
