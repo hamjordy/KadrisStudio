@@ -114,7 +114,7 @@ jobs:
           }
           "@
           $appPath = Join-Path $PWD "portable-zip-smoke-test\kadris-studio.exe"
-          $app = Start-Process -FilePath $appPath -ArgumentList "--skip-welcome" -PassThru
+          $app = Start-Process -FilePath $appPath -ArgumentList "--skip-welcome --demo-timeline" -PassThru
           Start-Sleep -Seconds 8
           $app.Refresh()
           if ($app.HasExited -or $app.MainWindowHandle -eq [IntPtr]::Zero) {
