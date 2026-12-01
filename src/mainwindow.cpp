@@ -957,6 +957,56 @@ void MainWindow::buildInterface()
     pasteEffectsButton->setEnabled(false);
     inspectorLayout->addWidget(copyEffectsButton);
     inspectorLayout->addWidget(pasteEffectsButton);
+
+    auto *effectPresetRow = new QWidget(inspector);
+    auto *effectPresetLayout = new QHBoxLayout(effectPresetRow);
+    effectPresetLayout->setContentsMargins(0, 0, 0, 0);
+    auto *effectPresetCombo = new QComboBox(effectPresetRow);
+    effectPresetCombo->addItem("Cinematic Vignette");
+    effectPresetCombo->addItem("Crisp Detail");
+    effectPresetCombo->addItem("Soft Focus");
+    effectPresetCombo->addItem("Subtle Enhancement");
+    auto *applyEffectPresetButton = new QPushButton("Apply Effect Preset", effectPresetRow);
+    effectPresetLayout->addWidget(effectPresetCombo, 1);
+    effectPresetLayout->addWidget(applyEffectPresetButton);
+    inspectorLayout->addWidget(effectPresetRow);
+    connect(applyEffectPresetButton, &QPushButton::clicked, this,
+        [this, effectPresetCombo]() {
+            TimelineWidget::ClipInfo clip;
+            if (!m_timeline->selectedClipInfo(&clip) || clip.track >= 3) {
+                statusBar()->showMessage("Select a video clip before applying an effect preset", 3500);
+                return;
+            }
+            int blur = 0;
+            int sharpen = 0;
+            int vignette = 0;
+            switch (effectPresetCombo->currentIndex()) {
+            case 0: vignette = 58; break;                 // Cinematic Vignette
+            case 1: sharpen = 48; vignette = 12; break;  // Crisp Detail
+            case 2: blur = 22; vignette = 18; break;     // Soft Focus
+            default: sharpen = 14; vignette = 8; break;  // Subtle Enhancement
+            }
+            m_timeline->setClipImageEffects(clip.id, blur, sharpen, vignette);
+            m_monitor->setTrackImageEffects(clip.track, blur, sharpen, vignette);
+            const int values[] = {blur, sharpen, vignette};
+            for (int i = 0; i < 3; ++i) {
+                const QSignalBlocker blocker(m_imageEffectSliders[i]);
+                m_imageEffectSliders[i]->setValue(values[i]);
+            }
+            if (m_appliedEffectsList) {
+                const QSignalBlocker blocker(m_appliedEffectsList);
+                for (int i = 0; i < m_appliedEffectsList->count(); ++i) {
+                    QListWidgetItem *item = m_appliedEffectsList->item(i);
+                    const QString name = item->data(Qt::UserRole).toString();
+                    const int value = name == "Blur" ? blur
+                        : name == "Sharpen" ? sharpen : vignette;
+                    item->setCheckState(value > 0 ? Qt::Checked : Qt::Unchecked);
+                }
+            }
+            statusBar()->showMessage(
+                QString("Applied %1 to selected clip").arg(effectPresetCombo->currentText()), 3000);
+        });
+
     connect(copyEffectsButton, &QPushButton::clicked, this,
         [this, pasteEffectsButton]() {
             TimelineWidget::ClipInfo clip;
