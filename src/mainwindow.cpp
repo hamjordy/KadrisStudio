@@ -3010,6 +3010,7 @@ bool MainWindow::returnToParentSequence()
     parentState.insert("clips", parentClips);
     m_nestedEditStack.removeLast();
     restoreTimelineState(parentState);
+    m_timeline->selectClipById(context.clipId);
     resetTimelineHistory();
     m_projectDirty = true;
     if (m_nestedEditStack.isEmpty()) {
