@@ -1597,6 +1597,29 @@ void MainWindow::buildMenus()
     });
 
 
+    auto *rollEditAction = clip->addAction("Roll Edit Selected Cut...");
+    rollEditAction->setStatusTip("Move the edit point between two adjacent clips without changing the total sequence duration");
+    connect(rollEditAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected)) {
+            statusBar()->showMessage("Select the outgoing clip before the cut you want to roll", 3500);
+            return;
+        }
+        bool accepted = false;
+        const int frames = QInputDialog::getInt(this, "Roll Edit",
+            "Move the shared edit point by frames (positive = later):", 1,
+            -10000, 10000, 1, &accepted);
+        if (!accepted || frames == 0) return;
+        const qint64 deltaMs = qRound64(
+            static_cast<double>(frames) * 1000.0 * m_timeline->frameRateDenominator()
+            / m_timeline->frameRateNumerator());
+        if (!m_timeline->rollEditClip(selected.id, deltaMs))
+            statusBar()->showMessage("Roll edit unavailable: select an adjacent clip pair on the same unlocked track with enough source handles", 5000);
+        else
+            statusBar()->showMessage("Shared edit point rolled; sequence duration preserved", 3500);
+    });
+
+
     QMenu *view = menuBar()->addMenu("&View");
     auto *zoomInAction = view->addAction("Zoom Timeline In");
     zoomInAction->setShortcut(QKeySequence("Ctrl++"));
