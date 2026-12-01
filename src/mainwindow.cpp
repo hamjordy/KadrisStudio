@@ -970,6 +970,61 @@ void MainWindow::buildInterface()
     effectPresetLayout->addWidget(effectPresetCombo, 1);
     effectPresetLayout->addWidget(applyEffectPresetButton);
     inspectorLayout->addWidget(effectPresetRow);
+
+    QSettings presetSettings;
+    presetSettings.beginGroup("KadrisStudio/EffectPresets");
+    for (const QString &presetName : presetSettings.childKeys()) {
+        effectPresetCombo->addItem(presetName, presetSettings.value(presetName).toString());
+    }
+    presetSettings.endGroup();
+
+    auto *presetManagementRow = new QWidget(inspector);
+    auto *presetManagementLayout = new QHBoxLayout(presetManagementRow);
+    presetManagementLayout->setContentsMargins(0, 0, 0, 0);
+    auto *saveEffectPresetButton = new QPushButton("Save Current as Preset", presetManagementRow);
+    auto *deleteEffectPresetButton = new QPushButton("Delete Saved Preset", presetManagementRow);
+    presetManagementLayout->addWidget(saveEffectPresetButton);
+    presetManagementLayout->addWidget(deleteEffectPresetButton);
+    inspectorLayout->addWidget(presetManagementRow);
+    connect(saveEffectPresetButton, &QPushButton::clicked, this,
+        [this, effectPresetCombo]() {
+            TimelineWidget::ClipInfo clip;
+            if (!m_timeline->selectedClipInfo(&clip) || clip.track >= 3) {
+                statusBar()->showMessage("Select a video clip before saving a preset", 3500);
+                return;
+            }
+            bool accepted = false;
+            const QString name = QInputDialog::getText(this, "Save Effect Preset",
+                "Preset name:", QLineEdit::Normal, QString(), &accepted).trimmed();
+            if (!accepted || name.isEmpty()) return;
+            QSettings settings;
+            settings.beginGroup("KadrisStudio/EffectPresets");
+            const QString payload = QString::fromUtf8(QJsonDocument(QJsonObject{
+                {"blur", clip.blur}, {"sharpen", clip.sharpen}, {"vignette", clip.vignette}
+            }).toJson(QJsonDocument::Compact));
+            settings.setValue(name, payload);
+            settings.endGroup();
+            const int existing = effectPresetCombo->findText(name);
+            if (existing >= 4) effectPresetCombo->removeItem(existing);
+            effectPresetCombo->addItem(name, payload);
+            effectPresetCombo->setCurrentIndex(effectPresetCombo->count() - 1);
+            statusBar()->showMessage(QString("Saved effect preset: %1").arg(name), 3500);
+        });
+    connect(deleteEffectPresetButton, &QPushButton::clicked, this,
+        [this, effectPresetCombo]() {
+            const int index = effectPresetCombo->currentIndex();
+            if (index < 4) {
+                statusBar()->showMessage("Choose one of your saved presets to delete", 3000);
+                return;
+            }
+            const QString name = effectPresetCombo->itemText(index);
+            QSettings settings;
+            settings.beginGroup("KadrisStudio/EffectPresets");
+            settings.remove(name);
+            settings.endGroup();
+            effectPresetCombo->removeItem(index);
+            statusBar()->showMessage(QString("Deleted effect preset: %1").arg(name), 3000);
+        });
     connect(applyEffectPresetButton, &QPushButton::clicked, this,
         [this, effectPresetCombo]() {
             TimelineWidget::ClipInfo clip;
@@ -980,11 +1035,19 @@ void MainWindow::buildInterface()
             int blur = 0;
             int sharpen = 0;
             int vignette = 0;
-            switch (effectPresetCombo->currentIndex()) {
-            case 0: vignette = 58; break;                 // Cinematic Vignette
-            case 1: sharpen = 48; vignette = 12; break;  // Crisp Detail
-            case 2: blur = 22; vignette = 18; break;     // Soft Focus
-            default: sharpen = 14; vignette = 8; break;  // Subtle Enhancement
+            if (effectPresetCombo->currentIndex() >= 4) {
+                const QJsonObject saved = QJsonDocument::fromJson(
+                    effectPresetCombo->currentData().toString().toUtf8()).object();
+                blur = saved.value("blur").toInt();
+                sharpen = saved.value("sharpen").toInt();
+                vignette = saved.value("vignette").toInt();
+            } else {
+                switch (effectPresetCombo->currentIndex()) {
+                case 0: vignette = 58; break;
+                case 1: sharpen = 48; vignette = 12; break;
+                case 2: blur = 22; vignette = 18; break;
+                default: sharpen = 14; vignette = 8; break;
+                }
             }
             m_timeline->setClipImageEffects(clip.id, blur, sharpen, vignette);
             m_monitor->setTrackImageEffects(clip.track, blur, sharpen, vignette);
