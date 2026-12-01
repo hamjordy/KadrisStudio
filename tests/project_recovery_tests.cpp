@@ -16,5 +16,19 @@ int main()
     assert(!KadrisProject::isRecoveryNewer(true, saved, older));
     assert(!KadrisProject::isRecoveryNewer(true, QDateTime{}, newer));
     assert(!KadrisProject::isRecoveryNewer(true, saved, QDateTime{}));
+
+    const QStringList backups{
+        "project.backup-20261130-090000-000.kadris",
+        "project.backup-20261130-100000-000.kadris",
+        "project.backup-20261130-110000-000.kadris",
+        "project.backup-20261130-120000-000.kadris"
+    };
+    assert(KadrisProject::backupPathsToPrune(backups, 3)
+           == QStringList{backups.at(0)});
+    assert(KadrisProject::backupPathsToPrune(backups, 4).isEmpty());
+    assert(KadrisProject::backupPathsToPrune(backups, 10).isEmpty());
+    assert(KadrisProject::backupPathsToPrune(backups, 0) == backups);
+    assert(KadrisProject::backupPathsToPrune({}, 10).isEmpty());
+
     return 0;
 }
