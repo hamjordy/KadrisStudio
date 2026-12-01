@@ -2259,6 +2259,23 @@ void MainWindow::buildMenus()
         else
             statusBar()->showMessage("Nested sequence created. Its contents are preserved in the project.", 5000);
     });
+    auto *renameNestedAction = sequence->addAction("Rename Selected Nested Sequence...");
+    connect(renameNestedAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected) || !selected.nestedSequence) {
+            statusBar()->showMessage("Select a nested sequence to rename", 3500);
+            return;
+        }
+        bool accepted = false;
+        const QString name = QInputDialog::getText(
+            this, "Rename Nested Sequence", "Sequence name:",
+            QLineEdit::Normal, selected.nestedName, &accepted);
+        if (!accepted) return;
+        if (!m_timeline->renameSelectedNestedSequence(name))
+            statusBar()->showMessage("Enter a name and make sure the nested sequence track is unlocked", 4000);
+        else
+            statusBar()->showMessage("Nested sequence renamed", 3000);
+    });
     auto *openNestedAction = sequence->addAction("Open Selected Nested Sequence");
     connect(openNestedAction, &QAction::triggered, this, [this]() {
         if (!openSelectedNestedSequence())
