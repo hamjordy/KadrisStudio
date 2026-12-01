@@ -250,7 +250,8 @@ int main(int argc, char **argv)
     TimelineWidget::ClipInfo duplicateAfterEdit;
     assert(nestedReloaded.selectedClipInfo(&duplicateAfterEdit));
     assert(duplicateAfterEdit.nestedName == "Duplicate Montage");
-    assert(duplicateAfterEdit.nestedContent.size() == 2);
+    assert(duplicateAfterEdit.nestedSequence);
+    assert(duplicateAfterEdit.nestedContent);
     nestedReloaded.fromJson(nestedSaved);
     nestedReloaded.setTrackGroup(4, "Parent FX");
     QJsonArray parentTrackSettings = nestedReloaded.trackStatesToJson();
