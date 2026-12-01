@@ -2319,6 +2319,25 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("You are already in the root sequence", 3000);
     });
 
+    auto *backToRootAction = sequence->addAction("Return to Root Sequence");
+    backToRootAction->setShortcut(QKeySequence("Ctrl+Shift+Home"));
+    backToRootAction->setStatusTip(
+        "Return to the root timeline while keeping edits made in every nested sequence");
+    connect(backToRootAction, &QAction::triggered, this, [this]() {
+        if (m_nestedEditStack.isEmpty()) {
+            statusBar()->showMessage("You are already in the root sequence", 3000);
+            return;
+        }
+        while (!m_nestedEditStack.isEmpty()) {
+            if (!returnToParentSequence()) {
+                statusBar()->showMessage(
+                    "Could not return to the root sequence; nested edits remain open", 5000);
+                return;
+            }
+        }
+        statusBar()->showMessage("Returned to root sequence", 3500);
+    });
+
     auto *unnestAction = sequence->addAction("Unnest Selected Sequence");
     unnestAction->setShortcut(QKeySequence("Ctrl+Shift+U"));
     connect(unnestAction, &QAction::triggered, this, [this]() {
