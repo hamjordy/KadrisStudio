@@ -1,5 +1,7 @@
 #include "mainwindow.h"
 #include <QApplication>
+#include <QCommandLineOption>
+#include <QCommandLineParser>
 #include <QFile>
 #include <QFont>
 #include <QIcon>
@@ -71,6 +73,12 @@ QPixmap createStartupSplash()
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    QCommandLineOption skipWelcomeOption("skip-welcome",
+        "Open the editor directly (used for automated UI screenshots).");
+    parser.addOption(skipWelcomeOption);
+    parser.process(app);
     QCoreApplication::setOrganizationName("Kadris Studio");
     QCoreApplication::setApplicationName("Kadris Studio");
     QCoreApplication::setApplicationVersion("0.1.0");
@@ -93,6 +101,7 @@ int main(int argc, char *argv[])
     window.show();
     splash.finish(&window);
 
-    QTimer::singleShot(350, &window, &MainWindow::showWelcomeScreen);
+    if (!parser.isSet(skipWelcomeOption))
+        QTimer::singleShot(350, &window, &MainWindow::showWelcomeScreen);
     return app.exec();
 }
