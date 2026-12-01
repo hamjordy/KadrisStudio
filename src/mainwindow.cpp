@@ -1006,6 +1006,35 @@ void MainWindow::buildInterface()
     addImageEffectSlider("Sharpen", sharpenSlider);
     addImageEffectSlider("Vignette", vignetteSlider);
 
+    // Give the effect browser and its live controls a dedicated dock. Moving
+    // the existing widgets preserves their signal connections and clip state.
+    auto *effectsDock = new QDockWidget("Effects", this);
+    effectsDock->setObjectName("effectsDock");
+    effectsDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
+                                 | Qt::BottomDockWidgetArea);
+    effectsDock->setMinimumWidth(220);
+    auto *effectsPanel = new QWidget(effectsDock);
+    auto *effectsLayout = new QVBoxLayout(effectsPanel);
+    effectsLayout->setSpacing(8);
+    const int effectsStart = inspectorLayout->indexOf(effectsHeading);
+    const int effectsEnd = inspectorLayout->indexOf(vignetteSlider);
+    if (effectsStart >= 0 && effectsEnd >= effectsStart) {
+        const int effectsItemCount = effectsEnd - effectsStart + 1;
+        for (int item = 0; item < effectsItemCount; ++item) {
+            QLayoutItem *layoutItem = inspectorLayout->takeAt(effectsStart);
+            if (!layoutItem) continue;
+            if (QWidget *widget = layoutItem->widget()) {
+                effectsLayout->addWidget(widget);
+                delete layoutItem;
+            } else {
+                effectsLayout->addItem(layoutItem);
+            }
+        }
+    }
+    effectsLayout->addStretch(1);
+    effectsDock->setWidget(effectsPanel);
+    addDockWidget(Qt::RightDockWidgetArea, effectsDock);
+
     connect(m_appliedEffectsList, &QListWidget::itemChanged, this,
         [this, blurSlider, sharpenSlider, vignetteSlider](QListWidgetItem *item) {
             const bool enabled = item->checkState() == Qt::Checked;
@@ -2469,12 +2498,13 @@ void MainWindow::buildMenus()
     });
     connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", false);
-        showDock("inspectorDock", true);
+        showDock("inspectorDock", false);
+        showDock("effectsDock", true);
         showDock("audioMixerDock", false);
         showDock("timelineDock", true);
         showDock("timelineMarkersDock", false);
-        if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
-            inspector->raise();
+        if (auto *effects = findChild<QDockWidget *>("effectsDock"))
+            effects->raise();
         if (m_selectedTimelineClipId < 0)
             statusBar()->showMessage("Effects workspace - select a video clip to edit Blur, Sharpen, Vignette, Opacity and Blend Mode", 5500);
         else
@@ -2483,6 +2513,7 @@ void MainWindow::buildMenus()
     connect(colorWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", true);
         showDock("inspectorDock", true);
+        showDock("effectsDock", false);
         showDock("audioMixerDock", false);
         showDock("timelineDock", true);
         showDock("timelineMarkersDock", true);
@@ -2495,6 +2526,7 @@ void MainWindow::buildMenus()
     connect(audioWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", true);
         showDock("inspectorDock", false);
+        showDock("effectsDock", false);
         showDock("audioMixerDock", true);
         showDock("timelineDock", true);
         showDock("timelineMarkersDock", false);
@@ -2503,7 +2535,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Audio workspace", 2500);
     });
     connect(resetWorkspace, &QAction::triggered, this, [this, showDock]() {
-        for (const char *name : {"mediaDock", "inspectorDock", "audioMixerDock",
+        for (const char *name : {"mediaDock", "inspectorDock", "effectsDock", "audioMixerDock",
                                  "timelineDock", "timelineMarkersDock"})
             showDock(name, true);
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
@@ -2515,7 +2547,7 @@ void MainWindow::buildMenus()
     });
 
     QMenu *windowMenu = menuBar()->addMenu("&Window");
-    for (const char *name : {"mediaDock", "inspectorDock", "audioMixerDock",
+    for (const char *name : {"mediaDock", "inspectorDock", "effectsDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
             windowMenu->addAction(dock->toggleViewAction());
