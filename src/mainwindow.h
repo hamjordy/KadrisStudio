@@ -138,6 +138,7 @@ private:
     QListWidget *m_appliedEffectsList = nullptr;
     QSlider *m_clipOpacitySlider = nullptr;
     QComboBox *m_clipBlendModeCombo = nullptr;
+    QComboBox *m_keyframeInterpolationCombo = nullptr;
     QSlider *m_clipAudioVolumeSlider = nullptr;
     QCheckBox *m_clipAudioMuteCheckBox = nullptr;
     QSlider *m_clipFadeInSlider = nullptr;
