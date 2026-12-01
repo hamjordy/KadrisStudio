@@ -1596,6 +1596,32 @@ void MainWindow::buildMenus()
         }
     });
 
+
+    clip->addSeparator();
+    auto *nestAction = clip->addAction("Nest Selected Clips...");
+    nestAction->setStatusTip("Combine two or more selected clips into one nested sequence");
+    connect(nestAction, &QAction::triggered, this, [this]() {
+        bool accepted = false;
+        const QString name = QInputDialog::getText(this, "Nest Clips",
+            "Name for the nested sequence:", QLineEdit::Normal,
+            "Nested Sequence", &accepted);
+        if (!accepted) return;
+        if (!m_timeline->nestSelectedClips(name))
+            statusBar()->showMessage(
+                "Select at least two clips on unlocked tracks to create a nest",
+                4500);
+        else
+            statusBar()->showMessage("Selected clips combined into a nested sequence", 3500);
+    });
+    auto *unnestAction = clip->addAction("Unnest Selected Sequence");
+    unnestAction->setStatusTip("Restore the clips contained in the selected nested sequence");
+    connect(unnestAction, &QAction::triggered, this, [this]() {
+        if (!m_timeline->unnestSelectedClip())
+            statusBar()->showMessage("Select a nested sequence on an unlocked track to unnest", 4000);
+        else
+            statusBar()->showMessage("Nested sequence expanded into its original clips", 3500);
+    });
+
     QMenu *view = menuBar()->addMenu("&View");
     auto *zoomInAction = view->addAction("Zoom Timeline In");
     zoomInAction->setShortcut(QKeySequence("Ctrl++"));
