@@ -1878,6 +1878,24 @@ void MainWindow::buildMenus()
     workspaceToolbar->addAction(editingWorkspace);
     workspaceToolbar->addAction(colorWorkspace);
     workspaceToolbar->addAction(audioWorkspace);
+
+    auto *trimToolbar = addToolBar("Trim");
+    trimToolbar->setObjectName("trimToolbar");
+    trimToolbar->setMovable(true);
+    trimToolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    auto addTrimTool = [trimToolbar](const QString &label, QAction *source,
+                                    const QString &tip) {
+        auto *action = new QAction(label, trimToolbar);
+        action->setToolTip(tip);
+        action->setStatusTip(tip);
+        QObject::connect(action, &QAction::triggered, source, &QAction::trigger);
+        trimToolbar->addAction(action);
+    };
+    addTrimTool("Slip", slipAction, "Slip the source media inside the selected clip (Ctrl+Alt+drag)");
+    addTrimTool("Slide", slideAction, "Slide the selected clip between adjacent clips (Alt+Shift+drag)");
+    addTrimTool("Rate Stretch", rateStretchAction, "Change clip duration by adjusting playback speed");
+    addTrimTool("Roll Edit", rollEditAction, "Move the shared cut between adjacent clips");
+    addTrimTool("Ripple Trim", rippleTrimAction, "Change clip duration and move following clips");
 }
 
 void MainWindow::newProject()
