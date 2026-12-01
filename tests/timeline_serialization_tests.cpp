@@ -226,7 +226,11 @@ int main(int argc, char **argv)
     nestedReloaded.fromJson(nestedSaved);
     assert(nestedReloaded.toJson() == nestedSaved);
     nestedReloaded.setTrackGroup(5, "Parent FX");
-    nestedReloaded.setTrackMuted(6, true);
+    QJsonArray parentTrackSettings = nestedReloaded.trackStatesToJson();
+    QJsonObject parentTrackSix = parentTrackSettings.at(6).toObject();
+    parentTrackSix.insert("muted", true);
+    parentTrackSettings[6] = parentTrackSix;
+    nestedReloaded.trackStatesFromJson(parentTrackSettings);
     assert(nestedReloaded.unnestSelectedClip());
     const QJsonArray restoredTrackStates = nestedReloaded.trackStatesToJson();
     assert(restoredTrackStates.at(0) == nestedTrackStates.at(0));
