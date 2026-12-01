@@ -283,6 +283,7 @@ int main(int argc, char **argv)
     innerContainer.insert("nestedSequence", true);
     innerContainer.insert("nestedName", "Inner Montage");
     innerContainer.insert("nestedClips", nestedSaved);
+    innerContainer.insert("nestedTrackStates", savedNestedTrackStates);
     TimelineWidget recursiveNested;
     recursiveNested.fromJson(QJsonArray{innerContainer});
     const QJsonArray recursiveSaved = recursiveNested.toJson();
@@ -290,6 +291,7 @@ int main(int argc, char **argv)
     const QJsonObject restoredInner = recursiveSaved.first().toObject();
     assert(restoredInner.value("nestedSequence").toBool());
     assert(restoredInner.value("nestedClips").toArray() == nestedSaved);
+    assert(restoredInner.value("nestedTrackStates").toArray() == savedNestedTrackStates);
     TimelineWidget recursivePreview;
     recursivePreview.fromJson(recursiveSaved);
     TimelineWidget::ClipInfo recursiveResolved;
