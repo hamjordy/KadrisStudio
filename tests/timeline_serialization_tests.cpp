@@ -251,7 +251,10 @@ int main(int argc, char **argv)
     assert(nestedReloaded.selectedClipInfo(&duplicateAfterEdit));
     assert(duplicateAfterEdit.nestedName == "Duplicate Montage");
     assert(duplicateAfterEdit.nestedSequence);
-    assert(duplicateAfterEdit.nestedContent);
+    assert(duplicateAfterEdit.nestedClips
+           == duplicatedNest.value("nestedClips").toArray());
+    assert(duplicateAfterEdit.nestedTrackStates
+           == duplicatedNest.value("nestedTrackStates").toArray());
     nestedReloaded.fromJson(nestedSaved);
     nestedReloaded.setTrackGroup(4, "Parent FX");
     QJsonArray parentTrackSettings = nestedReloaded.trackStatesToJson();
