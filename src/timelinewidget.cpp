@@ -1675,6 +1675,54 @@ bool TimelineWidget::rollEditClip(int clipId, qint64 deltaMs)
     return true;
 }
 
+bool TimelineWidget::trimClipIn(int clipId, qint64 deltaMs)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0 || deltaMs == 0) return false;
+    const Clip snapshot = m_clips.at(index);
+    if (isTrackLocked(snapshot.track) || snapshot.playbackRate <= 0.0) return false;
+    const qint64 requested = deltaMs < 0
+        ? -m_timebase.snapMilliseconds(-deltaMs) : m_timebase.snapMilliseconds(deltaMs);
+    const qint64 minimumDelta = qMax<qint64>(
+        -qFloor(static_cast<double>(snapshot.sourceInMs) / snapshot.playbackRate),
+        -snapshot.timelineStartMs);
+    const qint64 maximumDelta = snapshot.durationMs - kMinimumClipDurationMs;
+    const qint64 safeDelta = qBound(minimumDelta, requested, maximumDelta);
+    if (safeDelta == 0) return false;
+    Clip &clip = m_clips[index];
+    clip.timelineStartMs += safeDelta;
+    clip.sourceInMs += qRound64(safeDelta * snapshot.playbackRate);
+    clip.durationMs -= safeDelta;
+    updateCanvasSize();
+    update();
+    emit timelineEdited();
+    return true;
+}
+
+bool TimelineWidget::trimClipOut(int clipId, qint64 deltaMs)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0 || deltaMs == 0) return false;
+    const Clip snapshot = m_clips.at(index);
+    if (isTrackLocked(snapshot.track) || snapshot.playbackRate <= 0.0) return false;
+    const qint64 requested = deltaMs < 0
+        ? -m_timebase.snapMilliseconds(-deltaMs) : m_timebase.snapMilliseconds(deltaMs);
+    const qint64 minimumDelta = kMinimumClipDurationMs - snapshot.durationMs;
+    qint64 maximumDelta = std::numeric_limits<qint64>::max() / 4;
+    if (snapshot.durationKnown && snapshot.sourceDurationMs > 0) {
+        const qint64 availableSource = snapshot.sourceDurationMs - snapshot.sourceInMs
+            - qRound64(snapshot.durationMs * snapshot.playbackRate);
+        maximumDelta = qFloor(static_cast<double>(availableSource) / snapshot.playbackRate);
+    }
+    const qint64 safeDelta = qBound(minimumDelta, requested, maximumDelta);
+    if (safeDelta == 0) return false;
+    m_clips[index].durationMs = snapshot.durationMs + safeDelta;
+    updateCanvasSize();
+    update();
+    emit timelineEdited();
+    return true;
+}
+
 bool TimelineWidget::rippleTrimClip(int clipId, qint64 deltaMs)
 {
     const int index = indexForClipId(clipId);
