@@ -39,6 +39,7 @@ public:
         int nestedTrack = -1;
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
+        int keyframeInterpolation = 0;
         int shadows = 0, midtones = 0, highlights = 0;
         int redCurve = 0, greenCurve = 0, blueCurve = 0;
         int keyframeCount = 0;
