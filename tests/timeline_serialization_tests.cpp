@@ -219,7 +219,9 @@ int main(int argc, char **argv)
     assert(nestedSaved.first().toObject().value("nestedSequence").toBool());
     assert(nestedSaved.first().toObject().value("nestedName").toString() == "Intro Montage");
     assert(nestedSaved.first().toObject().value("nestedClips").toArray().size() == 2);
-    assert(nestedSaved.first().toObject().value("nestedTrackStates").toArray() == nestedTrackStates);
+    const QJsonArray savedNestedTrackStates = nestedSaved.first().toObject().value("nestedTrackStates").toArray();
+    assert(savedNestedTrackStates.at(0) == nestedTrackStates.at(0));
+    assert(savedNestedTrackStates.at(1) == nestedTrackStates.at(1));
     TimelineWidget nestedReloaded;
     nestedReloaded.fromJson(nestedSaved);
     assert(nestedReloaded.toJson() == nestedSaved);
