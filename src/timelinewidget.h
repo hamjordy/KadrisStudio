@@ -85,6 +85,7 @@ public:
     void clearClips();
     bool clipAtTime(qint64 positionMs, ClipInfo *clip) const;
     int selectedClipId() const;
+    bool selectClipById(int clipId);
     bool selectedClipInfo(ClipInfo *clip) const;
     bool setClipColorSettings(int clipId, int brightness, int contrast, int saturation,
                               int shadows, int midtones, int highlights,
