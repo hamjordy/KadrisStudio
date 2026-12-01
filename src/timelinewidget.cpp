@@ -485,6 +485,21 @@ int TimelineWidget::selectedClipId() const
         ? m_clips.at(m_selectedClip).id : -1;
 }
 
+bool TimelineWidget::selectClipById(int clipId)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    const Clip &clip = m_clips.at(index);
+    m_selectedClip = index;
+    m_selectedClipIds.clear();
+    m_selectedClipIds.insert(clip.id);
+    m_dragGroupSnapshot.clear();
+    m_dragMode = DragMode::None;
+    emit clipSelectionChanged(clip.id, clip.path, clip.track);
+    update();
+    return true;
+}
+
 bool TimelineWidget::selectedClipInfo(ClipInfo *result) const
 {
     if (m_selectedClip < 0 || m_selectedClip >= m_clips.size()) return false;
