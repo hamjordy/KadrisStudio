@@ -2566,13 +2566,34 @@ void TimelineWidget::mouseDoubleClickEvent(QMouseEvent *event)
 
 void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
 {
+    const QPoint pos = event->position().toPoint();
+    const int hoverTrack = (pos.y() - kTrackTop) / (kTrackHeight + kTrackGap);
+    const bool overTrackControl = pos.y() >= kTrackTop
+        && hoverTrack >= 0 && hoverTrack < kTrackCount
+        && (pos.y() - kTrackTop) % (kTrackHeight + kTrackGap) < kTrackHeight
+        && pos.x() >= 46 && pos.x() < 124;
+    if (m_dragMode == DragMode::None) {
+        if (overTrackControl) {
+            const QString control = pos.x() < 65 ? "Target track (T)"
+                : (pos.x() < 84 ? "Lock track (L)"
+                : (pos.x() < 103 ? "Sync lock (S)" : "Mute track (M)"));
+            const QString groupHint = m_trackGroups[hoverTrack].isEmpty()
+                ? QString() : " · Shift-click applies to group '" + m_trackGroups[hoverTrack] + "'";
+            setToolTip(control + " — " + QString("Track %1").arg(hoverTrack + 1)
+                       + groupHint);
+            setCursor(Qt::PointingHandCursor);
+        } else {
+            setToolTip("Timeline: drag clips to move; drag clip edges to trim. "
+                       "Ctrl-click selects multiple clips; Alt and Shift modify edit gestures.");
+            unsetCursor();
+        }
+    }
     if (m_dragMode == DragMode::None || m_selectedClip < 0
         || !(event->buttons() & Qt::LeftButton)) {
         QWidget::mouseMoveEvent(event);
         return;
     }
 
-    const QPoint pos = event->position().toPoint();
     const int deltaPixels = pos.x() - m_dragOrigin.x();
     qint64 deltaMs = qRound64(
         static_cast<double>(deltaPixels) * 1000.0 / m_pixelsPerSecond);
