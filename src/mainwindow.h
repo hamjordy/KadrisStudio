@@ -14,6 +14,7 @@ class QAudioOutput;
 class QAudioBufferOutput;
 #endif
 class QProgressBar;
+class QListWidget;
 class QCheckBox;
 class QLabel;
 class QMediaPlayer;
@@ -133,6 +134,8 @@ private:
     TimelineWidget *m_timeline = nullptr;
     std::array<QSlider *, 9> m_clipColorSliders{};
     std::array<QSlider *, 3> m_clipTransformSliders{};
+    std::array<QSlider *, 3> m_imageEffectSliders{};
+    QListWidget *m_appliedEffectsList = nullptr;
     QSlider *m_clipOpacitySlider = nullptr;
     QComboBox *m_clipBlendModeCombo = nullptr;
     QSlider *m_clipAudioVolumeSlider = nullptr;
