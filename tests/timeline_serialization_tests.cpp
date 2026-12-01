@@ -712,5 +712,31 @@ int main(int argc, char **argv)
     assert(qAbs(KadrisAudio::videoCrossDissolveOpacity(1500, 2000, 1000, false)) < 0.000001);
     assert(qAbs(KadrisAudio::videoCrossDissolveOpacity(1500, 2000, 1000, true) - 1.0) < 0.000001);
 
+    // Explicit clip-ID selection restores the exact clip and emits one selection update.
+    TimelineWidget explicitSelectionTimeline;
+    explicitSelectionTimeline.fromJson(QJsonArray{
+        QJsonObject{{"id", 501}, {"path", "first.mp4"}, {"track", 0},
+            {"timelineStartMs", 0}, {"durationMs", 2000}},
+        QJsonObject{{"id", 502}, {"path", "second.mp4"}, {"track", 1},
+            {"timelineStartMs", 0}, {"durationMs", 2000}}
+    });
+    int selectionSignalCount = 0;
+    int lastSelectedId = -1;
+    QObject::connect(&explicitSelectionTimeline, &TimelineWidget::clipSelectionChanged,
+        [&selectionSignalCount, &lastSelectedId](int id, const QString &, int) {
+            ++selectionSignalCount;
+            lastSelectedId = id;
+        });
+    assert(explicitSelectionTimeline.selectClipById(502));
+    TimelineWidget::ClipInfo explicitlySelectedClip;
+    assert(explicitSelectionTimeline.selectedClipInfo(&explicitlySelectedClip));
+    assert(explicitlySelectedClip.id == 502);
+    assert(lastSelectedId == 502);
+    assert(selectionSignalCount == 1);
+    assert(!explicitSelectionTimeline.selectClipById(9999));
+    assert(explicitSelectionTimeline.selectedClipInfo(&explicitlySelectedClip));
+    assert(explicitlySelectedClip.id == 502);
+    assert(selectionSignalCount == 1);
+
     return 0;
 }
