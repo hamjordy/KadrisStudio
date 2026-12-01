@@ -352,9 +352,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                     clip.saturation, clip.shadows, clip.midtones, clip.highlights,
                     clip.redCurve, clip.greenCurve, clip.blueCurve);
             }
-            m_inspectorLabel->setText(QString("Selected clip: %1\\nClip ID: %2\\nTrack: %3\\n\\nColor settings are saved with this clip.")
-                .arg(QFileInfo(path).fileName()).arg(clipId)
-                .arg(track < 3 ? QString("V%1").arg(track + 1) : QString("A%1").arg(track - 2)));
+            if (clip.nestedSequence) {
+                m_inspectorLabel->setText(QString(
+                    "Nested sequence: %1\\nClip ID: %2\\nTrack: %3\\nContained clips: %4\\n\\n"
+                    "Double-click or choose Sequence > Open Selected Nested Sequence to edit its contents.\\n"
+                    "Use Ctrl+Shift+U to unnest and return its clips to the parent timeline.")
+                    .arg(clip.nestedName).arg(clipId)
+                    .arg(track < 3 ? QString("V%1").arg(track + 1) : QString("A%1").arg(track - 2))
+                    .arg(clip.nestedClips.size()));
+            } else {
+                m_inspectorLabel->setText(QString("Selected clip: %1\\nClip ID: %2\\nTrack: %3\\n\\nColor settings are saved with this clip.")
+                    .arg(QFileInfo(path).fileName()).arg(clipId)
+                    .arg(track < 3 ? QString("V%1").arg(track + 1) : QString("A%1").arg(track - 2)));
+            }
         });
     connect(m_timeline, &TimelineWidget::playheadChanged, this,
         [this](qint64 position) {
