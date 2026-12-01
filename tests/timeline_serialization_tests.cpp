@@ -218,7 +218,22 @@ int main(int argc, char **argv)
     nestedReloaded.fromJson(nestedSaved);
     assert(nestedReloaded.toJson() == nestedSaved);
     assert(nestedReloaded.unnestSelectedClip());
-    assert(nestedReloaded.toJson().size() == 2);
+    const QJsonArray unnestedClips = nestedReloaded.toJson();
+    assert(unnestedClips.size() == 2);
+    const QJsonObject unnestedFirst = unnestedClips.at(0).toObject();
+    const QJsonObject unnestedSecond = unnestedClips.at(1).toObject();
+    assert(unnestedFirst.value("path").toString() == "clip-a.mp4");
+    assert(unnestedSecond.value("path").toString() == "clip-b.mp4");
+    assert(unnestedFirst.value("timelineStartMs").toInt() == 1000);
+    assert(unnestedSecond.value("timelineStartMs").toInt() == 2500);
+    assert(unnestedFirst.value("track").toInt() == 0);
+    assert(unnestedSecond.value("track").toInt() == 1);
+    assert(unnestedFirst.value("id").toInt() != 201);
+    assert(unnestedSecond.value("id").toInt() != 202);
+    TimelineWidget::ClipInfo selectedUnnestedChild;
+    assert(nestedReloaded.selectedClipInfo(&selectedUnnestedChild));
+    assert(selectedUnnestedChild.id == unnestedFirst.value("id").toInt());
+    assert(selectedUnnestedChild.path == "clip-a.mp4");
 
     // Double-clicking a nested clip selects it and requests opening its sequence.
     TimelineWidget nestedOpenGesture;
