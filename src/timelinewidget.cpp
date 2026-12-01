@@ -1675,6 +1675,51 @@ bool TimelineWidget::rollEditClip(int clipId, qint64 deltaMs)
     return true;
 }
 
+bool TimelineWidget::rippleTrimClip(int clipId, qint64 deltaMs)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0 || deltaMs == 0) return false;
+    const Clip snapshot = m_clips.at(index);
+    if (isTrackLocked(snapshot.track) || snapshot.playbackRate <= 0.0) return false;
+
+    qint64 newDuration = qMax(kMinimumClipDurationMs,
+        m_timebase.snapMilliseconds(snapshot.durationMs + deltaMs));
+    if (snapshot.durationKnown && snapshot.sourceDurationMs > 0) {
+        const qint64 availableSource = snapshot.sourceDurationMs - snapshot.sourceInMs;
+        const qint64 maximumDuration = qFloor(
+            static_cast<double>(availableSource) / snapshot.playbackRate);
+        newDuration = qMin(newDuration, maximumDuration);
+    }
+    if (newDuration < kMinimumClipDurationMs || newDuration == snapshot.durationMs)
+        return false;
+
+    const qint64 durationDelta = newDuration - snapshot.durationMs;
+    const qint64 oldEnd = snapshot.timelineStartMs + snapshot.durationMs;
+    // Validate the edited track and every sync-locked track before mutating anything.
+    for (const Clip &other : m_clips) {
+        const bool followsRipple = other.track == snapshot.track
+            || isTrackSyncLocked(other.track);
+        if (other.id == clipId || !followsRipple || other.timelineStartMs < oldEnd)
+            continue;
+        if (isTrackLocked(other.track)) return false;
+    }
+
+    for (Clip &other : m_clips) {
+        const bool followsRipple = other.track == snapshot.track
+            || isTrackSyncLocked(other.track);
+        if (other.id == clipId || !followsRipple || other.timelineStartMs < oldEnd)
+            continue;
+        other.timelineStartMs = m_timebase.snapMilliseconds(
+            qMax<qint64>(0, other.timelineStartMs + durationDelta));
+    }
+
+    m_clips[index].durationMs = newDuration;
+    updateCanvasSize();
+    update();
+    emit timelineEdited();
+    return true;
+}
+
 bool TimelineWidget::nudgeSelectedClip(int frameDirection)
 {
     if (m_selectedClip < 0 || m_selectedClip >= m_clips.size()
