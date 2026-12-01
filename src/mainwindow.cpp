@@ -1513,9 +1513,10 @@ void MainWindow::buildMenus()
         for (auto *dock : {media, inspector, mixer, timeline, markers})
             if (dock) dock->show();
         if (media && inspector) splitDockWidget(media, inspector, Qt::Horizontal);
-        if (inspector && mixer) splitDockWidget(inspector, mixer, Qt::Vertical);
-        if (timeline && markers) splitDockWidget(timeline, markers, Qt::Horizontal);
-        if (media) media->raise();
+        // Keep the utility panels in their shared tab group; splitting them
+        // here would undo the editor layout and can obscure the Inspector.
+        if (mixer && markers) tabifyDockWidget(mixer, markers);
+        if (inspector) inspector->raise();
         statusBar()->showMessage("Editing workspace", 2500);
     });
     connect(colorWorkspace, &QAction::triggered, this, [this, showDock]() {
@@ -1544,6 +1545,11 @@ void MainWindow::buildMenus()
         for (const char *name : {"mediaDock", "inspectorDock", "audioMixerDock",
                                  "timelineDock", "timelineMarkersDock"})
             showDock(name, true);
+        auto *mixer = findChild<QDockWidget *>("audioMixerDock");
+        auto *markers = findChild<QDockWidget *>("timelineMarkersDock");
+        if (mixer && markers) tabifyDockWidget(mixer, markers);
+        if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
+            inspector->raise();
         statusBar()->showMessage("All editing panels restored", 2500);
     });
 
