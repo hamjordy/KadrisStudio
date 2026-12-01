@@ -2204,6 +2204,50 @@ void MainWindow::buildMenus()
     auto *colorWorkspace = workspace->addAction("Color");
     auto *audioWorkspace = workspace->addAction("Audio");
     auto *resetWorkspace = workspace->addAction("Reset Panels");
+    workspace->addSeparator();
+    auto *saveCustomWorkspace = workspace->addAction("Save Current Workspace...");
+    auto *savedWorkspaceMenu = workspace->addMenu("Saved Workspaces");
+
+    connect(saveCustomWorkspace, &QAction::triggered, this, [this]() {
+        bool accepted = false;
+        const QString name = QInputDialog::getText(
+            this, "Save Workspace", "Workspace name:", QLineEdit::Normal,
+            QString(), &accepted).trimmed();
+        if (!accepted || name.isEmpty()) return;
+        QSettings settings;
+        QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        layouts.insert(name, saveState(1));
+        settings.setValue("Workspace/CustomLayouts", layouts);
+        settings.sync();
+        if (settings.status() == QSettings::NoError)
+            statusBar()->showMessage(QString("Workspace '%1' saved").arg(name), 3500);
+        else
+            statusBar()->showMessage("Workspace could not be saved", 5000);
+    });
+
+    connect(savedWorkspaceMenu, &QMenu::aboutToShow, this, [this, savedWorkspaceMenu]() {
+        savedWorkspaceMenu->clear();
+        QSettings settings;
+        const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        if (layouts.isEmpty()) {
+            auto *empty = savedWorkspaceMenu->addAction("No saved workspaces");
+            empty->setEnabled(false);
+            return;
+        }
+        for (auto it = layouts.cbegin(); it != layouts.cend(); ++it) {
+            const QString name = it.key();
+            const QByteArray state = it.value().toByteArray();
+            auto *action = savedWorkspaceMenu->addAction(name);
+            connect(action, &QAction::triggered, this, [this, name, state]() {
+                if (!restoreState(state, 1)) {
+                    statusBar()->showMessage(
+                        QString("Workspace '%1' could not be restored").arg(name), 5000);
+                    return;
+                }
+                statusBar()->showMessage(QString("Workspace '%1' restored").arg(name), 3000);
+            });
+        }
+    });
 
     auto showDock = [this](const char *name, bool visible) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
