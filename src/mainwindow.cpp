@@ -326,6 +326,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 m_monitor->setTrackTransform(clip.track, clip.scale, clip.positionX, clip.positionY);
             if (clip.track < 3) m_monitor->setTrackOpacity(clip.track, clip.opacity);
             if (clip.track < 3) m_monitor->setTrackBlendMode(clip.track, clip.blendMode);
+            {
+                const QSignalBlocker blurBlocker(m_imageEffectSliders[0]);
+                const QSignalBlocker sharpenBlocker(m_imageEffectSliders[1]);
+                const QSignalBlocker vignetteBlocker(m_imageEffectSliders[2]);
+                m_imageEffectSliders[0]->setValue(clip.blur);
+                m_imageEffectSliders[1]->setValue(clip.sharpen);
+                m_imageEffectSliders[2]->setValue(clip.vignette);
+                if (m_appliedEffectsList) {
+                    const QSignalBlocker listBlocker(m_appliedEffectsList);
+                    for (int i = 0; i < m_appliedEffectsList->count(); ++i) {
+                        QListWidgetItem *item = m_appliedEffectsList->item(i);
+                        const QString effect = item->data(Qt::UserRole).toString();
+                        const int value = effect == "Blur" ? clip.blur
+                            : effect == "Sharpen" ? clip.sharpen : clip.vignette;
+                        item->setCheckState(value > 0 ? Qt::Checked : Qt::Unchecked);
+                    }
+                }
+            }
             if (clip.track < 3) m_monitor->setTrackImageEffects(clip.track, clip.blur, clip.sharpen, clip.vignette);
             if (clip.track < 3) {
                 m_monitor->setTrackColorGrade(clip.track, clip.brightness, clip.contrast,
@@ -825,11 +843,19 @@ void MainWindow::buildInterface()
     auto *appliedEffectsHeading = new QLabel("APPLIED TO SELECTED CLIP");
     appliedEffectsHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(appliedEffectsHeading);
-    auto *appliedEffects = new QListWidget();
-    appliedEffects->setObjectName("appliedEffectsList");
-    appliedEffects->setMaximumHeight(120);
-    appliedEffects->setToolTip("Toggle an effect on or off for the selected clip.");
-    inspectorLayout->addWidget(appliedEffects);
+    m_appliedEffectsList = new QListWidget();
+    m_appliedEffectsList->setObjectName("appliedEffectsList");
+    m_appliedEffectsList->setMaximumHeight(120);
+    m_appliedEffectsList->setToolTip("Toggle an effect on or off for the selected clip.");
+    for (const QString &effectName : {QStringLiteral("Blur"),
+                                      QStringLiteral("Sharpen"),
+                                      QStringLiteral("Vignette")}) {
+        auto *effectItem = new QListWidgetItem(effectName, m_appliedEffectsList);
+        effectItem->setData(Qt::UserRole, effectName);
+        effectItem->setFlags(effectItem->flags() | Qt::ItemIsUserCheckable);
+        effectItem->setCheckState(Qt::Unchecked);
+    }
+    inspectorLayout->addWidget(m_appliedEffectsList);
 
     auto *addEffectButton = new QPushButton("Add Effect to Selected Clip");
     inspectorLayout->addWidget(addEffectButton);
@@ -842,6 +868,7 @@ void MainWindow::buildInterface()
     auto *blurSlider = new QSlider(Qt::Horizontal);
     auto *sharpenSlider = new QSlider(Qt::Horizontal);
     auto *vignetteSlider = new QSlider(Qt::Horizontal);
+    m_imageEffectSliders = {{blurSlider, sharpenSlider, vignetteSlider}};
     auto addImageEffectSlider = [this, inspectorLayout, blurSlider, sharpenSlider, vignetteSlider](
             const QString &name, QSlider *slider) {
         auto *label = new QLabel(name + ": 0%");
@@ -853,6 +880,14 @@ void MainWindow::buildInterface()
         connect(slider, &QSlider::valueChanged, this,
             [this, label, name, blurSlider, sharpenSlider, vignetteSlider](int value) {
                 label->setText(QString("%1: %2%").arg(name).arg(value));
+                if (m_appliedEffectsList) {
+                    const QSignalBlocker listBlocker(m_appliedEffectsList);
+                    for (int i = 0; i < m_appliedEffectsList->count(); ++i) {
+                        QListWidgetItem *item = m_appliedEffectsList->item(i);
+                        if (item->data(Qt::UserRole).toString() == name)
+                            item->setCheckState(value > 0 ? Qt::Checked : Qt::Unchecked);
+                    }
+                }
                 if (m_timeline->selectedClipId() >= 0) {
                     TimelineWidget::ClipInfo clip;
                     if (m_timeline->selectedClipInfo(&clip) && clip.track < 3) {
@@ -882,7 +917,7 @@ void MainWindow::buildInterface()
         });
 
     connect(addEffectButton, &QPushButton::clicked, this,
-        [this, effectBrowser, appliedEffects, blurSlider, sharpenSlider, vignetteSlider]() {
+        [this, effectBrowser, blurSlider, sharpenSlider, vignetteSlider]() {
             if (m_selectedTimelineClipId < 0) {
                 statusBar()->showMessage("Select a video clip before adding an effect", 3500);
                 return;
@@ -898,16 +933,11 @@ void MainWindow::buildInterface()
             QSlider *target = effectName == "Blur" ? blurSlider
                 : effectName == "Sharpen" ? sharpenSlider : vignetteSlider;
             QListWidgetItem *appliedItem = nullptr;
-            for (int i = 0; i < appliedEffects->count(); ++i) {
-                if (appliedEffects->item(i)->data(Qt::UserRole).toString() == effectName) {
-                    appliedItem = appliedEffects->item(i);
+            for (int i = 0; i < m_appliedEffectsList->count(); ++i) {
+                if (m_appliedEffectsList->item(i)->data(Qt::UserRole).toString() == effectName) {
+                    appliedItem = m_appliedEffectsList->item(i);
                     break;
                 }
-            }
-            if (!appliedItem) {
-                appliedItem = new QListWidgetItem(effectName, appliedEffects);
-                appliedItem->setData(Qt::UserRole, effectName);
-                appliedItem->setFlags(appliedItem->flags() | Qt::ItemIsUserCheckable);
             }
             appliedItem->setCheckState(Qt::Checked);
             target->setValue(qMax(target->value(), 35));
