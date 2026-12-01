@@ -21,6 +21,9 @@ class TimelineWidget final : public QWidget
 public:
     explicit TimelineWidget(QWidget *parent = nullptr);
 
+    enum class KeyframeInterpolation { Linear = 0, EaseIn = 1, EaseOut = 2, EaseInOut = 3 };
+    bool setClipKeyframeInterpolation(int clipId, KeyframeInterpolation interpolation);
+
     struct ClipInfo {
         int id = -1;
         QString path;
@@ -36,6 +39,7 @@ public:
         int nestedTrack = -1;
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
+        KeyframeInterpolation keyframeInterpolation = KeyframeInterpolation::Linear;
         int shadows = 0, midtones = 0, highlights = 0;
         int redCurve = 0, greenCurve = 0, blueCurve = 0;
         int keyframeCount = 0;
