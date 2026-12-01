@@ -1,4 +1,15 @@
 #include "timelinewidget.h"
+
+static double applyKeyframeInterpolation(double t, int mode)
+{
+    t = qBound(0.0, t, 1.0);
+    switch (mode) {
+    case 1: return t * t;
+    case 2: return 1.0 - (1.0 - t) * (1.0 - t);
+    case 3: return t * t * (3.0 - 2.0 * t);
+    default: return t;
+    }
+}
 #include "frame_timebase.h"
 
 #include <QFile>
@@ -531,6 +542,17 @@ bool TimelineWidget::setClipColorSettings(int clipId, int brightness, int contra
     return true;
 }
 
+bool TimelineWidget::setClipKeyframeInterpolation(
+    int clipId, KeyframeInterpolation interpolation)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    m_clips[index].keyframeInterpolation = interpolation;
+    update();
+    emit timelineEdited();
+    return true;
+}
+
 bool TimelineWidget::addBrightnessKeyframe(int clipId, qint64 timelineTimeMs, int value)
 {
     const int index = indexForClipId(clipId);
@@ -598,7 +620,8 @@ int TimelineWidget::evaluatedBrightness(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            return qBound(-100, qRound(left.value + (right.value - left.value) * t), 100);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+            return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
     return clip.brightness;
@@ -748,7 +771,8 @@ int TimelineWidget::evaluatedSaturation(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            return qBound(0, qRound(left.value + (right.value - left.value) * t), 200);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+            return qBound(0, qRound(left.value + (right.value - left.value) * eased), 200);
         }
     }
     return clip.saturation;
@@ -901,7 +925,8 @@ int TimelineWidget::evaluatedAudioVolume(int clipId, qint64 timelineTimeMs) cons
         if (localTime <= right.timeMs) {
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
-            return qBound(0, qRound(left.value + (right.value - left.value) * t), 100);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+            return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
     return clip.audioVolume;
@@ -1049,9 +1074,10 @@ void TimelineWidget::evaluatedTransform(int clipId, qint64 timelineTimeMs,
         const double span = static_cast<double>(right->timeMs - left->timeMs);
         const double t = span <= 0.0 ? 0.0
             : qBound(0.0, static_cast<double>(localTime - left->timeMs) / span, 1.0);
-        s = left->scale + (right->scale - left->scale) * t;
-        x = left->x + (right->x - left->x) * t;
-        y = left->y + (right->y - left->y) * t;
+        const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+        s = left->scale + (right->scale - left->scale) * eased;
+        x = left->x + (right->x - left->x) * eased;
+        y = left->y + (right->y - left->y) * eased;
     }
     if (scale) *scale = qBound(10, qRound(s), 300);
     if (positionX) *positionX = qBound(-100, qRound(x), 100);
@@ -1228,6 +1254,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             item.insert("sourceInMs", static_cast<double>(clip.sourceInMs));
             item.insert("durationMs", static_cast<double>(clip.durationMs));
             item.insert("playbackRate", clip.playbackRate);
+        item.insert("keyframeInterpolation", static_cast<int>(clip.keyframeInterpolation));
             QJsonObject color;
             color.insert("brightness", clip.brightness);
             color.insert("contrast", clip.contrast);
@@ -2065,6 +2092,8 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
         m_nextClipId = qMax(m_nextClipId, clip.id + 1);
         clip.path = path;
         clip.track = track;
+        clip.keyframeInterpolation = static_cast<KeyframeInterpolation>(
+            qBound(0, item.value("keyframeInterpolation").toInt(0), 3));
         clip.nestedSequence = isNested;
         clip.nestedName = item.value("nestedName").toString("Nested Sequence");
         clip.nestedClips = item.value("nestedClips").toArray();
