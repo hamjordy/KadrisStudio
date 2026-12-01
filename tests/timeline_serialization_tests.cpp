@@ -199,6 +199,11 @@ int main(int argc, char **argv)
     };
     TimelineWidget nestTimeline;
     nestTimeline.fromJson(nestInput);
+    const QJsonArray nestedTrackStates{
+        QJsonObject{{"locked", false}, {"muted", true}, {"targeted", false}, {"syncLocked", true}, {"group", "Dialogue"}},
+        QJsonObject{{"locked", false}, {"muted", false}, {"targeted", true}, {"syncLocked", false}, {"group", "Music"}}
+    };
+    nestTimeline.trackStatesFromJson(nestedTrackStates);
     assert(nestTimeline.nestSelectedClips("Intro Montage") == false);
     // Select both clips using the public timeline interaction path.
     nestTimeline.resize(1600, 300);
@@ -214,10 +219,12 @@ int main(int argc, char **argv)
     assert(nestedSaved.first().toObject().value("nestedSequence").toBool());
     assert(nestedSaved.first().toObject().value("nestedName").toString() == "Intro Montage");
     assert(nestedSaved.first().toObject().value("nestedClips").toArray().size() == 2);
+    assert(nestedSaved.first().toObject().value("nestedTrackStates").toArray() == nestedTrackStates);
     TimelineWidget nestedReloaded;
     nestedReloaded.fromJson(nestedSaved);
     assert(nestedReloaded.toJson() == nestedSaved);
     assert(nestedReloaded.unnestSelectedClip());
+    assert(nestedReloaded.trackStatesToJson() == nestedTrackStates);
     const QJsonArray unnestedClips = nestedReloaded.toJson();
     assert(unnestedClips.size() == 2);
     const QJsonObject unnestedFirst = unnestedClips.at(0).toObject();
