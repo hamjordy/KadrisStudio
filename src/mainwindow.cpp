@@ -1619,6 +1619,35 @@ void MainWindow::buildInterface()
     });
     inspectorLayout->addWidget(addAudioKeyframeButton);
     inspectorLayout->addWidget(removeAudioKeyframeButton);
+
+    // Keep clip-level audio editing in its own dock so the Audio workspace
+    // exposes both detailed clip controls and the track mixer.
+    auto *audioClipDock = new QDockWidget("Audio Clip Controls", this);
+    audioClipDock->setObjectName("audioClipDock");
+    audioClipDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
+                                   | Qt::BottomDockWidgetArea);
+    audioClipDock->setMinimumWidth(220);
+    auto *audioClipPanel = new QWidget(audioClipDock);
+    auto *audioClipLayout = new QVBoxLayout(audioClipPanel);
+    audioClipLayout->setSpacing(8);
+    const int audioClipStart = inspectorLayout->indexOf(audioClipHeading);
+    const int audioClipEnd = inspectorLayout->indexOf(removeAudioKeyframeButton);
+    if (audioClipStart >= 0 && audioClipEnd >= audioClipStart) {
+        const int audioClipItemCount = audioClipEnd - audioClipStart + 1;
+        for (int item = 0; item < audioClipItemCount; ++item) {
+            QLayoutItem *layoutItem = inspectorLayout->takeAt(audioClipStart);
+            if (!layoutItem) continue;
+            if (QWidget *widget = layoutItem->widget()) {
+                audioClipLayout->addWidget(widget);
+                delete layoutItem;
+            } else {
+                audioClipLayout->addItem(layoutItem);
+            }
+        }
+    }
+    audioClipLayout->addStretch(1);
+    audioClipDock->setWidget(audioClipPanel);
+    addDockWidget(Qt::RightDockWidgetArea, audioClipDock);
     auto *opacityKeyframeHeading = new QLabel("ANIMATION — OPACITY");
     opacityKeyframeHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(opacityKeyframeHeading);
@@ -2545,6 +2574,7 @@ void MainWindow::buildMenus()
         showDock("inspectorDock", false);
         showDock("colorDock", true);
         showDock("effectsDock", false);
+        showDock("audioClipDock", false);
         showDock("audioMixerDock", false);
         showDock("timelineDock", true);
         showDock("timelineMarkersDock", true);
@@ -2559,6 +2589,7 @@ void MainWindow::buildMenus()
         showDock("inspectorDock", false);
         showDock("colorDock", false);
         showDock("effectsDock", false);
+        showDock("audioClipDock", true);
         showDock("audioMixerDock", true);
         showDock("timelineDock", true);
         showDock("timelineMarkersDock", false);
@@ -2567,7 +2598,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Audio workspace", 2500);
     });
     connect(resetWorkspace, &QAction::triggered, this, [this, showDock]() {
-        for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioMixerDock",
+        for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                                  "timelineDock", "timelineMarkersDock"})
             showDock(name, true);
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
@@ -2579,7 +2610,7 @@ void MainWindow::buildMenus()
     });
 
     QMenu *windowMenu = menuBar()->addMenu("&Window");
-    for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioMixerDock",
+    for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
             windowMenu->addAction(dock->toggleViewAction());
