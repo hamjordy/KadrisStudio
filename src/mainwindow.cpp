@@ -2260,6 +2260,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Nested sequence created. Its contents are preserved in the project.", 5000);
     });
     auto *renameNestedAction = sequence->addAction("Rename Selected Nested Sequence...");
+    renameNestedAction->setShortcut(QKeySequence("Ctrl+Alt+R"));
     connect(renameNestedAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
         if (!m_timeline->selectedClipInfo(&selected) || !selected.nestedSequence) {
