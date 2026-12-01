@@ -101,6 +101,7 @@ private:
     QLabel *m_sequenceTimeLabel = nullptr;
     QLabel *m_sequenceBreadcrumbLabel = nullptr;
     QPushButton *m_backToParentButton = nullptr;
+    QPushButton *m_backToRootButton = nullptr;
     QTimer *m_sequenceTimer = nullptr;
     QTimer *m_autosaveTimer = nullptr;
     QElapsedTimer m_sequenceClock;
