@@ -1503,6 +1503,9 @@ void MainWindow::buildMenus()
     });
     clip->addSeparator();
     auto *nudgeLeftAction = clip->addAction("Nudge Clip Left by One Frame");
+    nudgeLeftAction->setShortcut(QKeySequence("Alt+Left"));
+    nudgeLeftAction->setShortcutContext(Qt::ApplicationShortcut);
+    nudgeLeftAction->setStatusTip("Move the selected clip one frame earlier without changing its duration");
     connect(nudgeLeftAction, &QAction::triggered, this, [this]() {
         if (!m_timeline->nudgeSelectedClip(-1))
             statusBar()->showMessage("Select a clip on an unlocked track to move", 3000);
@@ -1510,6 +1513,9 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip moved left by one frame", 2500);
     });
     auto *nudgeRightAction = clip->addAction("Nudge Clip Right by One Frame");
+    nudgeRightAction->setShortcut(QKeySequence("Alt+Right"));
+    nudgeRightAction->setShortcutContext(Qt::ApplicationShortcut);
+    nudgeRightAction->setStatusTip("Move the selected clip one frame later without changing its duration");
     connect(nudgeRightAction, &QAction::triggered, this, [this]() {
         if (!m_timeline->nudgeSelectedClip(1))
             statusBar()->showMessage("Select a clip on an unlocked track to move", 3000);
