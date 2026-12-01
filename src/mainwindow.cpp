@@ -2545,8 +2545,10 @@ void MainWindow::buildMenus()
         auto *markers = findChild<QDockWidget *>("timelineMarkersDock");
         auto *color = findChild<QDockWidget *>("colorDock");
         auto *effects = findChild<QDockWidget *>("effectsDock");
-        for (auto *dock : {media, inspector, color, effects, mixer, timeline, markers})
+        for (auto *dock : {media, inspector, mixer, timeline, markers})
             if (dock) dock->show();
+        showDock("colorDock", false);
+        showDock("effectsDock", false);
         showDock("audioClipDock", false);
         if (media && inspector) splitDockWidget(media, inspector, Qt::Horizontal);
         // Keep the utility panels in their shared tab group; splitting them
