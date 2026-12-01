@@ -78,6 +78,9 @@ int main(int argc, char *argv[])
     QCommandLineOption skipWelcomeOption("skip-welcome",
         "Open the editor directly (used for automated UI screenshots).");
     parser.addOption(skipWelcomeOption);
+    QCommandLineOption demoTimelineOption("demo-timeline",
+        "Load a sample timeline with a nested sequence (used for automated screenshots).");
+    parser.addOption(demoTimelineOption);
     parser.process(app);
     QCoreApplication::setOrganizationName("Kadris Studio");
     QCoreApplication::setApplicationName("Kadris Studio");
@@ -100,6 +103,8 @@ int main(int argc, char *argv[])
     MainWindow window;
     window.show();
     splash.finish(&window);
+    if (parser.isSet(demoTimelineOption))
+        window.loadScreenshotDemo();
 
     if (!parser.isSet(skipWelcomeOption))
         QTimer::singleShot(350, &window, &MainWindow::showWelcomeScreen);
