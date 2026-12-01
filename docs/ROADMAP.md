@@ -15,7 +15,7 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [x] Relink a missing media-bin item and update every matching timeline clip without losing edit settings
 - [x] Timed autosave of dirty projects and recovery of unsaved sessions
 - [x] Recovery Center to inspect, restore, and discard available autosave snapshots
-- [ ] Crash/restart recovery regression tests and rotating project backups
+- [ ] End-to-end crash/restart recovery regression tests\n- [x] Timestamped project backups with automatic retention (maximum 10)
 - [ ] Media metadata, searchable bins, and thumbnail generation
 - [ ] Drag-and-drop import
 - [x] Collect referenced project media into a sibling `Media` folder with collision-safe names and missing-file checks
