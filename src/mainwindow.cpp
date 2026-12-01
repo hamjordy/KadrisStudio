@@ -1522,6 +1522,49 @@ void MainWindow::buildMenus()
         else
             statusBar()->showMessage("Clip moved right by one frame", 2500);
     });
+    clip->addSeparator();
+    auto *slipAction = clip->addAction("Slip Selected Clip...");
+    slipAction->setStatusTip("Change the source in-point while keeping the clip in the same timeline position");
+    connect(slipAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected)) {
+            statusBar()->showMessage("Select a clip to slip", 3000);
+            return;
+        }
+        bool accepted = false;
+        const int frames = QInputDialog::getInt(this, "Slip Clip",
+            "Adjust source position by frames (negative = earlier):", 1,
+            -10000, 10000, 1, &accepted);
+        if (!accepted || frames == 0) return;
+        const qint64 deltaMs = qRound64(
+            static_cast<double>(frames) * 1000.0 * m_timeline->frameRateDenominator()
+            / m_timeline->frameRateNumerator());
+        if (!m_timeline->slipClip(selected.id, deltaMs))
+            statusBar()->showMessage("Slip could not be applied; check the clip's available source media", 4500);
+        else
+            statusBar()->showMessage("Clip source position adjusted; timeline position unchanged", 3500);
+    });
+    auto *slideAction = clip->addAction("Slide Selected Clip...");
+    slideAction->setStatusTip("Move a clip between its adjacent clips while preserving the surrounding edit points");
+    connect(slideAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected)) {
+            statusBar()->showMessage("Select a clip to slide", 3000);
+            return;
+        }
+        bool accepted = false;
+        const int frames = QInputDialog::getInt(this, "Slide Clip",
+            "Move clip by frames (negative = earlier):", 1,
+            -10000, 10000, 1, &accepted);
+        if (!accepted || frames == 0) return;
+        const qint64 deltaMs = qRound64(
+            static_cast<double>(frames) * 1000.0 * m_timeline->frameRateDenominator()
+            / m_timeline->frameRateNumerator());
+        if (!m_timeline->slideClip(selected.id, deltaMs))
+            statusBar()->showMessage("Slide requires an unlocked clip with adjacent clips and sufficient media handles", 5000);
+        else
+            statusBar()->showMessage("Clip slid; adjacent edit points were preserved", 3500);
+    });
 
     QMenu *view = menuBar()->addMenu("&View");
     auto *zoomInAction = view->addAction("Zoom Timeline In");
