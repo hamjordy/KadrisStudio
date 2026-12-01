@@ -1384,6 +1384,10 @@ void MainWindow::buildInterface()
     markerList->setContextMenuPolicy(Qt::CustomContextMenu);
     markerDock->setWidget(markerList);
     addDockWidget(Qt::RightDockWidgetArea, markerDock);
+    // Keep secondary utility panels in one tab group so the Inspector retains
+    // usable width beside the program monitor.
+    tabifyDockWidget(mixerDock, markerDock);
+    inspectorDock->raise();
 
     const auto refreshMarkerList = [this, markerList]() {
         markerList->clear();
