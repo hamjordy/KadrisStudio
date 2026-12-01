@@ -660,8 +660,21 @@ void MainWindow::buildInterface()
             statusBar()->showMessage("You are already in the root sequence", 3000);
     });
     breadcrumbBar->addWidget(new QLabel("EDITING:"));
+    m_backToRootButton = new QPushButton("↥ Root Sequence");
+    m_backToRootButton->setToolTip("Return to the root timeline, preserving every nested edit");
+    m_backToRootButton->setEnabled(false);
+    connect(m_backToRootButton, &QPushButton::clicked, this, [this]() {
+        while (!m_nestedEditStack.isEmpty()) {
+            if (!returnToParentSequence()) {
+                statusBar()->showMessage("Could not return to the root sequence; nested edits remain open", 5000);
+                return;
+            }
+        }
+        statusBar()->showMessage("Returned to root sequence", 3500);
+    });
     breadcrumbBar->addWidget(m_sequenceBreadcrumbLabel, 1);
     breadcrumbBar->addWidget(m_backToParentButton);
+    breadcrumbBar->addWidget(m_backToRootButton);
     layout->addLayout(breadcrumbBar);
     setCentralWidget(central);
 
@@ -2973,8 +2986,11 @@ void MainWindow::updateSequenceBreadcrumb()
     }
     if (m_sequenceBreadcrumbLabel)
         m_sequenceBreadcrumbLabel->setText(levels.join(QStringLiteral("  ›  ")));
+    const bool nested = !m_nestedEditStack.isEmpty();
     if (m_backToParentButton)
-        m_backToParentButton->setEnabled(!m_nestedEditStack.isEmpty());
+        m_backToParentButton->setEnabled(nested);
+    if (m_backToRootButton)
+        m_backToRootButton->setEnabled(nested);
 }
 
 bool MainWindow::openSelectedNestedSequence()
