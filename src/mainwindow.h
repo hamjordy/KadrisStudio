@@ -11,6 +11,7 @@
 #include <array>
 
 class QAudioOutput;
+class QCloseEvent;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 class QAudioBufferOutput;
 #endif
@@ -36,6 +37,9 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     void showWelcomeScreen();
     void loadScreenshotDemo();
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
 
 private slots:
     void newProject();
