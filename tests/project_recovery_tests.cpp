@@ -58,8 +58,11 @@ int main()
         assert(recoveryFile.write(QJsonDocument(recoveryProject).toJson()) > 0);
         assert(recoveryFile.commit());
     }
-    QFile::setFileTime(recoveryPath, QDateTime::currentDateTime().addSecs(2),
-                       QFileDevice::FileModificationTime);
+    QFile recoveryTouch(recoveryPath);
+    assert(recoveryTouch.open(QIODevice::ReadWrite));
+    assert(recoveryTouch.setFileTime(QDateTime::currentDateTime().addSecs(2),
+                                     QFileDevice::FileModificationTime));
+    recoveryTouch.close();
     const QFileInfo recoveredInfo(recoveryPath);
     assert(recoveredInfo.exists());
     assert(KadrisProject::isRecoveryNewer(
