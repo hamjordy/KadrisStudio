@@ -487,7 +487,7 @@ void MainWindow::loadScreenshotDemo()
     setWindowTitle("Nest Demo — Kadris Studio");
     m_inspectorLabel->setText(
         "NESTED SEQUENCE: Mountain Montage\n"
-        "2 clips · 2 tracks · 8 seconds\n\n"
+        "2 clips · 2 tracks · 3 seconds\n\n"
         "Double-click the Nest to open it. Use Unnest to restore its clips.");
     statusBar()->showMessage("Screenshot demo loaded — select or open the Mountain Montage Nest", 7000);
 }
