@@ -2793,45 +2793,20 @@ bool MainWindow::writeProject(const QString &path)
     QJsonArray timelineMarkers = m_timeline->markersToJson();
     QJsonArray timelineTrackStates = m_timeline->trackStatesToJson();
     if (!m_nestedEditStack.isEmpty()) {
-        QJsonArray editedClips = m_timeline->toJson();
-        QJsonArray editedTrackStates = m_timeline->trackStatesToJson();
-        QJsonObject rootState;
-        for (int depth = m_nestedEditStack.size() - 1; depth >= 0; --depth) {
-            const NestedEditContext &context = m_nestedEditStack.at(depth);
-            QJsonObject parentState = context.parentState;
-            QJsonArray parentClips = parentState.value("clips").toArray();
-            bool foundParent = false;
-            for (int i = 0; i < parentClips.size(); ++i) {
-                QJsonObject parentClip = parentClips.at(i).toObject();
-                if (parentClip.value("id").toInt() != context.clipId) continue;
-                parentClip.insert("nestedClips", editedClips);
-                parentClip.insert("nestedTrackStates", editedTrackStates);
-                qint64 nestedEnd = 0;
-                for (const QJsonValue &childValue : editedClips) {
-                    const QJsonObject child = childValue.toObject();
-                    nestedEnd = qMax(nestedEnd,
-                        static_cast<qint64>(child.value("timelineStartMs").toDouble())
-                        + static_cast<qint64>(child.value("durationMs").toDouble()));
-                }
-                const qint64 nestedDuration = qMax<qint64>(1000, nestedEnd);
-                parentClip.insert("durationMs", static_cast<double>(nestedDuration));
-                parentClip.insert("sourceDurationMs", static_cast<double>(nestedDuration));
-                parentClips.replace(i, parentClip);
-                foundParent = true;
-                break;
-            }
-            if (!foundParent) {
-                statusBar()->showMessage("Could not save nested sequence: parent clip is missing", 7000);
-                return false;
-            }
-            parentState.insert("clips", parentClips);
-            editedClips = parentClips;
-            editedTrackStates = parentState.value("tracks").toArray();
-            if (depth == 0) rootState = parentState;
+        QVector<QPair<QJsonObject, int>> editStack;
+        editStack.reserve(m_nestedEditStack.size());
+        for (const NestedEditContext &context : m_nestedEditStack)
+            editStack.append(qMakePair(context.parentState, context.clipId));
+
+        QString nestedSaveError;
+        if (!KadrisProject::rebuildRootTimelineFromNestedEdits(
+                editStack, timelineClips, timelineTrackStates,
+                &timelineClips, &timelineMarkers, &timelineTrackStates,
+                &nestedSaveError)) {
+            statusBar()->showMessage(
+                "Could not save nested sequence: " + nestedSaveError, 7000);
+            return false;
         }
-        timelineClips = editedClips;
-        timelineMarkers = rootState.value("markers").toArray();
-        timelineTrackStates = rootState.value("tracks").toArray();
     }
     auto storeNestedMediaPaths = [&](auto &&self, QJsonArray &clips) -> void {
         for (int i = 0; i < clips.size(); ++i) {
