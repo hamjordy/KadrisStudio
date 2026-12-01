@@ -114,8 +114,8 @@ jobs:
           }
           "@
           $appPath = Join-Path $PWD "portable-zip-smoke-test\kadris-studio.exe"
-          $app = Start-Process -FilePath $appPath -PassThru
-          Start-Sleep -Seconds 12
+          $app = Start-Process -FilePath $appPath -ArgumentList "--skip-welcome" -PassThru
+          Start-Sleep -Seconds 8
           $app.Refresh()
           if ($app.HasExited -or $app.MainWindowHandle -eq [IntPtr]::Zero) {
             throw "KadrisStudio did not open a visible application window."
