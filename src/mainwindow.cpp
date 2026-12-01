@@ -805,9 +805,30 @@ void MainWindow::buildInterface()
         });
     inspectorLayout->addWidget(lookPresetCombo);
 
-    auto *effectsHeading = new QLabel("IMAGE EFFECTS");
+    auto *effectsHeading = new QLabel("EFFECTS BROWSER");
     effectsHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(effectsHeading);
+    auto *effectSearch = new QLineEdit();
+    effectSearch->setPlaceholderText("Search effects...");
+    effectSearch->setClearButtonEnabled(true);
+    inspectorLayout->addWidget(effectSearch);
+    auto *effectBrowser = new QListWidget();
+    effectBrowser->setObjectName("effectsBrowser");
+    effectBrowser->setMaximumHeight(150);
+    effectBrowser->setSelectionMode(QAbstractItemView::SingleSelection);
+    for (const QString &entry : QStringList{
+            "BLUR  -  Soft focus", "SHARPEN  -  Detail enhancement",
+            "VIGNETTE  -  Darken image edges"})
+        effectBrowser->addItem(entry);
+    inspectorLayout->addWidget(effectBrowser);
+    auto *addEffectButton = new QPushButton("Add Effect to Selected Clip");
+    inspectorLayout->addWidget(addEffectButton);
+    connect(effectSearch, &QLineEdit::textChanged, this,
+        [effectBrowser](const QString &query) {
+            for (int i = 0; i < effectBrowser->count(); ++i)
+                effectBrowser->item(i)->setHidden(
+                    !effectBrowser->item(i)->text().contains(query, Qt::CaseInsensitive));
+        });
     auto *blurSlider = new QSlider(Qt::Horizontal);
     auto *sharpenSlider = new QSlider(Qt::Horizontal);
     auto *vignetteSlider = new QSlider(Qt::Horizontal);
@@ -838,6 +859,26 @@ void MainWindow::buildInterface()
     addImageEffectSlider("Blur", blurSlider);
     addImageEffectSlider("Sharpen", sharpenSlider);
     addImageEffectSlider("Vignette", vignetteSlider);
+    connect(addEffectButton, &QPushButton::clicked, this,
+        [this, effectBrowser, blurSlider, sharpenSlider, vignetteSlider]() {
+            if (m_selectedTimelineClipId < 0) {
+                statusBar()->showMessage("Select a video clip before adding an effect", 3500);
+                return;
+            }
+            const QListWidgetItem *item = effectBrowser->currentItem();
+            if (!item) {
+                statusBar()->showMessage("Choose an effect in the Effects Browser first", 3000);
+                return;
+            }
+            const QString effect = item->text();
+            if (effect.startsWith("BLUR"))
+                blurSlider->setValue(qMax(blurSlider->value(), 35));
+            else if (effect.startsWith("SHARPEN"))
+                sharpenSlider->setValue(qMax(sharpenSlider->value(), 35));
+            else if (effect.startsWith("VIGNETTE"))
+                vignetteSlider->setValue(qMax(vignetteSlider->value(), 35));
+            statusBar()->showMessage(effect.section("  ", 0, 0) + " applied to selected clip", 3500);
+        });
     auto *resetEffects = new QPushButton("Reset Image Effects");
     connect(resetEffects, &QPushButton::clicked, this,
         [blurSlider, sharpenSlider, vignetteSlider]() {
