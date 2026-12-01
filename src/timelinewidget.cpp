@@ -2132,10 +2132,27 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
     };
     for (int track = 0; track < tracks.size(); ++track) {
         const int y = kTrackTop + track * (kTrackHeight + kTrackGap);
+        const bool activeTrack = std::any_of(m_clips.cbegin(), m_clips.cend(),
+            [this, track](const Clip &clip) {
+                return clip.track == track && m_selectedClipIds.contains(clip.id);
+            }) || (m_selectedClipIds.isEmpty() && m_selectedClip >= 0
+                   && m_selectedClip < m_clips.size()
+                   && m_clips.at(m_selectedClip).track == track);
+        const QColor labelBackground = activeTrack
+            ? QColor("#30243f") : QColor("#1b242e");
+        const QColor laneBackground = activeTrack
+            ? QColor("#1c202c") : QColor("#151c24");
         p.fillRect(QRect(8, y, kTrackLabelWidth - 8, kTrackHeight),
-                   QColor("#1b242e"));
+                   labelBackground);
         p.fillRect(QRect(kTrackLabelWidth, y, width() - kTrackLabelWidth - 8,
-                         kTrackHeight), QColor("#151c24"));
+                         kTrackHeight), laneBackground);
+        if (activeTrack) {
+            p.fillRect(QRect(8, y, 3, kTrackHeight), QColor("#b58bea"));
+            p.setPen(QPen(QColor("#514064"), 1));
+            p.drawLine(kTrackLabelWidth, y, width() - 8, y);
+            p.drawLine(kTrackLabelWidth, y + kTrackHeight - 1,
+                       width() - 8, y + kTrackHeight - 1);
+        }
         p.setPen(track < 3 ? QColor("#c1ccd5") : QColor("#a2b3bf"));
         const QString shortName = track < 3
             ? QString("V%1").arg(track + 1) : QString("A%1").arg(track - 2);
