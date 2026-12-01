@@ -3302,6 +3302,8 @@ void MainWindow::refreshPausedTimelinePreview()
                 : m_timeline->evaluatedBrightness(clip.id, m_sequencePositionMs);
             const int contrast = clip.nestedContent ? clip.contrast
                 : m_timeline->evaluatedContrast(clip.id, m_sequencePositionMs);
+            const int saturation = clip.nestedContent ? clip.saturation
+                : m_timeline->evaluatedSaturation(clip.id, m_sequencePositionMs);
             int scale = clip.scale, x = clip.positionX, y = clip.positionY;
             if (!clip.nestedContent)
                 m_timeline->evaluatedTransform(clip.id, m_sequencePositionMs, &scale, &x, &y);
@@ -3321,7 +3323,7 @@ void MainWindow::refreshPausedTimelinePreview()
             m_monitor->setTrackOpacity(slot,
                 qRound(animatedOpacity * fadeGain * transitionOpacity));
             m_monitor->setTrackBlendMode(slot, clip.blendMode);
-            m_monitor->setTrackColorGrade(slot, brightness, contrast, clip.saturation,
+            m_monitor->setTrackColorGrade(slot, brightness, contrast, saturation,
                 clip.shadows, clip.midtones, clip.highlights, clip.redCurve,
                 clip.greenCurve, clip.blueCurve);
             m_monitor->setTrackImageEffects(slot, clip.blur, clip.sharpen, clip.vignette);
@@ -3445,6 +3447,8 @@ void MainWindow::syncVideoTracks()
                 : m_timeline->evaluatedBrightness(clip.id, m_sequencePositionMs);
             const int contrast = clip.nestedContent ? clip.contrast
                 : m_timeline->evaluatedContrast(clip.id, m_sequencePositionMs);
+            const int saturation = clip.nestedContent ? clip.saturation
+                : m_timeline->evaluatedSaturation(clip.id, m_sequencePositionMs);
             int scale = clip.scale, x = clip.positionX, y = clip.positionY;
             if (!clip.nestedContent)
                 m_timeline->evaluatedTransform(clip.id, m_sequencePositionMs, &scale, &x, &y);
@@ -3464,7 +3468,7 @@ void MainWindow::syncVideoTracks()
             m_monitor->setTrackOpacity(slot,
                 qRound(animatedOpacity * fadeGain * transitionOpacity));
             m_monitor->setTrackBlendMode(slot, clip.blendMode);
-            m_monitor->setTrackColorGrade(slot, brightness, contrast, clip.saturation,
+            m_monitor->setTrackColorGrade(slot, brightness, contrast, saturation,
                 clip.shadows, clip.midtones, clip.highlights, clip.redCurve,
                 clip.greenCurve, clip.blueCurve);
 
