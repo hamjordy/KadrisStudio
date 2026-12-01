@@ -1482,6 +1482,41 @@ void MainWindow::buildMenus()
     redoAction->setStatusTip("Redo the last undone timeline or Inspector change");
     connect(redoAction, &QAction::triggered, this, &MainWindow::redoTimelineEdit);
 
+    // Dedicated Clip menu: keep common clip-level operations separate from
+    // sequence-wide commands, as expected in a professional NLE workflow.
+    QMenu *clip = menuBar()->addMenu("&Clip");
+    auto *splitClipAction = clip->addAction("Split Selected Clip at Playhead");
+    splitClipAction->setStatusTip("Split the selected clip at the current playhead position");
+    connect(splitClipAction, &QAction::triggered, this, [this]() {
+        if (!m_timeline->splitSelectedClipAtPlayhead())
+            statusBar()->showMessage("Move the playhead inside a selected clip on an unlocked track", 4000);
+        else
+            statusBar()->showMessage("Selected clip split at the playhead", 3000);
+    });
+    auto *deleteClipAction = clip->addAction("Delete Selected Clip");
+    deleteClipAction->setStatusTip("Remove the selected clip without moving other clips");
+    connect(deleteClipAction, &QAction::triggered, this, [this]() {
+        if (!m_timeline->deleteSelectedClip())
+            statusBar()->showMessage("Select a clip on an unlocked track to delete", 3500);
+        else
+            statusBar()->showMessage("Selected clip deleted", 3000);
+    });
+    clip->addSeparator();
+    auto *nudgeLeftAction = clip->addAction("Nudge Clip Left by One Frame");
+    connect(nudgeLeftAction, &QAction::triggered, this, [this]() {
+        if (!m_timeline->nudgeSelectedClip(-1))
+            statusBar()->showMessage("Select a clip on an unlocked track to move", 3000);
+        else
+            statusBar()->showMessage("Clip moved left by one frame", 2500);
+    });
+    auto *nudgeRightAction = clip->addAction("Nudge Clip Right by One Frame");
+    connect(nudgeRightAction, &QAction::triggered, this, [this]() {
+        if (!m_timeline->nudgeSelectedClip(1))
+            statusBar()->showMessage("Select a clip on an unlocked track to move", 3000);
+        else
+            statusBar()->showMessage("Clip moved right by one frame", 2500);
+    });
+
     QMenu *view = menuBar()->addMenu("&View");
     auto *zoomInAction = view->addAction("Zoom Timeline In");
     zoomInAction->setShortcut(QKeySequence("Ctrl++"));
