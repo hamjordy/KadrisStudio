@@ -15,7 +15,8 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [x] Relink a missing media-bin item and update every matching timeline clip without losing edit settings
 - [x] Timed autosave of dirty projects and recovery of unsaved sessions
 - [x] Recovery Center to inspect, restore, and discard available autosave snapshots
-- [ ] End-to-end crash/restart recovery regression tests\n- [x] Timestamped project backups with automatic retention (maximum 10)
+- [ ] End-to-end crash/restart recovery regression tests
+- [x] Timestamped project backups with automatic retention (maximum 10)
 - [ ] Media metadata, searchable bins, and thumbnail generation
 - [ ] Drag-and-drop import
 - [x] Collect referenced project media into a sibling `Media` folder with collision-safe names and missing-file checks
@@ -72,17 +73,17 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [ ] Multicam editing and synchronized camera/audio sources
 - [ ] Proxy workflows and cache management
 - [ ] Project interchange formats
-- [ ] Customizable workspaces and keyboard shortcuts
+- [x] Customizable workspaces, named presets, import/export, and keyboard shortcuts
 - [ ] Plugin API and documented extension SDK
 - [ ] Optional local/provider-based AI assistance
 - [ ] Performance, accessibility, localization, and regression testing
 
 ## Immediate priorities
 
-1. Add end-to-end crash/restart recovery tests and verify backup rotation, restore, and discard behavior.
+1. Complete end-to-end crash/restart recovery tests against the real application startup and Recovery Center flows.
 2. Improve frame-accurate preview compositing and robust audio/video synchronization across mixed frame rates.
 3. Add a batch export queue with cancellation, retry, and recovery after interrupted renders.
-4. Expand media metadata, searchable bins, thumbnail generation, and drag-and-drop import.
+4. Expand media metadata, thumbnail generation, and drag-and-drop import; searchable media-bin filtering is now implemented.
 5. Expand hands-on Windows testing across different PCs, media formats, and long editing sessions.
 
 ## Long-term target
