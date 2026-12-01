@@ -230,6 +230,16 @@ int main(int argc, char **argv)
     assert(renamedNested.first().toObject().value("nestedName").toString() == "Opening Credits");
     assert(!nestedReloaded.renameSelectedNestedSequence("   "));
     nestedReloaded.fromJson(nestedSaved);
+    const int originalNestId = nestedSaved.first().toObject().value("id").toInt();
+    assert(nestedReloaded.duplicateSelectedClip());
+    const QJsonArray duplicatedNestClips = nestedReloaded.toJson();
+    assert(duplicatedNestClips.size() == 2);
+    const QJsonObject duplicatedNest = duplicatedNestClips.last().toObject();
+    assert(duplicatedNest.value("nestedSequence").toBool());
+    assert(duplicatedNest.value("id").toInt() != originalNestId);
+    assert(duplicatedNest.value("nestedClips").toArray()
+           == nestedSaved.first().toObject().value("nestedClips").toArray());
+    nestedReloaded.fromJson(nestedSaved);
     nestedReloaded.setTrackGroup(4, "Parent FX");
     QJsonArray parentTrackSettings = nestedReloaded.trackStatesToJson();
     QJsonObject parentTrackFive = parentTrackSettings.at(4).toObject();
