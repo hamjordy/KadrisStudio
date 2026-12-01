@@ -2197,20 +2197,23 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         const QString durationLabel = clip.durationKnown
             ? formatTime(clip.durationMs)
             : QString("~%1").arg(formatTime(clip.durationMs));
+        // Keep clip text strictly inside its rounded rectangle.  A local clip
+        // region prevents long filenames or high-DPI font metrics from painting
+        // over adjacent clips and track borders.
+        p.save();
+        p.setClipRect(bounds.adjusted(5, 2, -4, -2));
         p.setPen(QColor("#f2f6f7"));
-        // Use a dedicated compact font and a taller text box so descenders
-        // are not clipped by the short timeline clip rows at Windows DPI scales.
         const QFont timelineLabelFont = p.font();
         QFont compactLabelFont = timelineLabelFont;
         compactLabelFont.setPointSizeF(8.0);
         p.setFont(compactLabelFont);
-        const int labelWidth = qMax(0, bounds.width() - 18);
+        const QRect labelRect = bounds.adjusted(10, 2, -8, -2);
+        const int labelWidth = qMax(0, labelRect.width());
         const QString clipLabel = name + "  [" + durationLabel + "]";
-        p.drawText(QRect(bounds.left() + 10, bounds.top() + 1,
-                         labelWidth, 19),
-            Qt::AlignVCenter | Qt::AlignLeft,
-            p.fontMetrics().elidedText(clipLabel, Qt::ElideRight, labelWidth));
-        p.setFont(timelineLabelFont);
+        const QString visibleLabel = p.fontMetrics().elidedText(
+            clipLabel, Qt::ElideRight, labelWidth);
+        p.drawText(labelRect, Qt::AlignVCenter | Qt::AlignLeft, visibleLabel);
+        p.restore();
 
         if (audio && !clip.waveformPeaks.isEmpty() && bounds.width() > 8) {
             const int centerY = bounds.top() + 25;
