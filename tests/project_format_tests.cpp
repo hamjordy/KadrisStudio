@@ -139,5 +139,55 @@ int main()
     assert(reopenedProject.value("mediaFiles").toArray().at(0).toString() == "Media/interview.mp4");
     assert(reopenedProject.value("timelineTrackStates").toArray().size() == 2);
 
+    // Saving while editing two levels deep must rebuild the complete root timeline.
+    const QJsonObject leafClip{
+        {"id", 900}, {"path", "Media/final-shot.mp4"},
+        {"timelineStartMs", 350}, {"durationMs", 1800}
+    };
+    const QJsonObject innerParentClip{
+        {"id", 701}, {"path", "nest://inner"},
+        {"nestedSequence", true}, {"durationMs", 1000}
+    };
+    const QJsonObject innerParentState{
+        {"clips", QJsonArray{innerParentClip}},
+        {"tracks", QJsonArray{QJsonObject{{"track", 0}, {"muted", true}}}}
+    };
+    const QJsonObject outerParentClip{
+        {"id", 700}, {"path", "nest://outer"},
+        {"nestedSequence", true}, {"durationMs", 1000}
+    };
+    const QJsonObject rootState{
+        {"clips", QJsonArray{outerParentClip}},
+        {"markers", QJsonArray{QJsonObject{{"name", "Root marker"}}}},
+        {"tracks", QJsonArray{QJsonObject{{"track", 1}, {"muted", false}}}}
+    };
+    const QVector<QPair<QJsonObject, int>> editStack{
+        qMakePair(rootState, 700), qMakePair(innerParentState, 701)
+    };
+    QJsonArray rebuiltClips, rebuiltMarkers, rebuiltTracks;
+    QString rebuildError;
+    assert(KadrisProject::rebuildRootTimelineFromNestedEdits(
+        editStack, QJsonArray{leafClip},
+        QJsonArray{QJsonObject{{"track", 2}, {"muted", true}}},
+        &rebuiltClips, &rebuiltMarkers, &rebuiltTracks, &rebuildError));
+    assert(rebuildError.isEmpty());
+    const QJsonObject rebuiltOuter = rebuiltClips.first().toObject();
+    const QJsonObject rebuiltInner = rebuiltOuter.value("nestedClips").toArray().first().toObject();
+    assert(rebuiltInner.value("nestedClips").toArray().first().toObject().value("path").toString()
+           == "Media/final-shot.mp4");
+    assert(rebuiltInner.value("nestedTrackStates").toArray().first().toObject().value("muted").toBool());
+    assert(rebuiltOuter.value("nestedTrackStates").toArray().first().toObject().value("muted").toBool());
+    assert(rebuiltMarkers.first().toObject().value("name").toString() == "Root marker");
+    assert(rebuiltTracks.first().toObject().value("track").toInt() == 1);
+
+    // A missing parent must fail without claiming the project was rebuilt.
+    const QVector<QPair<QJsonObject, int>> brokenEditStack{
+        qMakePair(rootState, 9999)
+    };
+    assert(!KadrisProject::rebuildRootTimelineFromNestedEdits(
+        brokenEditStack, QJsonArray{leafClip}, QJsonArray{},
+        &rebuiltClips, &rebuiltMarkers, &rebuiltTracks, &rebuildError));
+    assert(!rebuildError.isEmpty());
+
     return 0;
 }
