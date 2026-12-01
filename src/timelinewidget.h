@@ -132,6 +132,7 @@ public:
     bool deleteSelectedClip();
     bool duplicateSelectedClip();
     bool nestSelectedClips(const QString &name);
+    bool renameSelectedNestedSequence(const QString &name);
     bool unnestSelectedClip();
     bool rippleDeleteSelectedClip();
     bool nudgeSelectedClip(int frameDirection);
