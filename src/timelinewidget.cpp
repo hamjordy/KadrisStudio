@@ -1954,10 +1954,13 @@ bool TimelineWidget::unnestSelectedClip()
 
     QJsonArray restored = toJson();
     restored.removeAt(index);
+    int firstRestoredChildId = -1;
     for (const QJsonValue &value : nested.nestedClips) {
         if (!value.isObject()) continue;
         QJsonObject child = value.toObject();
-        child.insert("id", m_nextClipId++);
+        const int restoredId = m_nextClipId++;
+        child.insert("id", restoredId);
+        if (firstRestoredChildId < 0) firstRestoredChildId = restoredId;
         child.insert("timelineStartMs",
             child.value("timelineStartMs").toDouble()
             + static_cast<double>(nested.timelineStartMs));
@@ -1965,9 +1968,15 @@ bool TimelineWidget::unnestSelectedClip()
     }
     fromJson(restored);
     m_selectedClipIds.clear();
-    if (!m_clips.isEmpty()) {
-        m_selectedClip = m_clips.size() - 1;
-        m_selectedClipIds.insert(m_clips.last().id);
+    m_selectedClip = indexForClipId(firstRestoredChildId);
+    if (m_selectedClip >= 0) {
+        const Clip &selected = m_clips.at(m_selectedClip);
+        m_selectedClipIds.insert(selected.id);
+        emit clipSelectionChanged(selected.id, selected.path, selected.track);
+        emit clipActivated(selected.path);
+    } else {
+        m_selectedClip = -1;
+        emit clipSelectionChanged(-1, QString(), -1);
     }
     updateCanvasSize();
     update();
