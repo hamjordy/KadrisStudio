@@ -655,7 +655,7 @@ void MainWindow::buildInterface()
     layout->addLayout(header);
 
     m_monitor = new ProgramMonitorWidget(central);
-    m_monitor->setMinimumSize(480, 270);
+    m_monitor->setMinimumSize(360, 220);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
 
@@ -733,7 +733,7 @@ void MainWindow::buildInterface()
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
     mediaDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    mediaDock->setMinimumWidth(220);
+    mediaDock->setMinimumWidth(180);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
     auto *buttons = new QHBoxLayout();
@@ -1622,7 +1622,7 @@ void MainWindow::buildInterface()
     inspectorLayout->addWidget(removeTransformKeyframeButton);
     inspectorLayout->addStretch(1);
     inspectorDock->setWidget(inspector);
-    inspectorDock->setMinimumWidth(270);
+    inspectorDock->setMinimumWidth(220);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
 
     auto *mixerDock = new QDockWidget("Audio Mixer", this);
