@@ -39,7 +39,6 @@ public:
         int nestedTrack = -1;
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
-        KeyframeInterpolation keyframeInterpolation = KeyframeInterpolation::Linear;
         int shadows = 0, midtones = 0, highlights = 0;
         int redCurve = 0, greenCurve = 0, blueCurve = 0;
         int keyframeCount = 0;
@@ -177,6 +176,7 @@ private:
         bool nestedSequence = false;
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
+        KeyframeInterpolation keyframeInterpolation = KeyframeInterpolation::Linear;
         int shadows = 0, midtones = 0, highlights = 0;
         int redCurve = 0, greenCurve = 0, blueCurve = 0;
         QVector<Keyframe> brightnessKeyframes;
