@@ -195,7 +195,8 @@ private:
         QVector<TransformKeyframe> transformKeyframes;
     };
 
-    enum class DragMode { None, Move, TrimLeft, TrimRight, RippleTrimRight, RollTrimRight, Slip, Slide, RateStretchRight };
+    enum class DragMode { None, Move, TrimLeft, TrimRight, RippleTrimRight, RollTrimRight, Slip, Slide, RateStretchRight, MoveKeyframe };
+    enum class KeyframeProperty { None, Brightness, Contrast, Saturation, Opacity, Transform };
 
     QRect clipRect(int index) const;
     int clipIndexAt(const QPoint &position) const;
@@ -222,6 +223,8 @@ private:
     FrameTimebase m_timebase;
 
     DragMode m_dragMode = DragMode::None;
+    KeyframeProperty m_dragKeyframeProperty = KeyframeProperty::None;
+    qint64 m_dragKeyframeTimeMs = -1;
     QPoint m_dragOrigin;
     Clip m_dragSnapshot;
     Clip m_rollPartnerSnapshot;
