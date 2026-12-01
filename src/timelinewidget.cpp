@@ -2907,6 +2907,39 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent *event)
 
 void TimelineWidget::keyPressEvent(QKeyEvent *event)
 {
+    // Premiere-style selection commands: select all editable clips, or clear selection.
+    if (event->modifiers() == Qt::ControlModifier
+        && event->key() == Qt::Key_A) {
+        m_selectedClipIds.clear();
+        for (const Clip &clip : m_clips) {
+            if (!isTrackLocked(clip.track))
+                m_selectedClipIds.insert(clip.id);
+        }
+        m_selectedClip = -1;
+        if (!m_selectedClipIds.isEmpty()) {
+            for (int i = m_clips.size() - 1; i >= 0; --i) {
+                if (m_selectedClipIds.contains(m_clips.at(i).id)) {
+                    m_selectedClip = i;
+                    break;
+                }
+            }
+            const Clip &selected = m_clips.at(m_selectedClip);
+            emit clipActivated(selected.path);
+            emit clipSelectionChanged(selected.id, selected.path, selected.track);
+        }
+        update();
+        event->accept();
+        return;
+    }
+
+    if (event->modifiers() == (Qt::ControlModifier | Qt::ShiftModifier)
+        && event->key() == Qt::Key_A) {
+        m_selectedClipIds.clear();
+        m_selectedClip = -1;
+        update();
+        event->accept();
+        return;
+    }
     if (event->modifiers() == Qt::ControlModifier
         && event->key() == Qt::Key_K) {
         // Premiere-style Add Edit: split every unlocked, targeted track at the playhead.
