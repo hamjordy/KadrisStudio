@@ -1982,6 +1982,8 @@ bool TimelineWidget::unnestSelectedClip()
         restored.append(child);
     }
     fromJson(restored);
+    // Restore the child sequence's track configuration along with its clips.
+    trackStatesFromJson(nested.nestedTrackStates);
     m_selectedClipIds.clear();
     m_selectedClip = indexForClipId(firstRestoredChildId);
     if (m_selectedClip >= 0) {
