@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+#include <QByteArray>
 #include <QtGlobal>
 #include <QComboBox>
 #include <QElapsedTimer>
@@ -88,6 +89,7 @@ private:
     bool returnToParentSequence();
     void updateSequenceBreadcrumb();
 
+    QByteArray m_defaultWorkspaceState;
     QString m_projectPath;
     QStringList m_mediaPaths;
     QTreeWidget *m_mediaList = nullptr;
