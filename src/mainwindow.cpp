@@ -1307,7 +1307,7 @@ void MainWindow::buildInterface()
         });
 
     mixerDock->setWidget(mixerPanel);
-    addDockWidget(Qt::BottomDockWidgetArea, mixerDock);
+    addDockWidget(Qt::RightDockWidgetArea, mixerDock);
 
     auto *timelineDock = new QDockWidget("Timeline", this);
     timelineDock->setObjectName("timelineDock");
@@ -1372,7 +1372,6 @@ void MainWindow::buildInterface()
     timelineLayout->addWidget(scroll, 1);
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);
-    tabifyDockWidget(timelineDock, mixerDock);
     timelineDock->raise();
     resizeDocks({timelineDock}, {340}, Qt::Vertical);
 
@@ -1384,8 +1383,7 @@ void MainWindow::buildInterface()
     markerList->setToolTip("Double-click a marker to move the playhead to it; right-click to remove it");
     markerList->setContextMenuPolicy(Qt::CustomContextMenu);
     markerDock->setWidget(markerList);
-    addDockWidget(Qt::BottomDockWidgetArea, markerDock);
-    tabifyDockWidget(timelineDock, markerDock);
+    addDockWidget(Qt::RightDockWidgetArea, markerDock);
 
     const auto refreshMarkerList = [this, markerList]() {
         markerList->clear();
