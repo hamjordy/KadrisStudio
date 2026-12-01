@@ -2292,8 +2292,8 @@ void MainWindow::buildMenus()
         [this, focusTimelineAction, focusLayoutState](bool focused) {
             if (focused) {
                 *focusLayoutState = saveState(1);
-                for (const char *name : {"mediaDock", "inspectorDock",
-                                         "audioMixerDock", "timelineMarkersDock"}) {
+                for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock",
+                                         "audioClipDock", "audioMixerDock", "timelineMarkersDock"}) {
                     if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
                         dock->hide();
                 }
@@ -2547,6 +2547,7 @@ void MainWindow::buildMenus()
         auto *effects = findChild<QDockWidget *>("effectsDock");
         for (auto *dock : {media, inspector, color, effects, mixer, timeline, markers})
             if (dock) dock->show();
+        showDock("audioClipDock", false);
         if (media && inspector) splitDockWidget(media, inspector, Qt::Horizontal);
         // Keep the utility panels in their shared tab group; splitting them
         // here would undo the editor layout and can obscure the Inspector.
@@ -2559,6 +2560,7 @@ void MainWindow::buildMenus()
         showDock("inspectorDock", false);
         showDock("colorDock", false);
         showDock("effectsDock", true);
+        showDock("audioClipDock", false);
         showDock("audioMixerDock", false);
         showDock("timelineDock", true);
         showDock("timelineMarkersDock", false);
