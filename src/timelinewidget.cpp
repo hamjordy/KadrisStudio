@@ -133,7 +133,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
     setMinimumSize(1100, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
-    setToolTip("Track controls: T = target, L = lock, S = sync lock, M = mute");
+    setToolTip("Ctrl+K = split clips at playhead; track controls: T = target, L = lock, S = sync lock, M = mute");
     setFocusPolicy(Qt::StrongFocus);
 }
 
@@ -1383,6 +1383,8 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
     m_clips[m_selectedClip].durationMs = leftDuration;
     m_clips.insert(m_selectedClip + 1, right);
     ++m_selectedClip;
+    m_selectedClipIds.clear();
+    m_selectedClipIds.insert(right.id);
 
     updateCanvasSize();
     update();
@@ -1423,6 +1425,8 @@ int TimelineWidget::splitAllClipsAtPlayhead()
     if (splitCount == 0) return 0;
 
     m_selectedClip = indexForClipId(lastRightClipId);
+    m_selectedClipIds.clear();
+    if (lastRightClipId >= 0) m_selectedClipIds.insert(lastRightClipId);
     updateCanvasSize();
     update();
     emit timelineEdited();
@@ -2903,6 +2907,14 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent *event)
 
 void TimelineWidget::keyPressEvent(QKeyEvent *event)
 {
+    if (event->modifiers() == Qt::ControlModifier
+        && event->key() == Qt::Key_K) {
+        // Premiere-style Add Edit: split every unlocked, targeted track at the playhead.
+        splitAllClipsAtPlayhead();
+        event->accept();
+        return;
+    }
+
     if (event->modifiers().testFlag(Qt::ControlModifier)
         && (event->key() == Qt::Key_Left || event->key() == Qt::Key_Right)) {
         if (event->key() == Qt::Key_Left)
