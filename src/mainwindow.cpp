@@ -2216,6 +2216,11 @@ void MainWindow::buildMenus()
         if (!accepted || name.isEmpty()) return;
         QSettings settings;
         QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        if (layouts.contains(name)
+            && QMessageBox::question(this, "Replace Workspace",
+                QString("A workspace named '%1' already exists. Replace it?").arg(name),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return;
         layouts.insert(name, saveState(1));
         settings.setValue("Workspace/CustomLayouts", layouts);
         settings.sync();
@@ -2223,6 +2228,32 @@ void MainWindow::buildMenus()
             statusBar()->showMessage(QString("Workspace '%1' saved").arg(name), 3500);
         else
             statusBar()->showMessage("Workspace could not be saved", 5000);
+    });
+
+    auto *deleteSavedWorkspace = workspace->addAction("Delete Saved Workspace...");
+    connect(deleteSavedWorkspace, &QAction::triggered, this, [this]() {
+        QSettings settings;
+        QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        if (layouts.isEmpty()) {
+            statusBar()->showMessage("There are no saved workspaces to delete", 3500);
+            return;
+        }
+        QStringList names = layouts.keys();
+        bool accepted = false;
+        const QString name = QInputDialog::getItem(
+            this, "Delete Workspace", "Choose a saved workspace:", names,
+            0, false, &accepted);
+        if (!accepted || name.isEmpty()) return;
+        if (QMessageBox::question(this, "Delete Workspace",
+                QString("Permanently delete the workspace '%1'?").arg(name),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return;
+        layouts.remove(name);
+        settings.setValue("Workspace/CustomLayouts", layouts);
+        settings.sync();
+        statusBar()->showMessage(settings.status() == QSettings::NoError
+            ? QString("Workspace '%1' deleted").arg(name)
+            : "Workspace could not be deleted", 4000);
     });
 
     connect(savedWorkspaceMenu, &QMenu::aboutToShow, this, [this, savedWorkspaceMenu]() {
