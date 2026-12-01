@@ -1982,8 +1982,18 @@ bool TimelineWidget::unnestSelectedClip()
         restored.append(child);
     }
     fromJson(restored);
-    // Restore the child sequence's track configuration along with its clips.
-    trackStatesFromJson(nested.nestedTrackStates);
+    // Merge only tracks represented by restored children; leave unrelated
+    // parent tracks' settings untouched.
+    QJsonArray mergedTrackStates = trackStatesToJson();
+    for (const QJsonValue &childValue : nested.nestedClips) {
+        if (!childValue.isObject()) continue;
+        const int childTrack = childValue.toObject().value("track").toInt(-1);
+        if (childTrack < 0 || childTrack >= mergedTrackStates.size()
+            || childTrack >= nested.nestedTrackStates.size())
+            continue;
+        mergedTrackStates[childTrack] = nested.nestedTrackStates.at(childTrack);
+    }
+    trackStatesFromJson(mergedTrackStates);
     m_selectedClipIds.clear();
     m_selectedClip = indexForClipId(firstRestoredChildId);
     if (m_selectedClip >= 0) {
