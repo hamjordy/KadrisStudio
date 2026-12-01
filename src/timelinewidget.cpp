@@ -504,7 +504,9 @@ bool TimelineWidget::selectedClipInfo(ClipInfo *result) const
         result->nestedClips = clip.nestedClips;
         result->nestedTrackStates = clip.nestedTrackStates;
         result->brightness = clip.brightness; result->contrast = clip.contrast;
-        result->saturation = clip.saturation; result->shadows = clip.shadows;
+        result->saturation = clip.saturation;
+        result->keyframeInterpolation = static_cast<int>(clip.keyframeInterpolation);
+        result->shadows = clip.shadows;
         result->midtones = clip.midtones; result->highlights = clip.highlights;
         result->redCurve = clip.redCurve; result->greenCurve = clip.greenCurve;
         result->blueCurve = clip.blueCurve;
