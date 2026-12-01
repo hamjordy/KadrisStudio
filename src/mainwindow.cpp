@@ -2200,9 +2200,17 @@ void MainWindow::buildMenus()
     view->addSeparator();
     QMenu *workspace = view->addMenu("Workspaces");
     auto *editingWorkspace = workspace->addAction("Editing");
+    editingWorkspace->setShortcut(QKeySequence("Ctrl+Alt+1"));
+    editingWorkspace->setShortcutContext(Qt::ApplicationShortcut);
     auto *effectsWorkspace = workspace->addAction("Effects");
+    effectsWorkspace->setShortcut(QKeySequence("Ctrl+Alt+2"));
+    effectsWorkspace->setShortcutContext(Qt::ApplicationShortcut);
     auto *colorWorkspace = workspace->addAction("Color");
+    colorWorkspace->setShortcut(QKeySequence("Ctrl+Alt+3"));
+    colorWorkspace->setShortcutContext(Qt::ApplicationShortcut);
     auto *audioWorkspace = workspace->addAction("Audio");
+    audioWorkspace->setShortcut(QKeySequence("Ctrl+Alt+4"));
+    audioWorkspace->setShortcutContext(Qt::ApplicationShortcut);
     auto *resetWorkspace = workspace->addAction("Reset Panels");
     workspace->addSeparator();
     auto *saveCustomWorkspace = workspace->addAction("Save Current Workspace...");
