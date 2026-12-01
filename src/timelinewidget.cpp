@@ -2557,6 +2557,52 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
             return;
         }
         const int index = clipIndexAt(pos);
+        if (index >= 0 && !isTrackLocked(m_clips.at(index).track)
+            && !m_clips.at(index).nestedSequence && m_clips.at(index).durationMs > 0) {
+            const Clip &candidate = m_clips.at(index);
+            const QRect bounds = clipRect(index);
+            const int laneY[] = { bounds.bottom() - 7, bounds.bottom() - 14,
+                                  bounds.bottom() - 21, bounds.bottom() - 28,
+                                  bounds.bottom() - 35 };
+            const int usableWidth = qMax(1, bounds.width() - 8);
+            auto hitKeyframe = [&](const auto &frames, int lane) -> qint64 {
+                if (qAbs(pos.y() - laneY[lane]) > 6) return -1;
+                for (const auto &frame : frames) {
+                    const double relative = qBound(0.0,
+                        static_cast<double>(frame.timeMs) / candidate.durationMs, 1.0);
+                    const int x = bounds.left() + 4 + qRound(relative * usableWidth);
+                    if (qAbs(pos.x() - x) <= 7) return frame.timeMs;
+                }
+                return -1;
+            };
+            KeyframeProperty property = KeyframeProperty::None;
+            qint64 keyframeTime = -1;
+            if ((keyframeTime = hitKeyframe(candidate.brightnessKeyframes, 0)) >= 0)
+                property = KeyframeProperty::Brightness;
+            else if ((keyframeTime = hitKeyframe(candidate.contrastKeyframes, 1)) >= 0)
+                property = KeyframeProperty::Contrast;
+            else if ((keyframeTime = hitKeyframe(candidate.saturationKeyframes, 2)) >= 0)
+                property = KeyframeProperty::Saturation;
+            else if ((keyframeTime = hitKeyframe(candidate.opacityKeyframes, 3)) >= 0)
+                property = KeyframeProperty::Opacity;
+            else if ((keyframeTime = hitKeyframe(candidate.transformKeyframes, 4)) >= 0)
+                property = KeyframeProperty::Transform;
+            if (property != KeyframeProperty::None) {
+                m_selectedClip = index;
+                m_selectedClipIds.clear();
+                m_selectedClipIds.insert(candidate.id);
+                m_dragSnapshot = candidate;
+                m_dragOrigin = pos;
+                m_dragMode = DragMode::MoveKeyframe;
+                m_dragKeyframeProperty = property;
+                m_dragKeyframeTimeMs = keyframeTime;
+                emit clipActivated(candidate.path);
+                emit clipSelectionChanged(candidate.id, candidate.path, candidate.track);
+                update();
+                event->accept();
+                return;
+            }
+        }
         m_playheadMs = timeAt(pos.x());
         emit playheadChanged(m_playheadMs);
 
@@ -2800,6 +2846,45 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
     if (m_dragMode == DragMode::None || m_selectedClip < 0
         || !(event->buttons() & Qt::LeftButton)) {
         QWidget::mouseMoveEvent(event);
+        return;
+    }
+
+    if (m_dragMode == DragMode::MoveKeyframe) {
+        const int clipIndex = indexForClipId(m_dragSnapshot.id);
+        if (clipIndex < 0 || isTrackLocked(m_dragSnapshot.track)) return;
+        Clip &keyframeClip = m_clips[clipIndex];
+        const QRect bounds = clipRect(clipIndex);
+        const int usableWidth = qMax(1, bounds.width() - 8);
+        const double relative = qBound(0.0,
+            static_cast<double>(pos.x() - (bounds.left() + 4)) / usableWidth, 1.0);
+        const qint64 nextTime = m_timebase.snapMilliseconds(
+            qBound<qint64>(0, qRound64(relative * keyframeClip.durationMs),
+                           keyframeClip.durationMs));
+        auto moveFrame = [&](auto &frames) {
+            for (auto &frame : frames) {
+                if (frame.timeMs == m_dragKeyframeTimeMs) {
+                    frame.timeMs = nextTime;
+                    m_dragKeyframeTimeMs = nextTime;
+                    std::sort(frames.begin(), frames.end(),
+                        [](const auto &a, const auto &b) { return a.timeMs < b.timeMs; });
+                    return true;
+                }
+            }
+            return false;
+        };
+        bool moved = false;
+        switch (m_dragKeyframeProperty) {
+        case KeyframeProperty::Brightness: moved = moveFrame(keyframeClip.brightnessKeyframes); break;
+        case KeyframeProperty::Contrast: moved = moveFrame(keyframeClip.contrastKeyframes); break;
+        case KeyframeProperty::Saturation: moved = moveFrame(keyframeClip.saturationKeyframes); break;
+        case KeyframeProperty::Opacity: moved = moveFrame(keyframeClip.opacityKeyframes); break;
+        case KeyframeProperty::Transform: moved = moveFrame(keyframeClip.transformKeyframes); break;
+        case KeyframeProperty::None: break;
+        }
+        if (moved) {
+            update();
+            emit timelineEdited();
+        }
         return;
     }
 
@@ -3086,6 +3171,8 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton && m_dragMode != DragMode::None) {
         m_dragMode = DragMode::None;
+        m_dragKeyframeProperty = KeyframeProperty::None;
+        m_dragKeyframeTimeMs = -1;
         emit timelineEdited();
         update();
         event->accept();
