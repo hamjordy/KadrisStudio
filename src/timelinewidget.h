@@ -135,6 +135,8 @@ public:
     bool rateStretchClip(int clipId, qint64 newDurationMs);
     bool rollEditClip(int clipId, qint64 deltaMs);
     bool rippleTrimClip(int clipId, qint64 deltaMs);
+    bool trimClipIn(int clipId, qint64 deltaMs);
+    bool trimClipOut(int clipId, qint64 deltaMs);
     QJsonArray toJson() const;
     void fromJson(const QJsonArray &clips);
 
