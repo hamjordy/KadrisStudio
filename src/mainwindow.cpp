@@ -1000,7 +1000,15 @@ void MainWindow::buildInterface()
             QSettings settings;
             settings.beginGroup("KadrisStudio/EffectPresets");
             const QString payload = QString::fromUtf8(QJsonDocument(QJsonObject{
-                {"blur", clip.blur}, {"sharpen", clip.sharpen}, {"vignette", clip.vignette}
+                {"brightness", clip.brightness}, {"contrast", clip.contrast},
+                {"saturation", clip.saturation}, {"shadows", clip.shadows},
+                {"midtones", clip.midtones}, {"highlights", clip.highlights},
+                {"redCurve", clip.redCurve}, {"greenCurve", clip.greenCurve},
+                {"blueCurve", clip.blueCurve}, {"scale", clip.scale},
+                {"positionX", clip.positionX}, {"positionY", clip.positionY},
+                {"opacity", clip.opacity}, {"blendMode", clip.blendMode},
+                {"blur", clip.blur}, {"sharpen", clip.sharpen},
+                {"vignette", clip.vignette}
             }).toJson(QJsonDocument::Compact));
             settings.setValue(name, payload);
             settings.endGroup();
@@ -1041,6 +1049,57 @@ void MainWindow::buildInterface()
                 blur = saved.value("blur").toInt();
                 sharpen = saved.value("sharpen").toInt();
                 vignette = saved.value("vignette").toInt();
+
+                m_timeline->setClipColorSettings(clip.id,
+                    saved.value("brightness").toInt(clip.brightness),
+                    saved.value("contrast").toInt(clip.contrast),
+                    saved.value("saturation").toInt(clip.saturation),
+                    saved.value("shadows").toInt(clip.shadows),
+                    saved.value("midtones").toInt(clip.midtones),
+                    saved.value("highlights").toInt(clip.highlights),
+                    saved.value("redCurve").toInt(clip.redCurve),
+                    saved.value("greenCurve").toInt(clip.greenCurve),
+                    saved.value("blueCurve").toInt(clip.blueCurve));
+                m_timeline->setClipTransformSettings(clip.id,
+                    saved.value("scale").toInt(clip.scale),
+                    saved.value("positionX").toInt(clip.positionX),
+                    saved.value("positionY").toInt(clip.positionY));
+                m_timeline->setClipOpacity(clip.id, saved.value("opacity").toInt(clip.opacity));
+                m_timeline->setClipBlendMode(clip.id, saved.value("blendMode").toInt(clip.blendMode));
+
+                const int colorValues[] = {
+                    saved.value("brightness").toInt(clip.brightness),
+                    saved.value("contrast").toInt(clip.contrast),
+                    saved.value("saturation").toInt(clip.saturation),
+                    saved.value("shadows").toInt(clip.shadows),
+                    saved.value("midtones").toInt(clip.midtones),
+                    saved.value("highlights").toInt(clip.highlights),
+                    saved.value("redCurve").toInt(clip.redCurve),
+                    saved.value("greenCurve").toInt(clip.greenCurve),
+                    saved.value("blueCurve").toInt(clip.blueCurve)
+                };
+                for (int i = 0; i < 9; ++i) {
+                    const QSignalBlocker blocker(m_clipColorSliders[i]);
+                    m_clipColorSliders[i]->setValue(colorValues[i]);
+                }
+                const int transformValues[] = {
+                    saved.value("scale").toInt(clip.scale),
+                    saved.value("positionX").toInt(clip.positionX),
+                    saved.value("positionY").toInt(clip.positionY)
+                };
+                for (int i = 0; i < 3; ++i) {
+                    const QSignalBlocker blocker(m_clipTransformSliders[i]);
+                    m_clipTransformSliders[i]->setValue(transformValues[i]);
+                }
+                {
+                    const QSignalBlocker blocker(m_clipOpacitySlider);
+                    m_clipOpacitySlider->setValue(saved.value("opacity").toInt(clip.opacity));
+                }
+                {
+                    const QSignalBlocker blocker(m_clipBlendModeCombo);
+                    m_clipBlendModeCombo->setCurrentIndex(
+                        saved.value("blendMode").toInt(clip.blendMode));
+                }
             } else {
                 switch (effectPresetCombo->currentIndex()) {
                 case 0: vignette = 58; break;
@@ -1051,6 +1110,7 @@ void MainWindow::buildInterface()
             }
             m_timeline->setClipImageEffects(clip.id, blur, sharpen, vignette);
             m_monitor->setTrackImageEffects(clip.track, blur, sharpen, vignette);
+            refreshPausedTimelinePreview();
             const int values[] = {blur, sharpen, vignette};
             for (int i = 0; i < 3; ++i) {
                 const QSignalBlocker blocker(m_imageEffectSliders[i]);
