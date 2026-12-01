@@ -446,31 +446,31 @@ void MainWindow::loadScreenshotDemo()
     // same nested-sequence model that projects save and reopen.
     const QJsonObject openingClip{
         {"id", 9101}, {"path", "Demo_Footage_Opening.mp4"}, {"track", 0},
-        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 6000},
-        {"sourceDurationMs", 6000}, {"durationKnown", true}
+        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 2000},
+        {"sourceDurationMs", 2000}, {"durationKnown", true}
     };
     const QJsonObject nestedWideShot{
         {"id", 9102}, {"path", "Demo_Footage_Wide.mp4"}, {"track", 0},
-        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 4000},
-        {"sourceDurationMs", 4000}, {"durationKnown", true}
+        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1500},
+        {"sourceDurationMs", 1500}, {"durationKnown", true}
     };
     const QJsonObject nestedCloseUp{
         {"id", 9103}, {"path", "Demo_Footage_Closeup.mp4"}, {"track", 1},
-        {"timelineStartMs", 4000}, {"sourceInMs", 500}, {"durationMs", 4000},
-        {"sourceDurationMs", 4500}, {"durationKnown", true}
+        {"timelineStartMs", 1500}, {"sourceInMs", 250}, {"durationMs", 1500},
+        {"sourceDurationMs", 1750}, {"durationKnown", true}
     };
     const QJsonObject montageNest{
         {"id", 9104}, {"path", "nest://9104"}, {"track", 0},
-        {"timelineStartMs", 6000}, {"sourceInMs", 0}, {"durationMs", 8000},
-        {"sourceDurationMs", 8000}, {"durationKnown", true},
+        {"timelineStartMs", 2000}, {"sourceInMs", 0}, {"durationMs", 3000},
+        {"sourceDurationMs", 3000}, {"durationKnown", true},
         {"nestedSequence", true}, {"nestedName", "Mountain Montage"},
         {"nestedClips", QJsonArray{nestedWideShot, nestedCloseUp}},
         {"nestedTrackStates", m_timeline->trackStatesToJson()}
     };
     const QJsonObject closingClip{
         {"id", 9105}, {"path", "Demo_Footage_Sunset.mp4"}, {"track", 0},
-        {"timelineStartMs", 14000}, {"sourceInMs", 0}, {"durationMs", 5000},
-        {"sourceDurationMs", 5000}, {"durationKnown", true}
+        {"timelineStartMs", 5000}, {"sourceInMs", 0}, {"durationMs", 2000},
+        {"sourceDurationMs", 2000}, {"durationKnown", true}
     };
 
     m_nestedEditStack.clear();
@@ -478,8 +478,8 @@ void MainWindow::loadScreenshotDemo()
     m_timeline->fromJson(QJsonArray{openingClip, montageNest, closingClip});
     m_timeline->markersFromJson(QJsonArray{
         QJsonObject{{"timeMs", 0}, {"label", "Opening"}},
-        QJsonObject{{"timeMs", 6000}, {"label", "Montage"}},
-        QJsonObject{{"timeMs", 14000}, {"label", "Closing"}}
+        QJsonObject{{"timeMs", 2000}, {"label", "Montage"}},
+        QJsonObject{{"timeMs", 5000}, {"label", "Closing"}}
     });
     m_timeline->selectClipById(9104);
     m_projectPath.clear();
