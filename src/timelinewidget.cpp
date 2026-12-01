@@ -141,7 +141,7 @@ QVector<float> readWaveformPeaks(const QString &path)
 TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
 {
     setObjectName("timelineCanvas");
-    setMinimumSize(1100, 270);
+    setMinimumSize(760, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
     setToolTip("Ctrl+= = zoom in; Ctrl+- = zoom out; Ctrl+0 = reset zoom; Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate; Ctrl+K = split; Shift+Delete = ripple delete; Delete = remove; track controls: T = target, L = lock, S = sync lock, M = mute");
@@ -2315,9 +2315,9 @@ void TimelineWidget::updateCanvasSize()
     }
 
     const int contentWidth = kTimelineStartX
-        + qRound(static_cast<double>(furthestEnd + 10000)
+        + qRound(static_cast<double>(furthestEnd + 3000)
                  * m_pixelsPerSecond / 1000.0);
-    setMinimumWidth(qMax(1100, contentWidth));
+    setMinimumWidth(qMax(760, contentWidth));
     updateGeometry();
 }
 
