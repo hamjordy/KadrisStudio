@@ -239,6 +239,18 @@ int main(int argc, char **argv)
     assert(duplicatedNest.value("id").toInt() != originalNestId);
     assert(duplicatedNest.value("nestedClips").toArray()
            == nestedSaved.first().toObject().value("nestedClips").toArray());
+    const int duplicatedNestId = duplicatedNest.value("id").toInt();
+    assert(nestedReloaded.selectClipById(duplicatedNestId));
+    assert(nestedReloaded.renameSelectedNestedSequence("Duplicate Montage"));
+    assert(nestedReloaded.selectClipById(originalNestId));
+    TimelineWidget::ClipInfo originalAfterDuplicateEdit;
+    assert(nestedReloaded.selectedClipInfo(&originalAfterDuplicateEdit));
+    assert(originalAfterDuplicateEdit.nestedName == "Intro Montage");
+    assert(nestedReloaded.selectClipById(duplicatedNestId));
+    TimelineWidget::ClipInfo duplicateAfterEdit;
+    assert(nestedReloaded.selectedClipInfo(&duplicateAfterEdit));
+    assert(duplicateAfterEdit.nestedName == "Duplicate Montage");
+    assert(duplicateAfterEdit.nestedContent.size() == 2);
     nestedReloaded.fromJson(nestedSaved);
     nestedReloaded.setTrackGroup(4, "Parent FX");
     QJsonArray parentTrackSettings = nestedReloaded.trackStatesToJson();
