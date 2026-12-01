@@ -133,7 +133,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
     setMinimumSize(1100, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
-    setToolTip("Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate selection; Ctrl+K = split at playhead; Shift+Delete = ripple delete; Delete = remove; track controls: T = target, L = lock, S = sync lock, M = mute");
+    setToolTip("Ctrl+= = zoom in; Ctrl+- = zoom out; Ctrl+0 = reset zoom; Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate; Ctrl+K = split; Shift+Delete = ripple delete; Delete = remove; track controls: T = target, L = lock, S = sync lock, M = mute");
     setFocusPolicy(Qt::StrongFocus);
 }
 
@@ -2907,6 +2907,25 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent *event)
 
 void TimelineWidget::keyPressEvent(QKeyEvent *event)
 {
+    // Timeline zoom shortcuts, matching common non-linear editor workflows.
+    if (event->modifiers() == Qt::ControlModifier
+        && (event->key() == Qt::Key_Equal || event->key() == Qt::Key_Plus)) {
+        zoomIn();
+        event->accept();
+        return;
+    }
+    if (event->modifiers() == Qt::ControlModifier
+        && event->key() == Qt::Key_Minus) {
+        zoomOut();
+        event->accept();
+        return;
+    }
+    if (event->modifiers() == Qt::ControlModifier
+        && event->key() == Qt::Key_0) {
+        resetZoom();
+        event->accept();
+        return;
+    }
     if (event->modifiers() == Qt::ControlModifier
         && event->key() == Qt::Key_D) {
         // Duplicate the current clip selection as a group, preserving relative timing.
