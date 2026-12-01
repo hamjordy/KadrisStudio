@@ -63,6 +63,7 @@
 #include <QUrl>
 
 #include <cmath>
+#include <memory>
 #include <algorithm>
 
 namespace {
@@ -2196,6 +2197,38 @@ void MainWindow::buildMenus()
     auto *zoomResetAction = view->addAction("Reset Timeline Zoom");
     zoomResetAction->setShortcut(QKeySequence("Ctrl+0"));
     connect(zoomResetAction, &QAction::triggered, m_timeline, &TimelineWidget::resetZoom);
+
+    auto *focusTimelineAction = view->addAction("Focus Timeline");
+    focusTimelineAction->setCheckable(true);
+    focusTimelineAction->setShortcut(QKeySequence("Ctrl+Shift+T"));
+    focusTimelineAction->setShortcutContext(Qt::ApplicationShortcut);
+    auto focusLayoutState = std::make_shared<QByteArray>();
+    connect(focusTimelineAction, &QAction::toggled, this,
+        [this, focusTimelineAction, focusLayoutState](bool focused) {
+            if (focused) {
+                *focusLayoutState = saveState(1);
+                for (const char *name : {"mediaDock", "inspectorDock",
+                                         "audioMixerDock", "timelineMarkersDock"}) {
+                    if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
+                        dock->hide();
+                }
+                if (auto *timeline = findChild<QDockWidget *>("timelineDock")) {
+                    timeline->show();
+                    timeline->raise();
+                }
+                statusBar()->showMessage(
+                    "Timeline focus — press Ctrl+Shift+T to restore your workspace", 4000);
+                return;
+            }
+            if (!focusLayoutState->isEmpty() && !restoreState(*focusLayoutState, 1)) {
+                statusBar()->showMessage(
+                    "Previous workspace could not be restored; use View > Workspaces > Reset Panels",
+                    5000);
+            } else {
+                statusBar()->showMessage("Previous workspace restored", 3000);
+            }
+            focusLayoutState->clear();
+        });
 
     view->addSeparator();
     QMenu *workspace = view->addMenu("Workspaces");
