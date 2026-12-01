@@ -753,11 +753,27 @@ void MainWindow::buildInterface()
     buttons->addWidget(addButton);
     mediaLayout->addLayout(buttons);
 
+    auto *mediaSearch = new QLineEdit(mediaPanel);
+    mediaSearch->setPlaceholderText("Search media by name, format, or path...");
+    mediaSearch->setClearButtonEnabled(true);
+    mediaSearch->setToolTip("Filter the Media panel without removing items from the project.");
+    mediaLayout->addWidget(mediaSearch);
+
     m_mediaList = new QTreeWidget(mediaPanel);
     m_mediaList->setHeaderLabels({"Name", "Format"});
     m_mediaList->setRootIsDecorated(false);
     m_mediaList->setAlternatingRowColors(true);
     m_mediaList->setColumnWidth(0, 180);
+    connect(mediaSearch, &QLineEdit::textChanged, this, [this](const QString &query) {
+        const QString filter = query.trimmed();
+        for (int row = 0; row < m_mediaList->topLevelItemCount(); ++row) {
+            QTreeWidgetItem *item = m_mediaList->topLevelItem(row);
+            const QString searchableText = item->text(0) + " "
+                + item->text(1) + " " + item->data(0, Qt::UserRole).toString();
+            item->setHidden(!filter.isEmpty()
+                && !searchableText.contains(filter, Qt::CaseInsensitive));
+        }
+    });
     connect(m_mediaList, &QTreeWidget::itemDoubleClicked, this,
         [this](QTreeWidgetItem *item, int) {
             if (item) loadPreview(item->data(0, Qt::UserRole).toString());
