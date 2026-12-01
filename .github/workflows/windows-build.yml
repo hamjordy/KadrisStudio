@@ -120,6 +120,9 @@ jobs:
           if ($app.HasExited -or $app.MainWindowHandle -eq [IntPtr]::Zero) {
             throw "KadrisStudio did not open a visible application window."
           }
+          if ($app.MainWindowTitle -notmatch "Kadris Studio" -or $app.MainWindowTitle -match "Welcome") {
+            throw "Screenshot capture did not reach the main editor. Window title: $($app.MainWindowTitle)"
+          }
           [void][KadrisWindow]::ShowWindow($app.MainWindowHandle, 3)
           [void][KadrisWindow]::SetForegroundWindow($app.MainWindowHandle)
           Start-Sleep -Seconds 2
