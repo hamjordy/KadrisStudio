@@ -1960,6 +1960,23 @@ bool TimelineWidget::nestSelectedClips(const QString &name)
     return true;
 }
 
+bool TimelineWidget::renameSelectedNestedSequence(const QString &name)
+{
+    const QString trimmedName = name.trimmed();
+    if (trimmedName.isEmpty()) return false;
+    const int index = indexForClipId(selectedClipId());
+    if (index < 0 || !m_clips.at(index).nestedSequence
+        || isTrackLocked(m_clips.at(index).track)) return false;
+
+    m_clips[index].nestedName = trimmedName;
+    update();
+    emit clipSelectionChanged(m_clips.at(index).id,
+                              m_clips.at(index).path,
+                              m_clips.at(index).track);
+    emit timelineEdited();
+    return true;
+}
+
 bool TimelineWidget::unnestSelectedClip()
 {
     const int index = indexForClipId(selectedClipId());
