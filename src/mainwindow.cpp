@@ -2230,6 +2230,39 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Workspace could not be saved", 5000);
     });
 
+    auto *renameSavedWorkspace = workspace->addAction("Rename Saved Workspace...");
+    connect(renameSavedWorkspace, &QAction::triggered, this, [this]() {
+        QSettings settings;
+        QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        if (layouts.isEmpty()) {
+            statusBar()->showMessage("There are no saved workspaces to rename", 3500);
+            return;
+        }
+        const QStringList names = layouts.keys();
+        bool accepted = false;
+        const QString oldName = QInputDialog::getItem(
+            this, "Rename Workspace", "Choose a saved workspace:", names,
+            0, false, &accepted);
+        if (!accepted || oldName.isEmpty()) return;
+        const QString newName = QInputDialog::getText(
+            this, "Rename Workspace", "New workspace name:",
+            QLineEdit::Normal, oldName, &accepted).trimmed();
+        if (!accepted || newName.isEmpty() || newName == oldName) return;
+        if (layouts.contains(newName)) {
+            QMessageBox::warning(this, "Rename Workspace",
+                QString("A workspace named '%1' already exists.").arg(newName));
+            return;
+        }
+        const QVariant savedLayout = layouts.value(oldName);
+        layouts.remove(oldName);
+        layouts.insert(newName, savedLayout);
+        settings.setValue("Workspace/CustomLayouts", layouts);
+        settings.sync();
+        statusBar()->showMessage(settings.status() == QSettings::NoError
+            ? QString("Workspace renamed to '%1'").arg(newName)
+            : "Workspace could not be renamed", 4000);
+    });
+
     auto *deleteSavedWorkspace = workspace->addAction("Delete Saved Workspace...");
     connect(deleteSavedWorkspace, &QAction::triggered, this, [this]() {
         QSettings settings;
