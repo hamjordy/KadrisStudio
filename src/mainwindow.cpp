@@ -300,6 +300,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             const QSignalBlocker t2(m_clipTransformSliders[2]);
             const QSignalBlocker opacityBlocker(m_clipOpacitySlider);
             const QSignalBlocker blendBlocker(m_clipBlendModeCombo);
+            const QSignalBlocker interpolationBlocker(m_keyframeInterpolationCombo);
             const QSignalBlocker audioVolumeBlocker(m_clipAudioVolumeSlider);
             const QSignalBlocker clipAudioMuteBlocker(m_clipAudioMuteCheckBox);
             const QSignalBlocker fadeInBlocker(m_clipFadeInSlider);
@@ -318,6 +319,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_clipTransformSliders[2]->setValue(clip.positionY);
             m_clipOpacitySlider->setValue(clip.opacity);
             m_clipBlendModeCombo->setCurrentIndex(clip.blendMode);
+            m_keyframeInterpolationCombo->setCurrentIndex(clip.keyframeInterpolation);
             m_clipAudioVolumeSlider->setValue(clip.audioVolume);
             m_clipAudioMuteCheckBox->setChecked(clip.audioMuted);
             m_clipFadeInSlider->setValue(clip.fadeInMs);
@@ -1373,6 +1375,23 @@ void MainWindow::buildInterface()
             m_monitor->setTrackBlendMode(clip.track, mode);
     });
     inspectorLayout->addWidget(m_clipBlendModeCombo);
+    auto *interpolationHeading = new QLabel("KEYFRAME INTERPOLATION");
+    interpolationHeading->setObjectName("sectionTitle");
+    inspectorLayout->addWidget(interpolationHeading);
+    m_keyframeInterpolationCombo = new QComboBox();
+    m_keyframeInterpolationCombo->addItems({
+        "Linear", "Ease In", "Ease Out", "Ease In-Out"
+    });
+    m_keyframeInterpolationCombo->setToolTip(
+        "Choose how animated clip properties move between keyframes.");
+    connect(m_keyframeInterpolationCombo,
+        qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int mode) {
+            if (m_selectedTimelineClipId < 0) return;
+            m_timeline->setClipKeyframeInterpolation(
+                m_selectedTimelineClipId,
+                static_cast<TimelineWidget::KeyframeInterpolation>(qBound(0, mode, 3)));
+        });
+    inspectorLayout->addWidget(m_keyframeInterpolationCombo);
     auto *audioClipHeading = new QLabel("CLIP AUDIO");
     audioClipHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(audioClipHeading);
