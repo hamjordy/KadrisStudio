@@ -1621,6 +1621,45 @@ void MainWindow::buildMenus()
 
 
 
+    auto *trimInAction = clip->addAction("Trim In Point...");
+    trimInAction->setStatusTip("Move the selected clip's in point while keeping its out point fixed");
+    connect(trimInAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected)) {
+            statusBar()->showMessage("Select a clip to trim its in point", 3000);
+            return;
+        }
+        const double frameMs = 1000.0 * m_timeline->frameRateDenominator()
+            / m_timeline->frameRateNumerator();
+        bool accepted = false;
+        const int frames = QInputDialog::getInt(this, "Trim In Point",
+            "Move the in point by frames (positive = later, negative = earlier):",
+            1, -100000, 100000, 1, &accepted);
+        if (!accepted || frames == 0) return;
+        if (!m_timeline->trimClipIn(selected.id, qRound64(frames * frameMs)))
+            statusBar()->showMessage("Trim In unavailable: check source handles, minimum clip length, and track lock", 4500);
+        else statusBar()->showMessage("Clip in point updated; out point preserved", 3000);
+    });
+    auto *trimOutAction = clip->addAction("Trim Out Point...");
+    trimOutAction->setStatusTip("Move the selected clip's out point while keeping its in point fixed");
+    connect(trimOutAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected)) {
+            statusBar()->showMessage("Select a clip to trim its out point", 3000);
+            return;
+        }
+        const double frameMs = 1000.0 * m_timeline->frameRateDenominator()
+            / m_timeline->frameRateNumerator();
+        bool accepted = false;
+        const int frames = QInputDialog::getInt(this, "Trim Out Point",
+            "Move the out point by frames (positive = later, negative = earlier):",
+            1, -100000, 100000, 1, &accepted);
+        if (!accepted || frames == 0) return;
+        if (!m_timeline->trimClipOut(selected.id, qRound64(frames * frameMs)))
+            statusBar()->showMessage("Trim Out unavailable: check source handles, minimum clip length, and track lock", 4500);
+        else statusBar()->showMessage("Clip out point updated; in point preserved", 3000);
+    });
+
     auto *rippleTrimAction = clip->addAction("Ripple Trim Selected Clip...");
     rippleTrimAction->setStatusTip("Change the selected clip duration and move following clips on the edited and sync-locked tracks");
     connect(rippleTrimAction, &QAction::triggered, this, [this]() {
@@ -1891,6 +1930,8 @@ void MainWindow::buildMenus()
         QObject::connect(action, &QAction::triggered, source, &QAction::trigger);
         trimToolbar->addAction(action);
     };
+    addTrimTool("Trim In", trimInAction, "Adjust the selected clip's in point by frames");
+    addTrimTool("Trim Out", trimOutAction, "Adjust the selected clip's out point by frames");
     addTrimTool("Slip", slipAction, "Slip the source media inside the selected clip (Ctrl+Alt+drag)");
     addTrimTool("Slide", slideAction, "Slide the selected clip between adjacent clips (Alt+Shift+drag)");
     addTrimTool("Rate Stretch", rateStretchAction, "Change clip duration by adjusting playback speed");
