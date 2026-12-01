@@ -1920,10 +1920,23 @@ void MainWindow::buildInterface()
     refreshMarkerList();
 
     resizeDocks({mediaDock, inspectorDock}, {260, 290}, Qt::Horizontal);
+    m_defaultWorkspaceState = saveState();
 }
 
 void MainWindow::buildMenus()
 {
+    QMenu *windowMenu = menuBar()->addMenu("&Window");
+    auto *resetWorkspaceAction = windowMenu->addAction("Reset Workspace Layout");
+    resetWorkspaceAction->setShortcut(QKeySequence("Ctrl+Alt+0"));
+    resetWorkspaceAction->setStatusTip("Restore the default Media, Monitor, Inspector and Timeline panel layout");
+    connect(resetWorkspaceAction, &QAction::triggered, this, [this]() {
+        if (m_defaultWorkspaceState.isEmpty() || !restoreState(m_defaultWorkspaceState)) {
+            statusBar()->showMessage("The default workspace layout could not be restored", 5000);
+            return;
+        }
+        statusBar()->showMessage("Workspace layout restored", 3000);
+    });
+
     QMenu *file = menuBar()->addMenu("&File");
     auto *newAction = file->addAction("&New Project");
     newAction->setShortcut(QKeySequence::New);
