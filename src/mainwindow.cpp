@@ -905,7 +905,7 @@ void MainWindow::buildInterface()
     addImageEffectSlider("Sharpen", sharpenSlider);
     addImageEffectSlider("Vignette", vignetteSlider);
 
-    connect(appliedEffects, &QListWidget::itemChanged, this,
+    connect(m_appliedEffectsList, &QListWidget::itemChanged, this,
         [this, blurSlider, sharpenSlider, vignetteSlider](QListWidgetItem *item) {
             const bool enabled = item->checkState() == Qt::Checked;
             const QString effect = item->data(Qt::UserRole).toString();
