@@ -133,7 +133,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
     setMinimumSize(1100, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
-    setToolTip("Ctrl+K = split clips at playhead; track controls: T = target, L = lock, S = sync lock, M = mute");
+    setToolTip("Ctrl+K = split clips at playhead; Shift+Delete = ripple delete; Delete = remove clip; track controls: T = target, L = lock, S = sync lock, M = mute");
     setFocusPolicy(Qt::StrongFocus);
 }
 
@@ -2989,7 +2989,17 @@ void TimelineWidget::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    if (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) {
+    if (event->key() == Qt::Key_Delete
+        && event->modifiers() == Qt::ShiftModifier) {
+        // Ripple delete closes the gap on the selected track and sync-locked tracks.
+        if (rippleDeleteSelectedClip()) {
+            event->accept();
+            return;
+        }
+    }
+
+    if ((event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace)
+        && event->modifiers() == Qt::NoModifier) {
         if (deleteSelectedClip()) {
             event->accept();
             return;
