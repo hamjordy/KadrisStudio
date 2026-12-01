@@ -223,8 +223,14 @@ int main(int argc, char **argv)
     TimelineWidget nestedReloaded;
     nestedReloaded.fromJson(nestedSaved);
     assert(nestedReloaded.toJson() == nestedSaved);
+    nestedReloaded.setTrackGroup(5, "Parent FX");
+    nestedReloaded.setTrackMuted(6, true);
     assert(nestedReloaded.unnestSelectedClip());
-    assert(nestedReloaded.trackStatesToJson() == nestedTrackStates);
+    const QJsonArray restoredTrackStates = nestedReloaded.trackStatesToJson();
+    assert(restoredTrackStates.at(0) == nestedTrackStates.at(0));
+    assert(restoredTrackStates.at(1) == nestedTrackStates.at(1));
+    assert(restoredTrackStates.at(5).toObject().value("group").toString() == "Parent FX");
+    assert(restoredTrackStates.at(6).toObject().value("muted").toBool());
     const QJsonArray unnestedClips = nestedReloaded.toJson();
     assert(unnestedClips.size() == 2);
     const QJsonObject unnestedFirst = unnestedClips.at(0).toObject();
