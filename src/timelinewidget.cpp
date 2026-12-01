@@ -2583,9 +2583,25 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                        + groupHint);
             setCursor(Qt::PointingHandCursor);
         } else {
-            setToolTip("Timeline: drag clips to move; drag clip edges to trim. "
-                       "Ctrl-click selects multiple clips; Alt and Shift modify edit gestures.");
-            unsetCursor();
+            const int hoveredClip = clipIndexAt(pos);
+            if (hoveredClip >= 0) {
+                const Clip &clip = m_clips.at(hoveredClip);
+                const QString clipName = clip.nestedSequence
+                    ? clip.nestedName : QFileInfo(clip.path).fileName();
+                const QString trackName = clip.track < 3
+                    ? QString("Video %1").arg(clip.track + 1)
+                    : QString("Audio %1").arg(clip.track - 2);
+                const QString duration = clip.durationKnown
+                    ? formatTime(clip.durationMs)
+                    : QString("ongeveer %1").arg(formatTime(clip.durationMs));
+                setToolTip(QString("%1 — %2\\nDuur: %3\\nSleep om te verplaatsen; sleep een rand om te trimmen.\\nCtrl-klik: meer clips selecteren.")
+                    .arg(clipName, trackName, duration));
+                setCursor(Qt::OpenHandCursor);
+            } else {
+                setToolTip("Timeline: drag clips to move; drag clip edges to trim. "
+                           "Ctrl-click selects multiple clips; Alt and Shift modify edit gestures.");
+                unsetCursor();
+            }
         }
     }
     if (m_dragMode == DragMode::None || m_selectedClip < 0
