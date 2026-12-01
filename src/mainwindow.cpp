@@ -1925,8 +1925,8 @@ void MainWindow::buildInterface()
 
 void MainWindow::buildMenus()
 {
-    QMenu *windowMenu = menuBar()->addMenu("&Window");
-    auto *resetWorkspaceAction = windowMenu->addAction("Reset Workspace Layout");
+    QMenu *workspaceMenu = menuBar()->addMenu("&Window");
+    auto *resetWorkspaceAction = workspaceMenu->addAction("Reset Workspace Layout");
     resetWorkspaceAction->setShortcut(QKeySequence("Ctrl+Alt+0"));
     resetWorkspaceAction->setStatusTip("Restore the default Media, Monitor, Inspector and Timeline panel layout");
     connect(resetWorkspaceAction, &QAction::triggered, this, [this]() {
