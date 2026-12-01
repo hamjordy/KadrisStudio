@@ -1615,6 +1615,66 @@ bool TimelineWidget::rateStretchClip(int clipId, qint64 newDurationMs)
     return true;
 }
 
+bool TimelineWidget::rollEditClip(int clipId, qint64 deltaMs)
+{
+    const int outgoingIndex = indexForClipId(clipId);
+    if (outgoingIndex < 0 || deltaMs == 0) return false;
+
+    const Clip outgoingSnapshot = m_clips.at(outgoingIndex);
+    if (isTrackLocked(outgoingSnapshot.track) || outgoingSnapshot.playbackRate <= 0.0)
+        return false;
+
+    const qint64 cutTime = outgoingSnapshot.timelineStartMs + outgoingSnapshot.durationMs;
+    int incomingIndex = -1;
+    for (int i = 0; i < m_clips.size(); ++i) {
+        const Clip &candidate = m_clips.at(i);
+        if (candidate.id != clipId && candidate.track == outgoingSnapshot.track
+            && candidate.timelineStartMs == cutTime) {
+            incomingIndex = i;
+            break;
+        }
+    }
+    if (incomingIndex < 0) return false;
+
+    const Clip incomingSnapshot = m_clips.at(incomingIndex);
+    if (isTrackLocked(incomingSnapshot.track) || incomingSnapshot.playbackRate <= 0.0)
+        return false;
+
+    qint64 minimumDelta = std::max<qint64>(
+        kMinimumClipDurationMs - outgoingSnapshot.durationMs,
+        -qFloor(static_cast<double>(incomingSnapshot.sourceInMs)
+                / incomingSnapshot.playbackRate));
+    qint64 maximumDelta = incomingSnapshot.durationMs - kMinimumClipDurationMs;
+    if (outgoingSnapshot.durationKnown && outgoingSnapshot.sourceDurationMs > 0) {
+        const qint64 outgoingSourceRemaining = outgoingSnapshot.sourceDurationMs
+            - outgoingSnapshot.sourceInMs
+            - qRound64(outgoingSnapshot.durationMs * outgoingSnapshot.playbackRate);
+        maximumDelta = qMin(maximumDelta, qFloor(
+            static_cast<double>(outgoingSourceRemaining) / outgoingSnapshot.playbackRate));
+    }
+    if (minimumDelta > maximumDelta) return false;
+
+    const qint64 boundedDelta = qBound(minimumDelta, deltaMs, maximumDelta);
+    const qint64 snappedDelta = boundedDelta < 0
+        ? -m_timebase.snapMilliseconds(-boundedDelta)
+        : m_timebase.snapMilliseconds(boundedDelta);
+    const qint64 safeDelta = qBound(minimumDelta, snappedDelta, maximumDelta);
+    if (safeDelta == 0) return false;
+
+    Clip &outgoing = m_clips[outgoingIndex];
+    Clip &incoming = m_clips[incomingIndex];
+    outgoing.durationMs = outgoingSnapshot.durationMs + safeDelta;
+    incoming.timelineStartMs = incomingSnapshot.timelineStartMs + safeDelta;
+    incoming.sourceInMs = incomingSnapshot.sourceInMs
+        + qRound64(safeDelta * incomingSnapshot.playbackRate);
+    incoming.durationMs = incomingSnapshot.durationMs - safeDelta;
+
+    updateCanvasSize();
+    update();
+    emit timelineEdited();
+    return true;
+}
+
 bool TimelineWidget::nudgeSelectedClip(int frameDirection)
 {
     if (m_selectedClip < 0 || m_selectedClip >= m_clips.size()
