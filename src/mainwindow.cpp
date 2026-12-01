@@ -821,6 +821,16 @@ void MainWindow::buildInterface()
             "VIGNETTE  -  Darken image edges"})
         effectBrowser->addItem(entry);
     inspectorLayout->addWidget(effectBrowser);
+
+    auto *appliedEffectsHeading = new QLabel("APPLIED TO SELECTED CLIP");
+    appliedEffectsHeading->setObjectName("sectionTitle");
+    inspectorLayout->addWidget(appliedEffectsHeading);
+    auto *appliedEffects = new QListWidget();
+    appliedEffects->setObjectName("appliedEffectsList");
+    appliedEffects->setMaximumHeight(120);
+    appliedEffects->setToolTip("Toggle an effect on or off for the selected clip.");
+    inspectorLayout->addWidget(appliedEffects);
+
     auto *addEffectButton = new QPushButton("Add Effect to Selected Clip");
     inspectorLayout->addWidget(addEffectButton);
     connect(effectSearch, &QLineEdit::textChanged, this,
@@ -859,8 +869,20 @@ void MainWindow::buildInterface()
     addImageEffectSlider("Blur", blurSlider);
     addImageEffectSlider("Sharpen", sharpenSlider);
     addImageEffectSlider("Vignette", vignetteSlider);
+
+    connect(appliedEffects, &QListWidget::itemChanged, this,
+        [this, blurSlider, sharpenSlider, vignetteSlider](QListWidgetItem *item) {
+            const bool enabled = item->checkState() == Qt::Checked;
+            const QString effect = item->data(Qt::UserRole).toString();
+            QSlider *target = effect == "Blur" ? blurSlider
+                : effect == "Sharpen" ? sharpenSlider : vignetteSlider;
+            target->setValue(enabled ? qMax(target->value(), 35) : 0);
+            statusBar()->showMessage(QString("%1 %2")
+                .arg(effect, enabled ? "enabled" : "disabled"), 2500);
+        });
+
     connect(addEffectButton, &QPushButton::clicked, this,
-        [this, effectBrowser, blurSlider, sharpenSlider, vignetteSlider]() {
+        [this, effectBrowser, appliedEffects, blurSlider, sharpenSlider, vignetteSlider]() {
             if (m_selectedTimelineClipId < 0) {
                 statusBar()->showMessage("Select a video clip before adding an effect", 3500);
                 return;
@@ -871,13 +893,25 @@ void MainWindow::buildInterface()
                 return;
             }
             const QString effect = item->text();
-            if (effect.startsWith("BLUR"))
-                blurSlider->setValue(qMax(blurSlider->value(), 35));
-            else if (effect.startsWith("SHARPEN"))
-                sharpenSlider->setValue(qMax(sharpenSlider->value(), 35));
-            else if (effect.startsWith("VIGNETTE"))
-                vignetteSlider->setValue(qMax(vignetteSlider->value(), 35));
-            statusBar()->showMessage(effect.section("  ", 0, 0) + " applied to selected clip", 3500);
+            const QString effectName = effect.startsWith("BLUR") ? "Blur"
+                : effect.startsWith("SHARPEN") ? "Sharpen" : "Vignette";
+            QSlider *target = effectName == "Blur" ? blurSlider
+                : effectName == "Sharpen" ? sharpenSlider : vignetteSlider;
+            QListWidgetItem *appliedItem = nullptr;
+            for (int i = 0; i < appliedEffects->count(); ++i) {
+                if (appliedEffects->item(i)->data(Qt::UserRole).toString() == effectName) {
+                    appliedItem = appliedEffects->item(i);
+                    break;
+                }
+            }
+            if (!appliedItem) {
+                appliedItem = new QListWidgetItem(effectName, appliedEffects);
+                appliedItem->setData(Qt::UserRole, effectName);
+                appliedItem->setFlags(appliedItem->flags() | Qt::ItemIsUserCheckable);
+            }
+            appliedItem->setCheckState(Qt::Checked);
+            target->setValue(qMax(target->value(), 35));
+            statusBar()->showMessage(effectName + " applied to selected clip", 3500);
         });
     auto *resetEffects = new QPushButton("Reset Image Effects");
     connect(resetEffects, &QPushButton::clicked, this,
