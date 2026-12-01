@@ -85,6 +85,7 @@ private:
     void updateSequenceTimeLabel();
     bool openSelectedNestedSequence();
     bool returnToParentSequence();
+    void updateSequenceBreadcrumb();
 
     QString m_projectPath;
     QStringList m_mediaPaths;
@@ -98,6 +99,8 @@ private:
     QPushButton *m_playButton = nullptr;
     QPushButton *m_sequenceButton = nullptr;
     QLabel *m_sequenceTimeLabel = nullptr;
+    QLabel *m_sequenceBreadcrumbLabel = nullptr;
+    QPushButton *m_backToParentButton = nullptr;
     QTimer *m_sequenceTimer = nullptr;
     QTimer *m_autosaveTimer = nullptr;
     QElapsedTimer m_sequenceClock;
