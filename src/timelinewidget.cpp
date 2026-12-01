@@ -133,7 +133,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
     setMinimumSize(1100, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
-    setToolTip("Ctrl+K = split clips at playhead; Shift+Delete = ripple delete; Delete = remove clip; track controls: T = target, L = lock, S = sync lock, M = mute");
+    setToolTip("Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate selection; Ctrl+K = split at playhead; Shift+Delete = ripple delete; Delete = remove; track controls: T = target, L = lock, S = sync lock, M = mute");
     setFocusPolicy(Qt::StrongFocus);
 }
 
@@ -2907,6 +2907,15 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent *event)
 
 void TimelineWidget::keyPressEvent(QKeyEvent *event)
 {
+    if (event->modifiers() == Qt::ControlModifier
+        && event->key() == Qt::Key_D) {
+        // Duplicate the current clip selection as a group, preserving relative timing.
+        if (duplicateSelectedClip()) {
+            event->accept();
+            return;
+        }
+    }
+
     // Premiere-style selection commands: select all editable clips, or clear selection.
     if (event->modifiers() == Qt::ControlModifier
         && event->key() == Qt::Key_A) {
