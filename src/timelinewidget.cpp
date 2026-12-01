@@ -2389,6 +2389,42 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         p.drawText(labelRect, Qt::AlignVCenter | Qt::AlignLeft, visibleLabel);
         p.restore();
 
+        if (!audio && !clip.nestedSequence && clip.durationMs > 0 && bounds.width() > 12) {
+            // Video keyframes are shown directly on their clip, with a compact
+            // lane per animated property so editors can see animation timing.
+            const int leftX = bounds.left() + 4;
+            const int usableWidth = qMax(1, bounds.width() - 8);
+            auto drawKeyframeLane = [&](const auto &keyframes, int lane, const QColor &color) {
+                if (keyframes.isEmpty()) return;
+                const int y = bounds.bottom() - 7 - lane * 7;
+                p.setPen(Qt::NoPen);
+                p.setBrush(color);
+                for (const auto &keyframe : keyframes) {
+                    const double relative = qBound(0.0,
+                        static_cast<double>(keyframe.timeMs) / clip.durationMs, 1.0);
+                    const int x = leftX + qRound(relative * usableWidth);
+                    p.drawPolygon(QPolygon({QPoint(x, y - 3), QPoint(x + 3, y),
+                                            QPoint(x, y + 3), QPoint(x - 3, y)}));
+                }
+            };
+            drawKeyframeLane(clip.brightnessKeyframes, 0, QColor("#f4d06f"));
+            drawKeyframeLane(clip.contrastKeyframes, 1, QColor("#83d6c5"));
+            drawKeyframeLane(clip.saturationKeyframes, 2, QColor("#a9a0ff"));
+            drawKeyframeLane(clip.opacityKeyframes, 3, QColor("#f29ac2"));
+            if (!clip.transformKeyframes.isEmpty()) {
+                const int y = bounds.bottom() - 7 - 4 * 7;
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor("#f3a66b"));
+                for (const auto &keyframe : clip.transformKeyframes) {
+                    const double relative = qBound(0.0,
+                        static_cast<double>(keyframe.timeMs) / clip.durationMs, 1.0);
+                    const int x = leftX + qRound(relative * usableWidth);
+                    p.drawPolygon(QPolygon({QPoint(x, y - 3), QPoint(x + 3, y),
+                                            QPoint(x, y + 3), QPoint(x - 3, y)}));
+                }
+            }
+        }
+
         if (audio && !clip.waveformPeaks.isEmpty() && bounds.width() > 8) {
             const int centerY = bounds.top() + 25;
             const int amplitude = qMax(2, (bounds.height() - 22) / 2);
