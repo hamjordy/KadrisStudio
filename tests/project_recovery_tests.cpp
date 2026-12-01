@@ -75,6 +75,7 @@ int main()
         recoveryInput.readAll(), &parseError);
     assert(parseError.error == QJsonParseError::NoError);
     assert(reopenedRecovery.object() == recoveryProject);
+    recoveryInput.close();
     // Discard affects only the recovery snapshot; the saved project remains intact.
     assert(QFile::remove(recoveryPath));
     assert(!QFileInfo::exists(recoveryPath));
