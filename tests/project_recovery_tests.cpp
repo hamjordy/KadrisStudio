@@ -1,6 +1,11 @@
 #include "project_recovery.h"
 
 #include <QDateTime>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+#include <QTemporaryDir>
 #include <cassert>
 
 int main()
@@ -29,6 +34,50 @@ int main()
     assert(KadrisProject::backupPathsToPrune(backups, 10).isEmpty());
     assert(KadrisProject::backupPathsToPrune(backups, 0) == backups);
     assert(KadrisProject::backupPathsToPrune({}, 10).isEmpty());
+
+
+    // Exercise the on-disk recovery lifecycle: an autosave survives the
+    // simulated process boundary, is recognized as newer, can be reopened,
+    // and can be discarded without touching the original project.
+    QTemporaryDir recoveryDirectory;
+    assert(recoveryDirectory.isValid());
+    const QString projectPath = recoveryDirectory.filePath("session.kadris");
+    const QString recoveryPath = projectPath + ".autosave";
+    const QJsonObject savedProject{{"projectName", "Before crash"}, {"revision", 1}};
+    const QJsonObject recoveryProject{{"projectName", "Recovered session"}, {"revision", 2}};
+    {
+        QSaveFile savedFile(projectPath);
+        assert(savedFile.open(QIODevice::WriteOnly));
+        assert(savedFile.write(QJsonDocument(savedProject).toJson()) > 0);
+        assert(savedFile.commit());
+    }
+    const QDateTime projectTime = QFileInfo(projectPath).lastModified();
+    {
+        QSaveFile recoveryFile(recoveryPath);
+        assert(recoveryFile.open(QIODevice::WriteOnly));
+        assert(recoveryFile.write(QJsonDocument(recoveryProject).toJson()) > 0);
+        assert(recoveryFile.commit());
+    }
+    QFile::setFileTime(recoveryPath, QDateTime::currentDateTime().addSecs(2),
+                       QFileDevice::FileModificationTime);
+    const QFileInfo recoveredInfo(recoveryPath);
+    assert(recoveredInfo.exists());
+    assert(KadrisProject::isRecoveryNewer(
+        recoveredInfo.exists(), projectTime, recoveredInfo.lastModified()));
+    // Re-open the snapshot as a fresh application process would.
+    QFile recoveryInput(recoveryPath);
+    assert(recoveryInput.open(QIODevice::ReadOnly));
+    QJsonParseError parseError;
+    const QJsonDocument reopenedRecovery = QJsonDocument::fromJson(
+        recoveryInput.readAll(), &parseError);
+    assert(parseError.error == QJsonParseError::NoError);
+    assert(reopenedRecovery.object() == recoveryProject);
+    // Discard affects only the recovery snapshot; the saved project remains intact.
+    assert(QFile::remove(recoveryPath));
+    assert(!QFileInfo::exists(recoveryPath));
+    QFile savedInput(projectPath);
+    assert(savedInput.open(QIODevice::ReadOnly));
+    assert(QJsonDocument::fromJson(savedInput.readAll()).object() == savedProject);
 
     return 0;
 }
