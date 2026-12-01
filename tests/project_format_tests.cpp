@@ -77,9 +77,20 @@ int main()
         {"path", "Media/detail.mp4"}, {"track", 1}, {"start", 1250},
         {"duration", 2400}, {"sourceIn", 300}, {"playbackRate", 1.25}
     };
+    const QJsonObject innerChild{
+        {"path", "Media/closeup.mp4"}, {"track", 0}, {"start", 400},
+        {"duration", 900}, {"sourceIn", 100}
+    };
+    const QJsonObject innerNest{
+        {"path", "nest://sequence-43"}, {"nestedName", "Close-up"},
+        {"nestedSequence", true}, {"nestedClips", QJsonArray{innerChild}},
+        {"nestedTrackStates", QJsonArray{QJsonObject{{"muted", true}, {"volume", 0.6}}}}
+    };
+    QJsonObject nestedChildWithNest = nestedChild;
+    nestedChildWithNest.insert("nestedClips", QJsonArray{innerNest});
     const QJsonObject nestedClip{
         {"path", "nest://sequence-42"}, {"nestedName", "Interview montage"},
-        {"nestedSequence", true}, {"nestedClips", QJsonArray{nestedChild}},
+        {"nestedSequence", true}, {"nestedClips", QJsonArray{nestedChildWithNest}},
         {"nestedTrackStates", QJsonArray{QJsonObject{{"muted", false}, {"volume", 0.8}}}}
     };
     project.insert("timelineClips", QJsonArray{nestedClip});
@@ -120,6 +131,11 @@ int main()
     const QJsonObject reopenedNested = reopenedProject.value("timelineClips").toArray().first().toObject();
     assert(reopenedNested.value("nestedClips").toArray().size() == 1);
     assert(reopenedNested.value("nestedTrackStates").toArray().first().toObject().value("volume").toDouble() == 0.8);
+    const QJsonObject reopenedChild = reopenedNested.value("nestedClips").toArray().first().toObject();
+    const QJsonObject reopenedInnerNest = reopenedChild.value("nestedClips").toArray().first().toObject();
+    assert(reopenedInnerNest.value("nestedName").toString() == "Close-up");
+    assert(reopenedInnerNest.value("nestedClips").toArray().first().toObject().value("path").toString() == "Media/closeup.mp4");
+    assert(reopenedInnerNest.value("nestedTrackStates").toArray().first().toObject().value("muted").toBool());
     assert(reopenedProject.value("mediaFiles").toArray().at(0).toString() == "Media/interview.mp4");
     assert(reopenedProject.value("timelineTrackStates").toArray().size() == 2);
 
