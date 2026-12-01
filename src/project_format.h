@@ -9,6 +9,9 @@
 #include <QJsonValue>
 #include <QSaveFile>
 #include <QIODevice>
+#include <QPair>
+#include <QVector>
+#include <QtGlobal>
 
 namespace KadrisProject {
 inline bool containsOnly(const QJsonArray &array, QJsonValue::Type expected)
@@ -61,6 +64,71 @@ inline bool isSupportedDocument(const QJsonObject &root)
         && containsOnly(clips.toArray(), QJsonValue::Object)
         && containsOnly(markers.toArray(), QJsonValue::Object)
         && containsOnly(tracks.toArray(), QJsonValue::Object);
+}
+
+
+inline bool rebuildRootTimelineFromNestedEdits(
+    const QVector<QPair<QJsonObject, int>> &editStack,
+    const QJsonArray &currentClips,
+    const QJsonArray &currentTrackStates,
+    QJsonArray *rootClips,
+    QJsonArray *rootMarkers,
+    QJsonArray *rootTrackStates,
+    QString *errorMessage = nullptr)
+{
+    if (editStack.isEmpty() || !rootClips || !rootMarkers || !rootTrackStates) {
+        if (errorMessage) *errorMessage = QStringLiteral("No nested edit context is available");
+        return false;
+    }
+
+    QJsonArray editedClips = currentClips;
+    QJsonArray editedTrackStates = currentTrackStates;
+    QJsonObject rebuiltRoot;
+
+    for (int depth = editStack.size() - 1; depth >= 0; --depth) {
+        const QJsonObject parentState = editStack.at(depth).first;
+        const int parentClipId = editStack.at(depth).second;
+        QJsonArray parentClips = parentState.value("clips").toArray();
+        bool foundParent = false;
+
+        for (int i = 0; i < parentClips.size(); ++i) {
+            QJsonObject parentClip = parentClips.at(i).toObject();
+            if (parentClip.value("id").toInt() != parentClipId) continue;
+
+            parentClip.insert("nestedClips", editedClips);
+            parentClip.insert("nestedTrackStates", editedTrackStates);
+            qint64 nestedEnd = 0;
+            for (const QJsonValue &childValue : editedClips) {
+                const QJsonObject child = childValue.toObject();
+                nestedEnd = qMax(nestedEnd,
+                    static_cast<qint64>(child.value("timelineStartMs").toDouble())
+                    + static_cast<qint64>(child.value("durationMs").toDouble()));
+            }
+            const qint64 nestedDuration = qMax<qint64>(1000, nestedEnd);
+            parentClip.insert("durationMs", static_cast<double>(nestedDuration));
+            parentClip.insert("sourceDurationMs", static_cast<double>(nestedDuration));
+            parentClips.replace(i, parentClip);
+            foundParent = true;
+            break;
+        }
+
+        if (!foundParent) {
+            if (errorMessage) *errorMessage = QStringLiteral("Parent nested clip is missing");
+            return false;
+        }
+
+        QJsonObject updatedParentState = parentState;
+        updatedParentState.insert("clips", parentClips);
+        editedClips = parentClips;
+        editedTrackStates = parentState.value("tracks").toArray();
+        if (depth == 0) rebuiltRoot = updatedParentState;
+    }
+
+    *rootClips = editedClips;
+    *rootMarkers = rebuiltRoot.value("markers").toArray();
+    *rootTrackStates = rebuiltRoot.value("tracks").toArray();
+    if (errorMessage) errorMessage->clear();
+    return true;
 }
 
 inline bool writeDocumentAtomically(const QString &path, const QJsonObject &root,
