@@ -2528,6 +2528,48 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
 {
     setFocus(Qt::MouseFocusReason);
 
+    if (event->button() == Qt::RightButton) {
+        const QPoint pos = event->position().toPoint();
+        const int index = clipIndexAt(pos);
+        if (index >= 0 && !isTrackLocked(m_clips.at(index).track)
+            && !m_clips.at(index).nestedSequence && m_clips.at(index).durationMs > 0) {
+            const Clip &clip = m_clips.at(index);
+            const QRect bounds = clipRect(index);
+            const int laneY[] = { bounds.bottom() - 7, bounds.bottom() - 14,
+                                  bounds.bottom() - 21, bounds.bottom() - 28,
+                                  bounds.bottom() - 35 };
+            const int usableWidth = qMax(1, bounds.width() - 8);
+            auto hitKeyframe = [&](const auto &frames, int lane) -> qint64 {
+                if (qAbs(pos.y() - laneY[lane]) > 6) return -1;
+                for (const auto &frame : frames) {
+                    const double relative = qBound(0.0,
+                        static_cast<double>(frame.timeMs) / clip.durationMs, 1.0);
+                    const int x = bounds.left() + 4 + qRound(relative * usableWidth);
+                    if (qAbs(pos.x() - x) <= 7) return frame.timeMs;
+                }
+                return -1;
+            };
+            const qint64 timelineTime = clip.timelineStartMs;
+            bool removed = false;
+            qint64 localTime = hitKeyframe(clip.brightnessKeyframes, 0);
+            if (localTime >= 0) removed = removeBrightnessKeyframeAt(clip.id, timelineTime + localTime);
+            else if ((localTime = hitKeyframe(clip.contrastKeyframes, 1)) >= 0)
+                removed = removeContrastKeyframeAt(clip.id, timelineTime + localTime);
+            else if ((localTime = hitKeyframe(clip.saturationKeyframes, 2)) >= 0)
+                removed = removeSaturationKeyframeAt(clip.id, timelineTime + localTime);
+            else if ((localTime = hitKeyframe(clip.opacityKeyframes, 3)) >= 0)
+                removed = removeOpacityKeyframeAt(clip.id, timelineTime + localTime);
+            else if ((localTime = hitKeyframe(clip.transformKeyframes, 4)) >= 0)
+                removed = removeTransformKeyframeAt(clip.id, timelineTime + localTime);
+            if (removed) {
+                m_selectedClip = indexForClipId(clip.id);
+                update();
+                event->accept();
+                return;
+            }
+        }
+    }
+
     if (event->button() == Qt::LeftButton) {
         const QPoint pos = event->position().toPoint();
         const int controlTrack = (pos.y() - kTrackTop) / (kTrackHeight + kTrackGap);
