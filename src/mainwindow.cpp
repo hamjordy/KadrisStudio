@@ -924,6 +924,33 @@ void MainWindow::buildInterface()
         });
     inspectorLayout->addWidget(lookPresetCombo);
 
+    auto *colorDock = new QDockWidget("Color", this);
+    colorDock->setObjectName("colorDock");
+    colorDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
+                               | Qt::BottomDockWidgetArea);
+    colorDock->setMinimumWidth(220);
+    auto *colorPanel = new QWidget(colorDock);
+    auto *colorLayout = new QVBoxLayout(colorPanel);
+    colorLayout->setSpacing(8);
+    const int colorStart = inspectorLayout->indexOf(colorHeading);
+    const int colorEnd = inspectorLayout->indexOf(lookPresetCombo);
+    if (colorStart >= 0 && colorEnd >= colorStart) {
+        const int colorItemCount = colorEnd - colorStart + 1;
+        for (int item = 0; item < colorItemCount; ++item) {
+            QLayoutItem *layoutItem = inspectorLayout->takeAt(colorStart);
+            if (!layoutItem) continue;
+            if (QWidget *widget = layoutItem->widget()) {
+                colorLayout->addWidget(widget);
+                delete layoutItem;
+            } else {
+                colorLayout->addItem(layoutItem);
+            }
+        }
+    }
+    colorLayout->addStretch(1);
+    colorDock->setWidget(colorPanel);
+    addDockWidget(Qt::RightDockWidgetArea, colorDock);
+
     auto *effectsHeading = new QLabel("EFFECTS BROWSER");
     effectsHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(effectsHeading);
@@ -2487,7 +2514,9 @@ void MainWindow::buildMenus()
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
         auto *timeline = findChild<QDockWidget *>("timelineDock");
         auto *markers = findChild<QDockWidget *>("timelineMarkersDock");
-        for (auto *dock : {media, inspector, mixer, timeline, markers})
+        auto *color = findChild<QDockWidget *>("colorDock");
+        auto *effects = findChild<QDockWidget *>("effectsDock");
+        for (auto *dock : {media, inspector, color, effects, mixer, timeline, markers})
             if (dock) dock->show();
         if (media && inspector) splitDockWidget(media, inspector, Qt::Horizontal);
         // Keep the utility panels in their shared tab group; splitting them
@@ -2499,6 +2528,7 @@ void MainWindow::buildMenus()
     connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", false);
         showDock("inspectorDock", false);
+        showDock("colorDock", false);
         showDock("effectsDock", true);
         showDock("audioMixerDock", false);
         showDock("timelineDock", true);
@@ -2512,20 +2542,22 @@ void MainWindow::buildMenus()
     });
     connect(colorWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", true);
-        showDock("inspectorDock", true);
+        showDock("inspectorDock", false);
+        showDock("colorDock", true);
         showDock("effectsDock", false);
         showDock("audioMixerDock", false);
         showDock("timelineDock", true);
         showDock("timelineMarkersDock", true);
         if (auto *media = findChild<QDockWidget *>("mediaDock"))
             media->raise();
-        if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
-            inspector->raise();
+        if (auto *color = findChild<QDockWidget *>("colorDock"))
+            color->raise();
         statusBar()->showMessage("Color workspace", 2500);
     });
     connect(audioWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", true);
         showDock("inspectorDock", false);
+        showDock("colorDock", false);
         showDock("effectsDock", false);
         showDock("audioMixerDock", true);
         showDock("timelineDock", true);
@@ -2535,7 +2567,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Audio workspace", 2500);
     });
     connect(resetWorkspace, &QAction::triggered, this, [this, showDock]() {
-        for (const char *name : {"mediaDock", "inspectorDock", "effectsDock", "audioMixerDock",
+        for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioMixerDock",
                                  "timelineDock", "timelineMarkersDock"})
             showDock(name, true);
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
@@ -2547,7 +2579,7 @@ void MainWindow::buildMenus()
     });
 
     QMenu *windowMenu = menuBar()->addMenu("&Window");
-    for (const char *name : {"mediaDock", "inspectorDock", "effectsDock", "audioMixerDock",
+    for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
             windowMenu->addAction(dock->toggleViewAction());
