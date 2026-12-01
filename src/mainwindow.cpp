@@ -952,6 +952,100 @@ void MainWindow::buildInterface()
         });
     inspectorLayout->addWidget(resetEffects);
 
+    auto *copyEffectsButton = new QPushButton("Copy Effects from Selected Clip");
+    auto *pasteEffectsButton = new QPushButton("Paste Effects to Selected Clip");
+    pasteEffectsButton->setEnabled(false);
+    inspectorLayout->addWidget(copyEffectsButton);
+    inspectorLayout->addWidget(pasteEffectsButton);
+    connect(copyEffectsButton, &QPushButton::clicked, this,
+        [this, pasteEffectsButton]() {
+            TimelineWidget::ClipInfo clip;
+            if (!m_timeline->selectedClipInfo(&clip) || clip.track >= 3) {
+                statusBar()->showMessage("Select a video clip to copy its effects", 3500);
+                return;
+            }
+            m_copiedEffectSettings = {
+                {"brightness", clip.brightness}, {"contrast", clip.contrast},
+                {"saturation", clip.saturation}, {"shadows", clip.shadows},
+                {"midtones", clip.midtones}, {"highlights", clip.highlights},
+                {"redCurve", clip.redCurve}, {"greenCurve", clip.greenCurve},
+                {"blueCurve", clip.blueCurve}, {"scale", clip.scale},
+                {"positionX", clip.positionX}, {"positionY", clip.positionY},
+                {"opacity", clip.opacity}, {"blur", clip.blur},
+                {"sharpen", clip.sharpen}, {"vignette", clip.vignette},
+                {"blendMode", clip.blendMode}
+            };
+            pasteEffectsButton->setEnabled(true);
+            statusBar()->showMessage("Clip effects copied — select another video clip and paste", 4000);
+        });
+    connect(pasteEffectsButton, &QPushButton::clicked, this, [this]() {
+        TimelineWidget::ClipInfo clip;
+        if (m_copiedEffectSettings.isEmpty()
+            || !m_timeline->selectedClipInfo(&clip) || clip.track >= 3) {
+            statusBar()->showMessage("Select a video clip before pasting effects", 3500);
+            return;
+        }
+        const int id = clip.id;
+        const auto value = [this](const char *key, int fallback) {
+            return m_copiedEffectSettings.value(QLatin1String(key)).toInt(fallback);
+        };
+        m_timeline->setClipColorSettings(id,
+            value("brightness", clip.brightness), value("contrast", clip.contrast),
+            value("saturation", clip.saturation), value("shadows", clip.shadows),
+            value("midtones", clip.midtones), value("highlights", clip.highlights),
+            value("redCurve", clip.redCurve), value("greenCurve", clip.greenCurve),
+            value("blueCurve", clip.blueCurve));
+        m_timeline->setClipTransformSettings(id, value("scale", clip.scale),
+            value("positionX", clip.positionX), value("positionY", clip.positionY));
+        m_timeline->setClipOpacity(id, value("opacity", clip.opacity));
+        m_timeline->setClipImageEffects(id, value("blur", clip.blur),
+            value("sharpen", clip.sharpen), value("vignette", clip.vignette));
+        m_timeline->setClipBlendMode(id, value("blendMode", clip.blendMode));
+        if (m_timeline->selectedClipInfo(&clip)) {
+            for (int i = 0; i < 9; ++i) {
+                const QSignalBlocker blocker(m_clipColorSliders[i]);
+                const int settings[] = {clip.brightness, clip.contrast, clip.saturation,
+                    clip.shadows, clip.midtones, clip.highlights,
+                    clip.redCurve, clip.greenCurve, clip.blueCurve};
+                m_clipColorSliders[i]->setValue(settings[i]);
+            }
+            const int transform[] = {clip.scale, clip.positionX, clip.positionY};
+            for (int i = 0; i < 3; ++i) {
+                const QSignalBlocker blocker(m_clipTransformSliders[i]);
+                m_clipTransformSliders[i]->setValue(transform[i]);
+            }
+            {
+                const QSignalBlocker opacityBlocker(m_clipOpacitySlider);
+                const QSignalBlocker blendBlocker(m_clipBlendModeCombo);
+                m_clipOpacitySlider->setValue(clip.opacity);
+                m_clipBlendModeCombo->setCurrentIndex(clip.blendMode);
+            }
+            const int effects[] = {clip.blur, clip.sharpen, clip.vignette};
+            for (int i = 0; i < 3; ++i) {
+                const QSignalBlocker blocker(m_imageEffectSliders[i]);
+                m_imageEffectSliders[i]->setValue(effects[i]);
+            }
+            if (m_appliedEffectsList) {
+                const QSignalBlocker blocker(m_appliedEffectsList);
+                for (int i = 0; i < m_appliedEffectsList->count(); ++i) {
+                    QListWidgetItem *item = m_appliedEffectsList->item(i);
+                    const QString name = item->data(Qt::UserRole).toString();
+                    const int effectValue = name == "Blur" ? clip.blur
+                        : name == "Sharpen" ? clip.sharpen : clip.vignette;
+                    item->setCheckState(effectValue > 0 ? Qt::Checked : Qt::Unchecked);
+                }
+            }
+            m_monitor->setTrackTransform(clip.track, clip.scale, clip.positionX, clip.positionY);
+            m_monitor->setTrackOpacity(clip.track, clip.opacity);
+            m_monitor->setTrackBlendMode(clip.track, clip.blendMode);
+            m_monitor->setTrackImageEffects(clip.track, clip.blur, clip.sharpen, clip.vignette);
+            m_monitor->setTrackColorGrade(clip.track, clip.brightness, clip.contrast,
+                clip.saturation, clip.shadows, clip.midtones, clip.highlights,
+                clip.redCurve, clip.greenCurve, clip.blueCurve);
+        }
+        statusBar()->showMessage("Copied effects pasted to selected clip", 3500);
+    });
+
     auto *resetColor = new QPushButton("Reset Color Correction");
     connect(resetColor, &QPushButton::clicked, this,
         [brightnessSlider, contrastSlider, saturationSlider, shadowWheel, midtoneWheel, highlightWheel, redCurve, greenCurve, blueCurve]() {
