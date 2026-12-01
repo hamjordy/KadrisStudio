@@ -225,6 +225,11 @@ int main(int argc, char **argv)
     TimelineWidget nestedReloaded;
     nestedReloaded.fromJson(nestedSaved);
     assert(nestedReloaded.toJson() == nestedSaved);
+    assert(nestedReloaded.renameSelectedNestedSequence("Opening Credits"));
+    QJsonArray renamedNested = nestedReloaded.toJson();
+    assert(renamedNested.first().toObject().value("nestedName").toString() == "Opening Credits");
+    assert(!nestedReloaded.renameSelectedNestedSequence("   "));
+    nestedReloaded.fromJson(nestedSaved);
     nestedReloaded.setTrackGroup(4, "Parent FX");
     QJsonArray parentTrackSettings = nestedReloaded.trackStatesToJson();
     QJsonObject parentTrackFive = parentTrackSettings.at(4).toObject();
