@@ -1620,6 +1620,31 @@ void MainWindow::buildMenus()
     });
 
 
+
+    auto *rippleTrimAction = clip->addAction("Ripple Trim Selected Clip...");
+    rippleTrimAction->setStatusTip("Change the selected clip duration and move following clips on the edited and sync-locked tracks");
+    connect(rippleTrimAction, &QAction::triggered, this, [this]() {
+        TimelineWidget::ClipInfo selected;
+        if (!m_timeline->selectedClipInfo(&selected)) {
+            statusBar()->showMessage("Select a clip to ripple trim", 3000);
+            return;
+        }
+        const double frameMs = 1000.0 * m_timeline->frameRateDenominator()
+            / m_timeline->frameRateNumerator();
+        const int currentFrames = qMax(1, qRound(static_cast<double>(selected.durationMs) / frameMs));
+        bool accepted = false;
+        const int deltaFrames = QInputDialog::getInt(this, "Ripple Trim",
+            QString("Change clip duration by frames (positive = extend, negative = shorten; current: %1):")
+                .arg(currentFrames), 1, -100000, 100000, 1, &accepted);
+        if (!accepted || deltaFrames == 0) return;
+        const qint64 deltaMs = qRound64(static_cast<double>(deltaFrames) * frameMs);
+        if (!m_timeline->rippleTrimClip(selected.id, deltaMs))
+            statusBar()->showMessage("Ripple trim unavailable: check source media, track locks, and sync-locked tracks", 5000);
+        else
+            statusBar()->showMessage("Ripple trim applied; following clips moved to preserve the edit", 3500);
+    });
+
+
     QMenu *view = menuBar()->addMenu("&View");
     auto *zoomInAction = view->addAction("Zoom Timeline In");
     zoomInAction->setShortcut(QKeySequence("Ctrl++"));
