@@ -3251,11 +3251,13 @@ bool MainWindow::createProjectBackup(const QString &path)
 
     // Keep backups beside the project so relative media paths remain valid when restored.
     QDir backups(projectInfo.absolutePath());
-    QFileInfoList files = backups.entryInfoList(
+    const QFileInfoList files = backups.entryInfoList(
         QStringList{backupPattern}, QDir::Files, QDir::Name);
-    while (files.size() > 10) {
-        const QFileInfo oldest = files.takeFirst();
-        if (!QFile::remove(oldest.absoluteFilePath())) {
+    QStringList backupPaths;
+    for (const QFileInfo &file : files)
+        backupPaths.append(file.absoluteFilePath());
+    for (const QString &oldestPath : KadrisProject::backupPathsToPrune(backupPaths, 10)) {
+        if (!QFile::remove(oldestPath)) {
             statusBar()->showMessage("Project backup created, but an old backup could not be pruned", 6000);
             break;
         }
