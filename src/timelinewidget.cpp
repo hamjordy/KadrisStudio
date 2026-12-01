@@ -131,7 +131,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
 {
     setObjectName("timelineCanvas");
     setMinimumSize(1100, 270);
-    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
     setToolTip("Track controls: T = target, L = lock, S = sync lock, M = mute");
     setFocusPolicy(Qt::StrongFocus);
