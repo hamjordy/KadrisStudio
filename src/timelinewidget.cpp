@@ -626,6 +626,36 @@ bool TimelineWidget::selectedClipInfo(ClipInfo *result) const
     return true;
 }
 
+bool TimelineWidget::setClipTimingSettings(int clipId, qint64 timelineStartMs,
+                                                   qint64 sourceInMs, qint64 durationMs)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0 || timelineStartMs < 0 || sourceInMs < 0 || durationMs < 250)
+        return false;
+
+    Clip &clip = m_clips[index];
+    if (isTrackLocked(clip.track) || clip.playbackRate <= 0.0)
+        return false;
+
+    const qint64 snappedStart = m_timebase.snapMilliseconds(timelineStartMs);
+    const qint64 snappedSourceIn = m_timebase.snapMilliseconds(sourceInMs);
+    const qint64 snappedDuration = m_timebase.snapMilliseconds(durationMs);
+    if (snappedDuration < 250) return false;
+
+    const qint64 sourceSpan = qRound64(snappedDuration * clip.playbackRate);
+    if (clip.durationKnown && clip.sourceDurationMs > 0
+        && (snappedSourceIn > clip.sourceDurationMs
+            || sourceSpan > clip.sourceDurationMs - snappedSourceIn))
+        return false;
+
+    clip.timelineStartMs = snappedStart;
+    clip.sourceInMs = snappedSourceIn;
+    clip.durationMs = snappedDuration;
+    update();
+    emit timelineEdited();
+    return true;
+}
+
 bool TimelineWidget::setClipColorSettings(int clipId, int brightness, int contrast, int saturation,
                                               int shadows, int midtones, int highlights,
                                               int redCurve, int greenCurve, int blueCurve)
