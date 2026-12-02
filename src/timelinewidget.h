@@ -216,6 +216,7 @@ private:
     int clipIndexAt(const QPoint &position) const;
     int trackAt(int y) const;
     qint64 timeAt(int x) const;
+    qint64 snapDropTime(qint64 timeMs, int track) const;
     void updateCanvasSize();
     void probeMediaDuration(int clipId, const QString &path);
     void addDroppedFilesSequentially(const QStringList &paths, int targetTrack,
