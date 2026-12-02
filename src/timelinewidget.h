@@ -62,7 +62,7 @@ public:
         int videoTransitionInMs = 0, videoTransitionOutMs = 0;
     };
 
-    void addClip(const QString &path);
+    void addClip(const QString &path, int targetTrack = -1, qint64 timelineStartMs = -1);
     void setFrameRate(int numerator, int denominator);
     int frameRateNumerator() const;
     int frameRateDenominator() const;
