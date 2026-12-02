@@ -19,26 +19,6 @@
 #include <QMimeData>
 #include <QUrl>
 
-class MediaLibraryTreeWidget final : public QTreeWidget
-{
-public:
-    using QTreeWidget::QTreeWidget;
-
-protected:
-    QMimeData *mimeData(const QList<QTreeWidgetItem *> items) const override
-    {
-        auto *data = new QMimeData;
-        QList<QUrl> urls;
-        for (QTreeWidgetItem *item : items) {
-            if (!item || !item->parent()) continue;
-            const QString path = item->data(0, Qt::UserRole).toString();
-            if (!path.isEmpty() && QFileInfo::exists(path))
-                urls.append(QUrl::fromLocalFile(path));
-        }
-        if (!urls.isEmpty()) data->setUrls(urls);
-        return data;
-    }
-};
 #include <QMap>
 #include <QBrush>
 #include <QColor>
@@ -93,6 +73,27 @@ protected:
 #include <QVideoSink>
 #include <QVideoFrame>
 #include <QUrl>
+
+class MediaLibraryTreeWidget final : public QTreeWidget
+{
+public:
+    using QTreeWidget::QTreeWidget;
+
+protected:
+    QMimeData *mimeData(const QList<QTreeWidgetItem *> items) const override
+    {
+        auto *data = new QMimeData;
+        QList<QUrl> urls;
+        for (QTreeWidgetItem *item : items) {
+            if (!item || !item->parent()) continue;
+            const QString path = item->data(0, Qt::UserRole).toString();
+            if (!path.isEmpty() && QFileInfo::exists(path))
+                urls.append(QUrl::fromLocalFile(path));
+        }
+        if (!urls.isEmpty()) data->setUrls(urls);
+        return data;
+    }
+};
 
 #include <cmath>
 #include <memory>
