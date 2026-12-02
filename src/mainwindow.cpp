@@ -28,6 +28,7 @@
 #include <QFileInfo>
 #include <QFrame>
 #include <QDir>
+#include <QDirIterator>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QJsonArray>
@@ -768,6 +769,28 @@ void MainWindow::buildInterface()
     sortOrder->setToolTip("Sort the Media Library.");
     mediaControls->addWidget(typeFilter, 1);
     mediaControls->addWidget(sortOrder, 1);
+    auto *importFolderButton = new QPushButton("Add Folder…", mediaPanel);
+    importFolderButton->setToolTip("Recursively import supported media from a folder");
+    mediaControls->addWidget(importFolderButton);
+    connect(importFolderButton, &QPushButton::clicked, this, [this]() {
+        const QString folder = QFileDialog::getExistingDirectory(this, "Import Media Folder");
+        if (folder.isEmpty()) return;
+        const QStringList filters = {
+            "*.mp4", "*.mov", "*.mkv", "*.avi", "*.webm", "*.m4v", "*.wmv",
+            "*.mp3", "*.wav", "*.aac", "*.flac", "*.ogg", "*.m4a", "*.wma",
+            "*.png", "*.jpg", "*.jpeg", "*.tif", "*.tiff", "*.bmp", "*.gif", "*.webp"
+        };
+        QDirIterator iterator(folder, filters, QDir::Files, QDirIterator::Subdirectories);
+        int imported = 0;
+        while (iterator.hasNext()) {
+            const QString mediaPath = iterator.next();
+            if (m_mediaPaths.contains(mediaPath)) continue;
+            addMediaPath(mediaPath);
+            ++imported;
+        }
+        statusBar()->showMessage(
+            QString("Imported %1 new media item(s) from folder").arg(imported), 5000);
+    });
     mediaLayout->addLayout(mediaControls);
 
     m_mediaList = new QTreeWidget(mediaPanel);
@@ -777,6 +800,35 @@ void MainWindow::buildInterface()
     m_mediaList->setColumnWidth(0, 150);
     m_mediaList->setColumnWidth(1, 60);
     m_mediaList->setSortingEnabled(true);
+    m_mediaList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_mediaList, &QTreeWidget::customContextMenuRequested, this,
+        [this](const QPoint &position) {
+            QTreeWidgetItem *item = m_mediaList->itemAt(position);
+            if (!item) return;
+            QTreeWidgetItem *folder = item->parent() ? item->parent() : item;
+            if (folder->data(0, Qt::UserRole + 1).toString().isEmpty()) return;
+            QMenu menu(this);
+            QAction *renameAction = menu.addAction("Rename Folder Display Name…");
+            QAction *removeAction = menu.addAction("Remove Folder from Library");
+            QAction *chosen = menu.exec(m_mediaList->viewport()->mapToGlobal(position));
+            if (chosen == renameAction) {
+                bool accepted = false;
+                const QString name = QInputDialog::getText(this, "Rename Folder",
+                    "Display name:", QLineEdit::Normal, folder->text(0), &accepted).trimmed();
+                if (accepted && !name.isEmpty()) folder->setText(0, name);
+            } else if (chosen == removeAction) {
+                const auto answer = QMessageBox::question(this, "Remove Folder",
+                    "Remove all media from this folder from the project library?\n"
+                    "Files on disk will not be deleted.",
+                    QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+                if (answer != QMessageBox::Yes) return;
+                for (int child = folder->childCount() - 1; child >= 0; --child)
+                    m_mediaPaths.removeAll(folder->child(child)->data(0, Qt::UserRole).toString());
+                delete folder;
+                m_projectDirty = true;
+                statusBar()->showMessage("Folder removed from the Media Library; source files were kept", 5000);
+            }
+        });
     auto refreshMediaView = [this, mediaSearch, typeFilter, sortOrder]() {
         const QString query = mediaSearch->text().trimmed();
         const int type = typeFilter->currentIndex();
