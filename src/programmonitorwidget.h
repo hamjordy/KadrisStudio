@@ -4,6 +4,8 @@
 #include <QString>
 #include <QWidget>
 
+class QMouseEvent;
+
 #include <array>
 
 class QPaintEvent;
@@ -19,6 +21,10 @@ public:
     void clearFrame(int track);
     void clearAllFrames();
     void setCaption(const QString &caption);
+    void setMulticamView(bool enabled, int parentTrack, int activeAngle);
+
+signals:
+    void multicamAngleSelected(int angle);
     void setColorCorrection(int brightness, int contrast, int saturation);
     void setColorWheels(int shadows, int midtones, int highlights);
     void setRgbCurves(int red, int green, int blue);
@@ -33,6 +39,7 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
 
 private:
     void rebuildCorrectedFrames();
@@ -52,4 +59,7 @@ private:
     struct ImageEffects { int blur = 0; int sharpen = 0; int vignette = 0; };
     std::array<ImageEffects, kLayerCount> m_imageEffects;
     QString m_caption;
+    bool m_multicamView = false;
+    int m_multicamParentTrack = 0;
+    int m_multicamActiveAngle = 0;
 };

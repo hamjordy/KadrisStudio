@@ -27,3 +27,5 @@ This is an early prototype. A full non-linear editing engine, sequence rendering
 - Multicam live angle switching: multicamera source identity is persisted, resolved through nested sequences, and preview/playback can select Camera 1–3 using Ctrl+Alt+1/2/3 without changing the edit or audio sync.
 
 - Added regression coverage for multicam angle selection, including save/restore and nested angle metadata propagation.
+
+- Program Monitor multicamera view: displays three synchronized camera inputs side-by-side, highlights the active program angle, and allows direct angle selection by clicking a camera tile; all camera streams remain available while the selected angle is switched.

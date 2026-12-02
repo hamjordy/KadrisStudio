@@ -808,6 +808,13 @@ void MainWindow::buildInterface()
     layout->addLayout(header);
 
     m_monitor = new ProgramMonitorWidget(central);
+    connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
+        [this](int angle) {
+            m_multicamActiveAngle = angle;
+            if (m_sequencePlaying) syncVideoTracks();
+            else refreshPausedTimelinePreview();
+            statusBar()->showMessage(QString("Program switched to Camera %1").arg(angle + 1), 2500);
+        });
     m_monitor->setMinimumSize(360, 220);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
@@ -4555,6 +4562,10 @@ void MainWindow::refreshPausedTimelinePreview()
         const QVector<TimelineWidget::ClipInfo> clips =
             m_timeline->isTrackMuted(parentTrack) ? QVector<TimelineWidget::ClipInfo>()
                 : m_timeline->clipsAtTimeOnTrack(m_sequencePositionMs, parentTrack);
+        const bool multicamActive = std::any_of(clips.cbegin(), clips.cend(),
+            [](const TimelineWidget::ClipInfo &clip) { return clip.multicamSource; });
+        if (parentTrack == 0)
+            m_monitor->setMulticamView(multicamActive, parentTrack, m_multicamActiveAngle);
         for (int childLayer = 0; childLayer < 3; ++childLayer) {
             const int slot = parentTrack * 3 + childLayer;
             auto *player = m_videoTrackPlayers[slot];
@@ -4563,8 +4574,7 @@ void MainWindow::refreshPausedTimelinePreview()
             for (const auto &candidate : clips) {
                 const int candidateLayer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
                 if (candidateLayer == childLayer
-                    && TimelineWidget::isMulticamAngleVisible(candidate.multicamSource,
-                        candidateLayer, m_multicamActiveAngle)) {
+                    ) {
                     clip = candidate; found = true;
                 }
             }
@@ -4704,6 +4714,10 @@ void MainWindow::syncVideoTracks()
         const QVector<TimelineWidget::ClipInfo> clips =
             m_timeline->isTrackMuted(parentTrack) ? QVector<TimelineWidget::ClipInfo>()
                 : m_timeline->clipsAtTimeOnTrack(m_sequencePositionMs, parentTrack);
+        const bool multicamActive = std::any_of(clips.cbegin(), clips.cend(),
+            [](const TimelineWidget::ClipInfo &clip) { return clip.multicamSource; });
+        if (parentTrack == 0)
+            m_monitor->setMulticamView(multicamActive, parentTrack, m_multicamActiveAngle);
         for (int childLayer = 0; childLayer < 3; ++childLayer) {
             const int slot = parentTrack * 3 + childLayer;
             auto *player = m_videoTrackPlayers[slot];
@@ -4712,8 +4726,7 @@ void MainWindow::syncVideoTracks()
             for (const auto &candidate : clips) {
                 const int candidateLayer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
                 if (candidateLayer == childLayer
-                    && TimelineWidget::isMulticamAngleVisible(candidate.multicamSource,
-                        candidateLayer, m_multicamActiveAngle)) {
+                    ) {
                     clip = candidate; found = true;
                 }
             }
@@ -4804,8 +4817,7 @@ void MainWindow::handleVideoTrackStatus(int slot)
         for (const auto &candidate : clips) {
             const int layer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
             if (layer == childLayer
-                && TimelineWidget::isMulticamAngleVisible(candidate.multicamSource,
-                    layer, m_multicamActiveAngle)) {
+                ) {
                 if (out) *out = candidate;
                 return true;
             }

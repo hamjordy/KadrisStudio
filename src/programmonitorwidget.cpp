@@ -5,6 +5,7 @@
 #include <QFont>
 #include <QPainter>
 #include <QPaintEvent>
+#include <QMouseEvent>
 #include <QPointF>
 #include <QRectF>
 #include <QStringList>
@@ -51,6 +52,26 @@ void ProgramMonitorWidget::setCaption(const QString &caption)
 {
     m_caption = caption;
     update();
+}
+
+void ProgramMonitorWidget::setMulticamView(bool enabled, int parentTrack, int activeAngle)
+{
+    m_multicamView = enabled;
+    m_multicamParentTrack = qBound(0, parentTrack, 2);
+    m_multicamActiveAngle = qBound(0, activeAngle, 2);
+    update();
+}
+
+void ProgramMonitorWidget::mousePressEvent(QMouseEvent *event)
+{
+    if (m_multicamView && event->button() == Qt::LeftButton) {
+        const int angle = qBound(0, static_cast<int>(event->position().x()
+            * 3.0 / qMax(1, width())), 2);
+        emit multicamAngleSelected(angle);
+        event->accept();
+        return;
+    }
+    QWidget::mousePressEvent(event);
 }
 
 void ProgramMonitorWidget::setColorCorrection(int brightness, int contrast, int saturation)
@@ -273,6 +294,47 @@ void ProgramMonitorWidget::paintEvent(QPaintEvent *event)
     const QRectF target = QRectF(rect()).adjusted(8, 8, -8, -8);
     bool drewFrame = false;
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+    if (m_multicamView) {
+        const qreal gap = 6.0;
+        const qreal tileWidth = (target.width() - gap * 2.0) / 3.0;
+        for (int angle = 0; angle < 3; ++angle) {
+            const QRectF tile(target.left() + angle * (tileWidth + gap),
+                              target.top(), tileWidth, target.height());
+            const QImage &frame = m_correctedFrames[static_cast<size_t>(
+                m_multicamParentTrack * 3 + angle)];
+            painter.fillRect(tile, QColor("#10141c"));
+            if (!frame.isNull()) {
+                const QSize scaled = frame.size().scaled(tile.size().toSize(), Qt::KeepAspectRatio);
+                const QRectF imageRect(tile.center().x() - scaled.width() / 2.0,
+                    tile.center().y() - scaled.height() / 2.0,
+                    scaled.width(), scaled.height());
+                painter.drawImage(imageRect, frame);
+                drewFrame = true;
+            } else {
+                painter.setPen(QColor("#aeb7c6"));
+                painter.drawText(tile, Qt::AlignCenter, QString("CAMERA %1\\nWaiting for video").arg(angle + 1));
+            }
+            painter.fillRect(QRectF(tile.left(), tile.bottom() - 26, tile.width(), 26),
+                QColor(8, 11, 18, 220));
+            painter.setPen(angle == m_multicamActiveAngle
+                ? QColor("#d7b8ff") : QColor("#c5cbd6"));
+            painter.drawText(QRectF(tile.left() + 8, tile.bottom() - 24,
+                tile.width() - 16, 22), Qt::AlignVCenter | Qt::AlignLeft,
+                QString("CAMERA %1%2").arg(angle + 1)
+                    .arg(angle == m_multicamActiveAngle ? "  • PROGRAM" : ""));
+            painter.setPen(QPen(angle == m_multicamActiveAngle
+                ? QColor("#a66cff") : QColor("#465064"), angle == m_multicamActiveAngle ? 3 : 1));
+            painter.drawRect(tile);
+        }
+        painter.setPen(QPen(QColor("#65419b"), 1));
+        painter.drawRect(rect().adjusted(0, 0, -1, -1));
+        if (!drewFrame) {
+            painter.setPen(QColor("#c6a5f5"));
+            painter.drawText(target, Qt::AlignCenter, "MULTICAMERA  •  WAITING FOR INPUTS");
+        }
+        return;
+    }
 
     // Lower-numbered tracks are painted first; higher tracks composite above them.
     for (size_t trackIndex = 0; trackIndex < m_correctedFrames.size(); ++trackIndex) {

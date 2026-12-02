@@ -11,6 +11,8 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     ProgramMonitorWidget monitor;
     monitor.resize(480, 270);
+    QObject::connect(&monitor, &ProgramMonitorWidget::multicamAngleSelected,
+        [&monitor](int angle) { monitor.setMulticamView(true, 0, angle); });
 
     QImage redFrame(8, 8, QImage::Format_ARGB32);
     redFrame.fill(qRgb(240, 20, 10));
@@ -148,6 +150,26 @@ int main(int argc, char **argv)
     const QColor nestedBase = rendered.pixelColor(rendered.width() / 2,
                                                    rendered.height() / 2);
     assert(nestedBase.green() > 150 && nestedBase.blue() < 60);
+
+    // Multicam monitor displays all three camera feeds and marks the selected program angle.
+    monitor.clearAllFrames();
+    QImage greenFrame(8, 8, QImage::Format_ARGB32);
+    greenFrame.fill(qRgb(20, 220, 40));
+    monitor.setFrame(0, redFrame);
+    monitor.setFrame(1, greenFrame);
+    monitor.setFrame(2, blueFrame);
+    monitor.setMulticamView(true, 0, 1);
+    rendered.fill(Qt::black);
+    monitor.render(&rendered);
+    assert(rendered.pixelColor(80, 130).red() > 200);
+    assert(rendered.pixelColor(240, 130).green() > 180);
+    assert(rendered.pixelColor(400, 130).blue() > 200);
+    QMouseEvent chooseCameraThree(QEvent::MouseButtonPress, QPointF(400, 130),
+        Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&monitor, &chooseCameraThree);
+    rendered.fill(Qt::black);
+    monitor.render(&rendered);
+    assert(rendered.pixelColor(400, 130).blue() > 200);
 
     return 0;
 }
