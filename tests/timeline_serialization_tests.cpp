@@ -905,5 +905,40 @@ int main(int argc, char **argv)
     assert(explicitlySelectedClip.id == 502);
     assert(selectionSignalCount == 1);
 
+    // Ripple Trim must be atomic when a sync-locked destination track is locked.
+    QJsonArray lockedRippleInput{
+        QJsonObject{{"id", 991}, {"path", replacementPath}, {"track", 0},
+            {"timelineStartMs", 0}, {"durationMs", 5000}},
+        QJsonObject{{"id", 992}, {"path", replacementPath}, {"track", 0},
+            {"timelineStartMs", 5000}, {"durationMs", 3000}},
+        QJsonObject{{"id", 993}, {"path", replacementPath}, {"track", 1},
+            {"timelineStartMs", 6000}, {"durationMs", 2000}}
+    };
+    TimelineWidget lockedRippleTimeline;
+    lockedRippleTimeline.fromJson(lockedRippleInput);
+    QJsonArray lockedRippleStates = lockedRippleTimeline.trackStatesToJson();
+    QJsonObject lockedRippleSyncTrack = lockedRippleStates.at(1).toObject();
+    lockedRippleSyncTrack.insert("syncLocked", true);
+    lockedRippleSyncTrack.insert("locked", true);
+    lockedRippleStates[1] = lockedRippleSyncTrack;
+    lockedRippleTimeline.trackStatesFromJson(lockedRippleStates);
+    const QJsonArray lockedRippleBefore = lockedRippleTimeline.toJson();
+    assert(!lockedRippleTimeline.rippleTrimClip(991, 1000));
+    assert(lockedRippleTimeline.toJson() == lockedRippleBefore);
+
+    // Ripple Trim respects the source out-point and does not move later clips
+    // when the requested extension cannot be satisfied.
+    QJsonArray boundedRippleInput{
+        QJsonObject{{"id", 994}, {"path", replacementPath}, {"track", 0},
+            {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 5000},
+            {"durationKnown", true}, {"sourceDurationMs", 6000}},
+        QJsonObject{{"id", 995}, {"path", replacementPath}, {"track", 0},
+            {"timelineStartMs", 5000}, {"durationMs", 2000}}
+    };
+    TimelineWidget boundedRippleTimeline;
+    boundedRippleTimeline.fromJson(boundedRippleInput);
+    assert(!boundedRippleTimeline.rippleTrimClip(994, 1000));
+    assert(boundedRippleTimeline.toJson() == boundedRippleInput);
+
     return 0;
 }
