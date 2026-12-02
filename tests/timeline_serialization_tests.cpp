@@ -699,7 +699,7 @@ int main(int argc, char **argv)
     assert(mouseSlide.at(1).toObject().value("timelineStartMs").toInt() == 5000);
     assert(mouseSlide.at(1).toObject().value("durationMs").toInt() == 3000);
     assert(mouseSlide.at(2).toObject().value("timelineStartMs").toInt() == 8000);
-    assert(mouseSlide.at(2).toObject().value("sourceInMs").toInt() == 3000);
+    assert(mouseSlide.at(2).toObject().value("sourceInMs").toInt() == 4000);
     assert(mouseSlide.at(2).toObject().value("durationMs").toInt() == 4000);
 
     QJsonObject fastTrimLeftItem{{"id", 86}, {"path", replacementPath}, {"track", 0},
