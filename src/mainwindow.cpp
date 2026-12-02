@@ -2323,6 +2323,15 @@ void MainWindow::buildMenus()
     redoAction->setShortcutContext(Qt::ApplicationShortcut);
     redoAction->setStatusTip("Redo the last undone timeline or Inspector change");
     connect(redoAction, &QAction::triggered, this, &MainWindow::redoTimelineEdit);
+    edit->addSeparator();
+    auto *snappingAction = edit->addAction("Timeline Snapping");
+    snappingAction->setCheckable(true);
+    snappingAction->setChecked(m_timeline->isSnappingEnabled());
+    snappingAction->setShortcut(QKeySequence("S"));
+    snappingAction->setShortcutContext(Qt::ApplicationShortcut);
+    snappingAction->setStatusTip("Toggle magnetic snapping to clip edges and sequence markers");
+    connect(snappingAction, &QAction::toggled, m_timeline,
+            &TimelineWidget::setSnappingEnabled);
 
     // Dedicated Clip menu: keep common clip-level operations separate from
     // sequence-wide commands, as expected in a professional NLE workflow.
