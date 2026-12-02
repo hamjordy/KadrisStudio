@@ -13,6 +13,9 @@ static double applyKeyframeInterpolation(double t, int mode)
 #include "frame_timebase.h"
 
 #include <QFile>
+#include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QFileInfo>
 #include <QtEndian>
 #include <cstring>
@@ -144,6 +147,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
     setMinimumSize(760, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
+    setAcceptDrops(true);
     setToolTip("Ctrl+= = zoom in; Ctrl+- = zoom out; Ctrl+0 = reset zoom; Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate; Ctrl+K = split; Shift+Delete = ripple delete; Delete = remove; track controls: T = target, L = lock, S = sync lock, M = mute");
     setFocusPolicy(Qt::StrongFocus);
 }
@@ -2327,6 +2331,52 @@ QString TimelineWidget::formatTime(qint64 milliseconds) const
     return QString("%1:%2")
         .arg(totalSeconds / 60, 2, 10, QChar('0'))
         .arg(totalSeconds % 60, 2, 10, QChar('0'));
+}
+
+void TimelineWidget::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (event->mimeData()->hasUrls()) {
+        for (const QUrl &url : event->mimeData()->urls()) {
+            if (url.isLocalFile() && QFileInfo::exists(url.toLocalFile())) {
+                event->setDropAction(Qt::CopyAction);
+                event->accept();
+                return;
+            }
+        }
+    }
+    event->ignore();
+}
+
+void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
+{
+    if (event->mimeData()->hasUrls()) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
+void TimelineWidget::dropEvent(QDropEvent *event)
+{
+    if (!event->mimeData()->hasUrls()) {
+        event->ignore();
+        return;
+    }
+    QStringList added;
+    for (const QUrl &url : event->mimeData()->urls()) {
+        if (!url.isLocalFile()) continue;
+        const QString path = url.toLocalFile();
+        if (!QFileInfo::exists(path)) continue;
+        addClip(path);
+        added.append(QFileInfo(path).fileName());
+    }
+    if (added.isEmpty()) {
+        event->ignore();
+        return;
+    }
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
 }
 
 void TimelineWidget::paintEvent(QPaintEvent *event)
