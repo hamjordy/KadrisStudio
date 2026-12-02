@@ -3076,10 +3076,25 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
             };
             p.setPen(QPen(QColor("#b99aff"), 2));
             QPoint previous = automationPoint(0, clip.audioVolume);
-            for (const Keyframe &keyframe : clip.audioVolumeKeyframes) {
-                const QPoint current = automationPoint(keyframe.timeMs, keyframe.value);
-                p.drawLine(previous, current);
-                previous = current;
+            const Keyframe &firstFrame = clip.audioVolumeKeyframes.first();
+            const QPoint firstPoint = automationPoint(firstFrame.timeMs, firstFrame.value);
+            p.drawLine(previous, firstPoint);
+            previous = firstPoint;
+            for (int frameIndex = 1; frameIndex < clip.audioVolumeKeyframes.size(); ++frameIndex) {
+                const Keyframe &left = clip.audioVolumeKeyframes.at(frameIndex - 1);
+                const Keyframe &right = clip.audioVolumeKeyframes.at(frameIndex);
+                for (int sample = 1; sample <= 32; ++sample) {
+                    const double amount = sample / 32.0;
+                    const double eased = applyKeyframeInterpolation(amount,
+                        static_cast<int>(left.interpolation), left.bezierX1, left.bezierY1,
+                        left.bezierX2, left.bezierY2);
+                    const qint64 timeMs = left.timeMs
+                        + qRound64((right.timeMs - left.timeMs) * amount);
+                    const double volume = left.value + (right.value - left.value) * eased;
+                    const QPoint current = automationPoint(timeMs, volume);
+                    p.drawLine(previous, current);
+                    previous = current;
+                }
             }
             // Keep the final automation value visible through the end of the clip.
             const QPoint clipEnd = automationPoint(clip.durationMs,
