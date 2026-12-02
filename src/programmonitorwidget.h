@@ -25,6 +25,8 @@ public:
 
 signals:
     void multicamAngleSelected(int angle);
+
+public:
     void setColorCorrection(int brightness, int contrast, int saturation);
     void setColorWheels(int shadows, int midtones, int highlights);
     void setRgbCurves(int red, int green, int blue);

@@ -4564,8 +4564,10 @@ void MainWindow::refreshPausedTimelinePreview()
                 : m_timeline->clipsAtTimeOnTrack(m_sequencePositionMs, parentTrack);
         const bool multicamActive = std::any_of(clips.cbegin(), clips.cend(),
             [](const TimelineWidget::ClipInfo &clip) { return clip.multicamSource; });
-        if (parentTrack == 0)
-            m_monitor->setMulticamView(multicamActive, parentTrack, m_multicamActiveAngle);
+        if (multicamActive)
+            m_monitor->setMulticamView(true, parentTrack, m_multicamActiveAngle);
+        else if (parentTrack == 0)
+            m_monitor->setMulticamView(false, 0, m_multicamActiveAngle);
         for (int childLayer = 0; childLayer < 3; ++childLayer) {
             const int slot = parentTrack * 3 + childLayer;
             auto *player = m_videoTrackPlayers[slot];
@@ -4573,8 +4575,7 @@ void MainWindow::refreshPausedTimelinePreview()
             bool found = false;
             for (const auto &candidate : clips) {
                 const int candidateLayer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
-                if (candidateLayer == childLayer
-                    ) {
+                if (candidateLayer == childLayer) {
                     clip = candidate; found = true;
                 }
             }
@@ -4716,8 +4717,10 @@ void MainWindow::syncVideoTracks()
                 : m_timeline->clipsAtTimeOnTrack(m_sequencePositionMs, parentTrack);
         const bool multicamActive = std::any_of(clips.cbegin(), clips.cend(),
             [](const TimelineWidget::ClipInfo &clip) { return clip.multicamSource; });
-        if (parentTrack == 0)
-            m_monitor->setMulticamView(multicamActive, parentTrack, m_multicamActiveAngle);
+        if (multicamActive)
+            m_monitor->setMulticamView(true, parentTrack, m_multicamActiveAngle);
+        else if (parentTrack == 0)
+            m_monitor->setMulticamView(false, 0, m_multicamActiveAngle);
         for (int childLayer = 0; childLayer < 3; ++childLayer) {
             const int slot = parentTrack * 3 + childLayer;
             auto *player = m_videoTrackPlayers[slot];
@@ -4725,8 +4728,7 @@ void MainWindow::syncVideoTracks()
             bool found = false;
             for (const auto &candidate : clips) {
                 const int candidateLayer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
-                if (candidateLayer == childLayer
-                    ) {
+                if (candidateLayer == childLayer) {
                     clip = candidate; found = true;
                 }
             }
@@ -4816,8 +4818,7 @@ void MainWindow::handleVideoTrackStatus(int slot)
         const auto clips = m_timeline->clipsAtTimeOnTrack(m_sequencePositionMs, parentTrack);
         for (const auto &candidate : clips) {
             const int layer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
-            if (layer == childLayer
-                ) {
+            if (layer == childLayer) {
                 if (out) *out = candidate;
                 return true;
             }
