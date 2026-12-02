@@ -3228,9 +3228,26 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                 const bool nearLeftEdge = pos.x() - clipBounds.left() <= kTrimHandleWidth;
                 const bool nearRightEdge = clipBounds.right() - pos.x() <= kTrimHandleWidth;
                 if (nearLeftEdge || nearRightEdge) {
-                    const QString trimHint = nearLeftEdge
-                        ? "Linkerrand: beginpunt trimmen"
-                        : "Rechterrand: eindpunt trimmen";
+                    bool hasAdjacentNextClip = false;
+                    if (nearRightEdge) {
+                        const qint64 editPoint = clip.timelineStartMs + clip.durationMs;
+                        hasAdjacentNextClip = std::any_of(
+                            m_clips.cbegin(), m_clips.cend(),
+                            [&clip, editPoint](const Clip &candidate) {
+                                return candidate.id != clip.id
+                                    && candidate.track == clip.track
+                                    && candidate.timelineStartMs == editPoint;
+                            });
+                    }
+                    const bool rollingEditHint = nearRightEdge && hasAdjacentNextClip
+                        && event->modifiers().testFlag(Qt::AltModifier);
+                    const QString trimHint = rollingEditHint
+                        ? "Alt + slepen: Rolling Edit — verschuif de overgang zonder de totale montagelengte te wijzigen"
+                        : (nearLeftEdge
+                            ? "Linkerrand: beginpunt trimmen"
+                            : (hasAdjacentNextClip
+                                ? "Rechterrand: trimmen · Alt ingedrukt houden voor Rolling Edit"
+                                : "Rechterrand: eindpunt trimmen"));
                     setToolTip(QString("%1 — %2\\nDuur: %3\\n%4\\nCtrl-klik: meer clips selecteren.")
                         .arg(clipName, trackName, duration, trimHint));
                     setCursor(Qt::SizeHorCursor);
