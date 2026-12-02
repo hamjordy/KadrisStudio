@@ -1125,6 +1125,29 @@ bool TimelineWidget::setAudioVolumeKeyframeInterpolation(int clipId, qint64 time
     return true;
 }
 
+bool TimelineWidget::audioVolumeKeyframeSettings(int clipId, qint64 timelineTimeMs,
+    int *interpolation, double *x1, double *y1, double *x2, double *y2) const
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    const Clip &clip = m_clips.at(index);
+    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    int nearest = -1;
+    qint64 distance = std::numeric_limits<qint64>::max();
+    for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
+        const qint64 candidate = qAbs(clip.audioVolumeKeyframes.at(i).timeMs - localTime);
+        if (candidate < distance) { distance = candidate; nearest = i; }
+    }
+    if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
+    const Keyframe &keyframe = clip.audioVolumeKeyframes.at(nearest);
+    if (interpolation) *interpolation = static_cast<int>(keyframe.interpolation);
+    if (x1) *x1 = keyframe.bezierX1;
+    if (y1) *y1 = keyframe.bezierY1;
+    if (x2) *x2 = keyframe.bezierX2;
+    if (y2) *y2 = keyframe.bezierY2;
+    return true;
+}
+
 int TimelineWidget::audioVolumeKeyframeCount(int clipId) const
 {
     const int index = indexForClipId(clipId);
@@ -2390,7 +2413,13 @@ QJsonArray TimelineWidget::toJson() const
         QJsonArray audioVolumeKeyframes;
         for (const Keyframe &keyframe : clip.audioVolumeKeyframes) {
             QJsonObject frame; frame.insert("timeMs", static_cast<double>(keyframe.timeMs));
-            frame.insert("value", keyframe.value); audioVolumeKeyframes.append(frame);
+            frame.insert("value", keyframe.value);
+            frame.insert("interpolation", static_cast<int>(keyframe.interpolation));
+            frame.insert("bezierX1", keyframe.bezierX1);
+            frame.insert("bezierY1", keyframe.bezierY1);
+            frame.insert("bezierX2", keyframe.bezierX2);
+            frame.insert("bezierY2", keyframe.bezierY2);
+            audioVolumeKeyframes.append(frame);
         }
         item.insert("audioVolumeKeyframes", audioVolumeKeyframes);
         QJsonArray opacityKeyframes;
@@ -2533,6 +2562,12 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
             Keyframe keyframe;
             keyframe.timeMs = qBound<qint64>(0, m_timebase.snapMilliseconds(static_cast<qint64>(frame.value("timeMs").toDouble())), clip.durationMs);
             keyframe.value = qBound(0.0, frame.value("value").toDouble(100.0), 100.0);
+            keyframe.interpolation = static_cast<KeyframeInterpolation>(
+                qBound(0, frame.value("interpolation").toInt(0), 4));
+            keyframe.bezierX1 = qBound(0.0, frame.value("bezierX1").toDouble(0.25), 1.0);
+            keyframe.bezierY1 = qBound(-2.0, frame.value("bezierY1").toDouble(0.1), 2.0);
+            keyframe.bezierX2 = qBound(0.0, frame.value("bezierX2").toDouble(0.25), 1.0);
+            keyframe.bezierY2 = qBound(-2.0, frame.value("bezierY2").toDouble(1.0), 2.0);
             clip.audioVolumeKeyframes.append(keyframe);
         }
         std::sort(clip.audioVolumeKeyframes.begin(), clip.audioVolumeKeyframes.end(), [](const Keyframe &a, const Keyframe &b) { return a.timeMs < b.timeMs; });
