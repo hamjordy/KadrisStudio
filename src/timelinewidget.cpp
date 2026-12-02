@@ -3673,11 +3673,31 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             const int amplitude = qMax(2, (bounds.height() - 22) / 2);
             const double nextVolume = qBound(0.0,
                 (centerY + amplitude - pos.y()) * 100.0 / (amplitude * 2.0), 100.0);
-            for (Keyframe &frame : keyframeClip.audioVolumeKeyframes) {
+            const qint64 frameStep = qMax<qint64>(1, frameDurationMs());
+            for (int frameIndex = 0;
+                 frameIndex < keyframeClip.audioVolumeKeyframes.size(); ++frameIndex) {
+                Keyframe &frame = keyframeClip.audioVolumeKeyframes[frameIndex];
                 if (frame.timeMs != m_dragKeyframeTimeMs) continue;
-                frame.timeMs = nextTime;
+
+                // Keep a minimum one-frame gap so automation points never cross
+                // or collapse onto one another during a mouse drag.
+                qint64 earliestTime = 0;
+                qint64 latestTime = keyframeClip.durationMs;
+                if (frameIndex > 0) {
+                    earliestTime = keyframeClip.audioVolumeKeyframes.at(frameIndex - 1).timeMs
+                        + frameStep;
+                }
+                if (frameIndex + 1 < keyframeClip.audioVolumeKeyframes.size()) {
+                    latestTime = keyframeClip.audioVolumeKeyframes.at(frameIndex + 1).timeMs
+                        - frameStep;
+                }
+                const qint64 safeTime = earliestTime <= latestTime
+                    ? qBound(earliestTime, nextTime, latestTime)
+                    : frame.timeMs;
+
+                frame.timeMs = safeTime;
                 frame.value = nextVolume;
-                m_dragKeyframeTimeMs = nextTime;
+                m_dragKeyframeTimeMs = safeTime;
                 std::sort(keyframeClip.audioVolumeKeyframes.begin(),
                     keyframeClip.audioVolumeKeyframes.end(),
                     [](const Keyframe &a, const Keyframe &b) { return a.timeMs < b.timeMs; });

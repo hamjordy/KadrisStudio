@@ -823,6 +823,30 @@ int main(int argc, char **argv)
     assert(movedAudioFrame.value("interpolation").toInt() == 4);
     assert(qAbs(movedAudioFrame.value("bezierX1").toDouble() - 0.3) < 0.0001);
 
+    // Dragging a keyframe across its neighbour keeps at least one frame of
+    // separation and preserves the chronological automation order.
+    TimelineWidget audioKeyframeNoCrossTimeline;
+    audioKeyframeNoCrossTimeline.resize(1600, 300);
+    audioKeyframeNoCrossTimeline.fromJson(QJsonArray{QJsonObject{
+        {"id", 621}, {"path", replacementPath}, {"track", 3},
+        {"timelineStartMs", 0}, {"durationMs", 5000},
+        {"audioVolumeKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 1000}, {"value", 50}},
+            QJsonObject{{"timeMs", 3000}, {"value", 70}}
+        }}
+    }});
+    dragTimeline(audioKeyframeNoCrossTimeline, QPoint(224, 192), QPoint(460, 192),
+        Qt::NoModifier);
+    const QJsonArray orderedAudioFrames = audioKeyframeNoCrossTimeline.toJson().first()
+        .toObject().value("audioVolumeKeyframes").toArray();
+    assert(orderedAudioFrames.size() == 2);
+    const qint64 firstAudioTime = orderedAudioFrames.at(0).toObject()
+        .value("timeMs").toVariant().toLongLong();
+    const qint64 secondAudioTime = orderedAudioFrames.at(1).toObject()
+        .value("timeMs").toVariant().toLongLong();
+    assert(firstAudioTime < secondAudioTime);
+    assert(secondAudioTime - firstAudioTime >= 1);
+
     // Right-clicking an audio automation point removes only that keyframe.
     QMouseEvent removeDraggedAudioKeyframe(QEvent::MouseButtonPress, QPointF(303, 189),
         Qt::RightButton, Qt::RightButton, Qt::NoModifier);
