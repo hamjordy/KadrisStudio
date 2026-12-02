@@ -29,3 +29,5 @@ This is an early prototype. A full non-linear editing engine, sequence rendering
 - Added regression coverage for multicam angle selection, including save/restore and nested angle metadata propagation.
 
 - Program Monitor multicamera view: displays three synchronized camera inputs side-by-side, highlights the active program angle, and allows direct angle selection by clicking a camera tile; all camera streams remain available while the selected angle is switched.
+
+- Corrected multicamera monitor public API visibility and ensured all nested angle feeds remain loaded for the multiview.
