@@ -588,6 +588,40 @@ int main(int argc, char **argv)
     const QJsonObject fastSlidNext = fastSlideTimeline.toJson().at(2).toObject();
     assert(fastSlidNext.value("sourceInMs").toInt() == 4000);
     assert(fastSlidNext.value("durationMs").toInt() == 4000);
+
+    // Slide Edit clamps at the previous clip's available source boundary.
+    QJsonObject boundaryPrevious = previousItem;
+    boundaryPrevious.insert("durationMs", 8000);
+    boundaryPrevious.insert("sourceDurationMs", 10000);
+    QJsonObject boundarySelected = selectedItem;
+    boundarySelected.insert("timelineStartMs", 8000);
+    QJsonObject boundaryNext = nextItem;
+    boundaryNext.insert("timelineStartMs", 11000);
+    boundaryNext.insert("durationMs", 5000);
+    boundaryNext.insert("sourceInMs", 1000);
+    TimelineWidget boundarySlideTimeline;
+    boundarySlideTimeline.fromJson(
+        QJsonArray{boundaryPrevious, boundarySelected, boundaryNext});
+    assert(boundarySlideTimeline.slideClip(82, 5000));
+    const QJsonArray boundarySlideClips = boundarySlideTimeline.toJson();
+    assert(boundarySlideClips.at(0).toObject().value("durationMs").toInt() == 10000);
+    assert(boundarySlideClips.at(1).toObject().value("timelineStartMs").toInt() == 10000);
+    assert(boundarySlideClips.at(1).toObject().value("durationMs").toInt() == 3000);
+    assert(boundarySlideClips.at(2).toObject().value("timelineStartMs").toInt() == 13000);
+    assert(boundarySlideClips.at(2).toObject().value("sourceInMs").toInt() == 3000);
+    assert(boundarySlideClips.at(2).toObject().value("durationMs").toInt() == 3000);
+
+    // Slide Edit must refuse to alter a locked track.
+    TimelineWidget lockedSlideTimeline;
+    lockedSlideTimeline.fromJson(QJsonArray{previousItem, selectedItem, nextItem});
+    QJsonArray lockedSlideTracks = lockedSlideTimeline.trackStatesToJson();
+    QJsonObject lockedSlideTrack = lockedSlideTracks.at(0).toObject();
+    lockedSlideTrack.insert("locked", true);
+    lockedSlideTracks[0] = lockedSlideTrack;
+    lockedSlideTimeline.trackStatesFromJson(lockedSlideTracks);
+    assert(!lockedSlideTimeline.slideClip(82, 1000));
+    assert(lockedSlideTimeline.toJson().at(1).toObject()
+        .value("timelineStartMs").toInt() == 4000);
     // Splitting a 2x clip must advance the second segment by twice the timeline offset.
     QJsonObject fastSplitItem{{"id", 84}, {"path", replacementPath}, {"track", 0},
         {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 6000},
