@@ -17,6 +17,7 @@ static double applyKeyframeInterpolation(double t, int mode)
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QFileInfo>
+#include <QMimeData>
 #include <QtEndian>
 #include <cstring>
 #include <QInputDialog>
