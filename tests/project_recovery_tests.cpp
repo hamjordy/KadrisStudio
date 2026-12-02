@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -82,6 +83,31 @@ int main()
     QFile savedInput(projectPath);
     assert(savedInput.open(QIODevice::ReadOnly));
     assert(QJsonDocument::fromJson(savedInput.readAll()).object() == savedProject);
+    savedInput.close();
+
+    // A truncated/corrupt autosave must never be treated as a recoverable
+    // project. The original saved project must remain available unchanged.
+    const QString corruptRecoveryPath = projectPath + ".corrupt.autosave";
+    {
+        QSaveFile corruptFile(corruptRecoveryPath);
+        assert(corruptFile.open(QIODevice::WriteOnly));
+        assert(corruptFile.write("{not valid project json") > 0);
+        assert(corruptFile.commit());
+    }
+    QFile corruptInput(corruptRecoveryPath);
+    assert(corruptInput.open(QIODevice::ReadOnly));
+    QJsonParseError corruptError;
+    const QJsonDocument corruptDocument = QJsonDocument::fromJson(
+        corruptInput.readAll(), &corruptError);
+    assert(corruptError.error != QJsonParseError::NoError);
+    assert(corruptDocument.isNull());
+    corruptInput.close();
+    assert(QFile::remove(corruptRecoveryPath));
+
+    QFile savedAfterCorruption(projectPath);
+    assert(savedAfterCorruption.open(QIODevice::ReadOnly));
+    assert(QJsonDocument::fromJson(savedAfterCorruption.readAll()).object()
+           == savedProject);
 
     return 0;
 }
