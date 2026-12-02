@@ -218,6 +218,20 @@ void TimelineWidget::zoomOut()
     update();
 }
 
+void TimelineWidget::setSnappingEnabled(bool enabled)
+{
+    if (m_snappingEnabled == enabled) return;
+    m_snappingEnabled = enabled;
+    setProperty("dropPreviewSnapped", false);
+    setProperty("editSnapGuideValid", false);
+    update();
+}
+
+bool TimelineWidget::isSnappingEnabled() const
+{
+    return m_snappingEnabled;
+}
+
 void TimelineWidget::resetZoom()
 {
     m_pixelsPerSecond = 80;
@@ -2391,13 +2405,15 @@ qint64 TimelineWidget::snapDropTime(qint64 timeMs, int track) const
         }
     };
 
-    for (const Marker &marker : m_markers)
-        consider(marker.timeMs);
+    if (m_snappingEnabled) {
+        for (const Marker &marker : m_markers)
+            consider(marker.timeMs);
 
-    Q_UNUSED(track);
-    for (const Clip &clip : m_clips) {
-        consider(clip.timelineStartMs);
-        consider(clip.timelineStartMs + clip.durationMs);
+        Q_UNUSED(track);
+        for (const Clip &clip : m_clips) {
+            consider(clip.timelineStartMs);
+            consider(clip.timelineStartMs + clip.durationMs);
+        }
     }
     return m_timebase.snapMilliseconds(qMax<qint64>(0, snapped));
 }
@@ -3289,6 +3305,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         qint64 bestDelta = proposedStart - groupStart;
         qint64 bestDistance = snapToleranceMs + 1;
         auto considerSnap = [&](qint64 edge) {
+            if (!m_snappingEnabled) return;
             const qint64 distance = qAbs(edge - proposedStart);
             if (distance <= snapToleranceMs && distance < bestDistance) {
                 bestDistance = distance;
@@ -3342,6 +3359,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
     // clip is excluded so it can never snap to itself.
     const auto snapToClipEdges = [this, snapToleranceMs](qint64 movingTime,
                                                          int excludedIndex) {
+        if (!m_snappingEnabled) return movingTime;
         qint64 bestTime = movingTime;
         qint64 bestDistance = snapToleranceMs + 1;
         for (int i = 0; i < m_clips.size(); ++i) {
