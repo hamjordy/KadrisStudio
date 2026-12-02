@@ -30,6 +30,7 @@ static double applyKeyframeInterpolation(double t, int mode)
 #include <QSizePolicy>
 #include <QStringList>
 #include <limits>
+#include <memory>
 #include <algorithm>
 #include <functional>
 #include <QTimer>
