@@ -2836,6 +2836,18 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         }
     }
 
+    if (property("editSnapGuideValid").toBool()) {
+        const qint64 guideTimeMs = property("editSnapGuideTimeMs").toLongLong();
+        const int guideX = kTimelineStartX + qRound(
+            static_cast<double>(guideTimeMs) * m_pixelsPerSecond / 1000.0);
+        p.setPen(QPen(QColor("#f0c879"), 2, Qt::DashLine));
+        p.drawLine(guideX, kHeaderHeight, guideX, height() - 8);
+        p.setPen(QColor("#ffe5a8"));
+        p.drawText(QRect(guideX + 7, kHeaderHeight + 3, 110, 18),
+                   Qt::AlignLeft | Qt::AlignVCenter,
+                   QString("SNAP · %1").arg(formatTime(guideTimeMs)));
+    }
+
     if (m_clips.isEmpty()) {
         p.setPen(QColor("#667481"));
         p.drawText(QRect(kTimelineStartX, kTrackTop,
@@ -3296,6 +3308,8 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         for (const Marker &marker : m_markers)
             considerSnap(marker.timeMs);
         bestDelta = qMax<qint64>(-groupStart, bestDelta);
+        setProperty("editSnapGuideValid", bestDistance <= snapToleranceMs);
+        setProperty("editSnapGuideTimeMs", QVariant::fromValue(groupStart + bestDelta));
 
         // A grouped drag may also change tracks. Preserve each clip's
         // relative track offset and reject the entire move if any destination
@@ -3372,6 +3386,11 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         }
 
         clip.timelineStartMs = qMax<qint64>(0, proposedStart);
+        const qint64 guideTime = (startDistance <= endDistance)
+            ? clip.timelineStartMs : clip.timelineStartMs + clip.durationMs;
+        setProperty("editSnapGuideValid",
+                    startDistance <= snapToleranceMs || endDistance <= snapToleranceMs);
+        setProperty("editSnapGuideTimeMs", QVariant::fromValue(guideTime));
         const int destinationTrack = trackAt(pos.y());
         if (!isTrackLocked(destinationTrack)) clip.track = destinationTrack;
     } else if (m_dragMode == DragMode::TrimLeft) {
@@ -3390,6 +3409,9 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         deltaMs = qBound(minimumDelta,
             proposedStart - m_dragSnapshot.timelineStartMs, maximumDelta);
         clip.timelineStartMs = m_dragSnapshot.timelineStartMs + deltaMs;
+        setProperty("editSnapGuideValid",
+                    qAbs(snappedStart - proposedStart) <= snapToleranceMs);
+        setProperty("editSnapGuideTimeMs", QVariant::fromValue(clip.timelineStartMs));
         clip.sourceInMs = m_dragSnapshot.sourceInMs
             + qRound64(deltaMs * m_dragSnapshot.playbackRate);
         clip.durationMs = m_dragSnapshot.durationMs - deltaMs;
@@ -3534,6 +3556,7 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton && m_dragMode != DragMode::None) {
         m_dragMode = DragMode::None;
+        setProperty("editSnapGuideValid", false);
         m_dragKeyframeProperty = KeyframeProperty::None;
         m_dragKeyframeTimeMs = -1;
         emit timelineEdited();
