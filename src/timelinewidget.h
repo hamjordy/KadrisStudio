@@ -54,6 +54,7 @@ public:
         bool durationKnown = false;
         bool nestedSequence = false;
         bool nestedContent = false;
+        bool multicamSource = false;
         int nestedTrack = -1;
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
@@ -167,8 +168,12 @@ public:
     int splitAllClipsAtPlayhead();
     bool deleteSelectedClip();
     bool duplicateSelectedClip();
-    bool nestSelectedClips(const QString &name);
+    bool nestSelectedClips(const QString &name, bool multicamSource = false);
     bool createMulticamSource(const QString &name);
+    static bool isMulticamAngleVisible(bool multicamSource, int nestedTrack, int activeAngle)
+    {
+        return !multicamSource || nestedTrack == qBound(0, activeAngle, 2);
+    }
     static bool hasMultipleVideoAngles(const QVector<int> &selectedTracks)
     {
         int videoAngles = 0;
@@ -229,6 +234,7 @@ private:
         double playbackRate = 1.0;
         bool durationKnown = false;
         bool nestedSequence = false;
+        bool multicamSource = false;
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
         KeyframeInterpolation keyframeInterpolation = KeyframeInterpolation::Linear;

@@ -1575,7 +1575,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
 
     const auto readClip = [](const QJsonObject &item, int parentTrack,
                              int nestedTrack, qint64 absoluteStart,
-                             double accumulatedRate) {
+                             double accumulatedRate, bool multicamSource) {
         ClipInfo clip;
         clip.id = item.value("id").toInt(-1);
         clip.path = item.value("path").toString();
@@ -1589,6 +1589,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             * accumulatedRate;
         clip.nestedSequence = false;
         clip.nestedContent = nestedTrack >= 0;
+        clip.multicamSource = multicamSource;
         const QJsonObject color = item.value("color").toObject();
         clip.brightness = color.value("brightness").toInt(0);
         clip.contrast = color.value("contrast").toInt(0);
@@ -1652,10 +1653,10 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
         return clip;
     };
 
-    std::function<void(const QJsonArray &, const QJsonArray &, qint64, qint64, int, int, double)> collectNested;
+    std::function<void(const QJsonArray &, const QJsonArray &, qint64, qint64, int, int, double, bool)> collectNested;
     collectNested = [&](const QJsonArray &children, const QJsonArray &trackStates,
                         qint64 localPosition, qint64 absoluteOffset,
-                        int parentTrack, int depth, double accumulatedRate) {
+                        int parentTrack, int depth, double accumulatedRate, bool inMulticam) {
         if (depth > 8 || accumulatedRate <= 0.0) return;
         for (const QJsonValue &value : children) {
             if (!value.isObject()) continue;
@@ -1676,7 +1677,8 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
                     item.value("nestedTrackStates").toArray(),
                     qRound64((localPosition - start) * nestedRate),
                     absoluteStart, parentTrack, depth + 1,
-                    accumulatedRate * nestedRate);
+                    accumulatedRate * nestedRate,
+                    inMulticam || item.value("multicamSource").toBool(false));
                 continue;
             }
 
@@ -1688,7 +1690,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
                 || (parentTrack < 3 && childTrack >= 3)
                 || (parentTrack >= 3 && childTrack < 3)) continue;
             ClipInfo resolved = readClip(item, parentTrack, childTrack,
-                                          absoluteStart, accumulatedRate);
+                                          absoluteStart, accumulatedRate, inMulticam);
             if (childTrack < trackStates.size())
                 resolved.nestedTrackMuted = trackStates.at(childTrack).toObject()
                     .value("muted").toBool(false);
@@ -1704,7 +1706,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             const double nestedRate = qMax(0.01, clip.playbackRate);
             collectNested(clip.nestedClips, clip.nestedTrackStates,
                 qRound64((positionMs - clip.timelineStartMs) * nestedRate),
-                clip.timelineStartMs, track, 0, nestedRate);
+                clip.timelineStartMs, track, 0, nestedRate, clip.multicamSource);
         } else {
             QJsonObject item;
             item.insert("id", clip.id);
@@ -1753,7 +1755,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
                 volumeFrames.append(frame);
             }
             item.insert("audioVolumeKeyframes", volumeFrames);
-            result.append(readClip(item, track, -1, clip.timelineStartMs, 1.0));
+            result.append(readClip(item, track, -1, clip.timelineStartMs, 1.0, false));
         }
     }
 
@@ -2362,10 +2364,10 @@ bool TimelineWidget::createMulticamSource(const QString &name)
     const QString sourceName = name.trimmed().isEmpty()
         ? QStringLiteral("Multicam Source")
         : QStringLiteral("Multicam: %1").arg(name.trimmed());
-    return nestSelectedClips(sourceName);
+    return nestSelectedClips(sourceName, true);
 }
 
-bool TimelineWidget::nestSelectedClips(const QString &name)
+bool TimelineWidget::nestSelectedClips(const QString &name, bool multicamSource)
 {
     QSet<int> selectedIds = m_selectedClipIds;
     if (selectedIds.isEmpty() && selectedClipId() >= 0)
@@ -2406,6 +2408,7 @@ bool TimelineWidget::nestSelectedClips(const QString &name)
     nested.durationKnown = true;
     nested.sourceDurationMs = nested.durationMs;
     nested.nestedSequence = true;
+    nested.multicamSource = multicamSource;
     nested.nestedName = name.trimmed().isEmpty()
         ? QString("Nested Sequence %1").arg(nested.id) : name.trimmed();
     nested.nestedClips = children;
@@ -2517,6 +2520,7 @@ QJsonArray TimelineWidget::toJson() const
         item.insert("bezierY2", clip.bezierY2);
         if (clip.nestedSequence) {
             item.insert("nestedSequence", true);
+            if (clip.multicamSource) item.insert("multicamSource", true);
             item.insert("nestedName", clip.nestedName);
             item.insert("nestedClips", clip.nestedClips);
             item.insert("nestedTrackStates", clip.nestedTrackStates);
@@ -2644,6 +2648,7 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
         clip.bezierX2 = qBound(0.0, item.value("bezierX2").toDouble(0.25), 1.0);
         clip.bezierY2 = qBound(-2.0, item.value("bezierY2").toDouble(1.0), 2.0);
         clip.nestedSequence = isNested;
+        clip.multicamSource = item.value("multicamSource").toBool(false);
         clip.nestedName = item.value("nestedName").toString("Nested Sequence");
         clip.nestedClips = item.value("nestedClips").toArray();
         clip.nestedTrackStates = item.value("nestedTrackStates").toArray();

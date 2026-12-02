@@ -2609,6 +2609,24 @@ void MainWindow::buildInterface()
 
 void MainWindow::buildMenus()
 {
+    QMenu *multicamMenu = menuBar()->addMenu("&Multicam");
+    for (int angle = 0; angle < 3; ++angle) {
+        auto *angleAction = multicamMenu->addAction(
+            QString("Switch to Camera %1").arg(angle + 1));
+        angleAction->setShortcut(QKeySequence(
+            QString("Ctrl+Alt+%1").arg(angle + 1)));
+        angleAction->setShortcutContext(Qt::ApplicationShortcut);
+        angleAction->setStatusTip(
+            QString("Use camera angle %1 for active multicamera sources").arg(angle + 1));
+        connect(angleAction, &QAction::triggered, this, [this, angle]() {
+            m_multicamActiveAngle = angle;
+            if (m_sequencePlaying) syncVideoTracks();
+            else refreshPausedTimelinePreview();
+            statusBar()->showMessage(
+                QString("Multicam preview switched to Camera %1").arg(angle + 1), 2500);
+        });
+    }
+
     QMenu *workspaceMenu = menuBar()->addMenu("&Window");
     auto *resetWorkspaceAction = workspaceMenu->addAction("Reset Workspace Layout");
     resetWorkspaceAction->setShortcut(QKeySequence("Ctrl+Alt+0"));
@@ -4544,7 +4562,11 @@ void MainWindow::refreshPausedTimelinePreview()
             bool found = false;
             for (const auto &candidate : clips) {
                 const int candidateLayer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
-                if (candidateLayer == childLayer) { clip = candidate; found = true; }
+                if (candidateLayer == childLayer
+                    && TimelineWidget::isMulticamAngleVisible(candidate.multicamSource,
+                        candidateLayer, m_multicamActiveAngle)) {
+                    clip = candidate; found = true;
+                }
             }
             if (!found) {
                 if (m_activeVideoClipIds[slot] != -1 || player->source().isValid()) {
@@ -4689,7 +4711,11 @@ void MainWindow::syncVideoTracks()
             bool found = false;
             for (const auto &candidate : clips) {
                 const int candidateLayer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
-                if (candidateLayer == childLayer) { clip = candidate; found = true; }
+                if (candidateLayer == childLayer
+                    && TimelineWidget::isMulticamAngleVisible(candidate.multicamSource,
+                        candidateLayer, m_multicamActiveAngle)) {
+                    clip = candidate; found = true;
+                }
             }
             if (!found) {
                 if (m_activeVideoClipIds[slot] != -1) {
@@ -4777,7 +4803,12 @@ void MainWindow::handleVideoTrackStatus(int slot)
         const auto clips = m_timeline->clipsAtTimeOnTrack(m_sequencePositionMs, parentTrack);
         for (const auto &candidate : clips) {
             const int layer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack;
-            if (layer == childLayer) { if (out) *out = candidate; return true; }
+            if (layer == childLayer
+                && TimelineWidget::isMulticamAngleVisible(candidate.multicamSource,
+                    layer, m_multicamActiveAngle)) {
+                if (out) *out = candidate;
+                return true;
+            }
         }
         return false;
     };

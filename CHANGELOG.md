@@ -23,3 +23,5 @@ This is an early prototype. A full non-linear editing engine, sequence rendering
 - Multicam source foundation: create a named synchronized camera group from at least two selected video angles (V1–V3); nested clip offsets and optional linked audio remain preserved. Shortcut: Ctrl+Alt+M.
 
 - Multicam validation tests cover single-angle rejection, audio-only rejection, and valid two/three-angle selections.
+
+- Multicam live angle switching: multicamera source identity is persisted, resolved through nested sequences, and preview/playback can select Camera 1–3 using Ctrl+Alt+1/2/3 without changing the edit or audio sync.

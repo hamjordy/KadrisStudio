@@ -116,6 +116,7 @@ private:
     qint64 m_sequenceClockOriginMs = 0;
     bool m_sequencePlaying = false;
     qint64 m_sequencePositionMs = 0;
+    int m_multicamActiveAngle = 0;
     std::array<QMediaPlayer *, 9> m_videoTrackPlayers{};
     std::array<QVideoSink *, 9> m_videoTrackSinks{};
     std::array<int, 9> m_activeVideoClipIds{{-1, -1, -1, -1, -1, -1, -1, -1, -1}};

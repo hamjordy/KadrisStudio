@@ -18,6 +18,10 @@ int main(int argc, char **argv)
     assert(!TimelineWidget::hasMultipleVideoAngles({0, 3}));
     assert(TimelineWidget::hasMultipleVideoAngles({0, 1}));
     assert(TimelineWidget::hasMultipleVideoAngles({0, 2, 3}));
+    assert(TimelineWidget::isMulticamAngleVisible(false, 0, 2));
+    assert(TimelineWidget::isMulticamAngleVisible(true, 1, 1));
+    assert(!TimelineWidget::isMulticamAngleVisible(true, 0, 1));
+    assert(TimelineWidget::isMulticamAngleVisible(true, 2, 99));
     // Equal-power crossfade starts/ends cleanly and preserves combined power.
     constexpr qint64 overlapStart = 1000;
     constexpr qint64 overlapEnd = 3000;
@@ -1158,6 +1162,30 @@ int main(int argc, char **argv)
     assert(qAbs(KadrisAudio::videoCrossDissolveOpacity(2500, 1000, 2000, true) - 1.0) < 0.000001);
     assert(qAbs(KadrisAudio::videoCrossDissolveOpacity(1500, 2000, 1000, false)) < 0.000001);
     assert(qAbs(KadrisAudio::videoCrossDissolveOpacity(1500, 2000, 1000, true) - 1.0) < 0.000001);
+
+    // Multicam metadata survives save/restore and marks every resolved child angle.
+    const QJsonObject multicamChildA{{"id", 701}, {"path", "camera-a.mp4"},
+        {"track", 0}, {"timelineStartMs", 0}, {"durationMs", 3000}};
+    const QJsonObject multicamChildB{{"id", 702}, {"path", "camera-b.mp4"},
+        {"track", 1}, {"timelineStartMs", 0}, {"durationMs", 3000}};
+    const QJsonObject multicamContainer{{"id", 700}, {"path", "nest://700"},
+        {"track", 0}, {"timelineStartMs", 0}, {"durationMs", 3000},
+        {"nestedSequence", true}, {"multicamSource", true},
+        {"nestedClips", QJsonArray{multicamChildA, multicamChildB}}};
+    TimelineWidget multicamTimeline;
+    multicamTimeline.fromJson(QJsonArray{multicamContainer});
+    const QJsonArray multicamSaved = multicamTimeline.toJson();
+    assert(multicamSaved.first().toObject().value("multicamSource").toBool());
+    TimelineWidget multicamRestored;
+    multicamRestored.fromJson(multicamSaved);
+    const auto resolvedAngles = multicamRestored.clipsAtTimeOnTrack(1000, 0);
+    assert(resolvedAngles.size() == 2);
+    assert(resolvedAngles.at(0).multicamSource);
+    assert(resolvedAngles.at(1).multicamSource);
+    assert(TimelineWidget::isMulticamAngleVisible(
+        resolvedAngles.at(0).multicamSource, resolvedAngles.at(0).nestedTrack, 0));
+    assert(!TimelineWidget::isMulticamAngleVisible(
+        resolvedAngles.at(1).multicamSource, resolvedAngles.at(1).nestedTrack, 0));
 
     // Explicit clip-ID selection restores the exact clip and emits one selection update.
     TimelineWidget explicitSelectionTimeline;
