@@ -17,3 +17,5 @@ This is an early prototype. A full non-linear editing engine, sequence rendering
 
 
 - Nested sequence safety: cap editing depth at eight levels and reject deeper navigation before changing the active timeline.
+
+- Regression coverage verifies the depth limit and rejects negative nesting depth.
