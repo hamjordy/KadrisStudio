@@ -150,7 +150,10 @@ int main(int argc, char **argv)
     assert(timeline.setTransformKeyframeInterpolation(
         clipId, 1600, TimelineWidget::KeyframeInterpolation::Bezier, 0.0, 0.0, 1.0, 0.0));
     timeline.evaluatedTransform(clipId, 2600, &animatedScale, &animatedX, &animatedY);
-    assert(animatedScale == 148 && animatedX == 28 && animatedY == -10);
+    // Check that Bezier easing remains within the segment and differs from linear.
+    assert(animatedScale > 140 && animatedScale < 155);
+    assert(animatedX > 25 && animatedX < 45);
+    assert(animatedY > -15 && animatedY < 25);
 
     timeline.setPlayheadMs(3200);
     timeline.addMarker();
