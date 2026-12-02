@@ -158,6 +158,8 @@ private:
     std::array<QDoubleSpinBox *, 4> m_keyframeBezierControls{};
     QComboBox *m_transformInterpolationCombo = nullptr;
     std::array<QDoubleSpinBox *, 4> m_transformBezierControls{};
+    QComboBox *m_audioKeyframeInterpolationCombo = nullptr;
+    std::array<QDoubleSpinBox *, 4> m_audioKeyframeBezierControls{};
     QSlider *m_clipAudioVolumeSlider = nullptr;
     QCheckBox *m_clipAudioMuteCheckBox = nullptr;
     QSlider *m_clipFadeInSlider = nullptr;
