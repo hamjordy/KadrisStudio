@@ -799,6 +799,39 @@ int main(int argc, char **argv)
         QApplication::sendEvent(&widget, &release);
     };
 
+    // Audio volume keyframes can be dragged directly on the audio clip:
+    // horizontal movement changes time and vertical movement changes volume.
+    TimelineWidget audioKeyframeDragTimeline;
+    audioKeyframeDragTimeline.resize(1600, 300);
+    audioKeyframeDragTimeline.fromJson(QJsonArray{QJsonObject{
+        {"id", 620}, {"path", replacementPath}, {"track", 3},
+        {"timelineStartMs", 0}, {"durationMs", 5000},
+        {"audioVolumeKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 1000}, {"value", 50}, {"interpolation", 4},
+                {"bezierX1", 0.3}, {"bezierY1", 0.0}, {"bezierX2", 0.7}, {"bezierY2", 1.0}},
+            QJsonObject{{"timeMs", 3000}, {"value", 70}}
+        }}
+    }});
+    dragTimeline(audioKeyframeDragTimeline, QPoint(224, 192), QPoint(303, 189),
+        Qt::NoModifier);
+    QJsonArray movedAudioFrames = audioKeyframeDragTimeline.toJson().first().toObject()
+        .value("audioVolumeKeyframes").toArray();
+    assert(movedAudioFrames.size() == 2);
+    const QJsonObject movedAudioFrame = movedAudioFrames.first().toObject();
+    assert(movedAudioFrame.value("timeMs").toInt() == 2000);
+    assert(movedAudioFrame.value("value").toInt() == 75);
+    assert(movedAudioFrame.value("interpolation").toInt() == 4);
+    assert(qAbs(movedAudioFrame.value("bezierX1").toDouble() - 0.3) < 0.0001);
+
+    // Right-clicking an audio automation point removes only that keyframe.
+    QMouseEvent removeDraggedAudioKeyframe(QEvent::MouseButtonPress, QPointF(303, 189),
+        Qt::RightButton, Qt::RightButton, Qt::NoModifier);
+    QApplication::sendEvent(&audioKeyframeDragTimeline, &removeDraggedAudioKeyframe);
+    const QJsonArray audioFramesAfterRemoval = audioKeyframeDragTimeline.toJson().first()
+        .toObject().value("audioVolumeKeyframes").toArray();
+    assert(audioFramesAfterRemoval.size() == 1);
+    assert(audioFramesAfterRemoval.first().toObject().value("timeMs").toInt() == 3000);
+
     // Alt+Shift-dragging a clip body must invoke Slide Edit and preserve
     // the selected clip's duration while extending/shortening its neighbours.
     TimelineWidget mouseSlideTimeline;
