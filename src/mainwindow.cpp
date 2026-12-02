@@ -2130,6 +2130,44 @@ void MainWindow::buildInterface()
         });
     inspectorLayout->addWidget(addTransformKeyframeButton);
     inspectorLayout->addWidget(removeTransformKeyframeButton);
+    auto *transformInterpolationHeading = new QLabel("TRANSFORM KEYFRAME EASING");
+    transformInterpolationHeading->setObjectName("sectionTitle");
+    inspectorLayout->addWidget(transformInterpolationHeading);
+    m_transformInterpolationCombo = new QComboBox();
+    m_transformInterpolationCombo->addItems({"Linear", "Ease In", "Ease Out", "Ease In-Out", "Bezier"});
+    m_transformInterpolationCombo->setToolTip("Interpolation for the transform keyframe nearest the playhead.");
+    inspectorLayout->addWidget(m_transformInterpolationCombo);
+    const QStringList transformBezierLabels = {"Transform Control 1 X", "Transform Control 1 Y",
+                                                 "Transform Control 2 X", "Transform Control 2 Y"};
+    for (int i = 0; i < 4; ++i) {
+        auto *row = new QHBoxLayout();
+        row->addWidget(new QLabel(transformBezierLabels.at(i)));
+        m_transformBezierControls[i] = new QDoubleSpinBox();
+        m_transformBezierControls[i]->setRange(i % 2 == 0 ? 0.0 : -2.0,
+                                                i % 2 == 0 ? 1.0 : 2.0);
+        m_transformBezierControls[i]->setDecimals(2);
+        m_transformBezierControls[i]->setSingleStep(0.05);
+        m_transformBezierControls[i]->setValue(i == 0 || i == 2 ? 0.25 : (i == 1 ? 0.1 : 1.0));
+        row->addWidget(m_transformBezierControls[i], 1);
+        inspectorLayout->addLayout(row);
+    }
+    auto applyTransformEasing = [this]() {
+        if (m_selectedTimelineClipId < 0 || !m_transformInterpolationCombo) return;
+        const bool applied = m_timeline->setTransformKeyframeInterpolation(
+            m_selectedTimelineClipId, m_timeline->playheadMs(),
+            static_cast<TimelineWidget::KeyframeInterpolation>(
+                qBound(0, m_transformInterpolationCombo->currentIndex(), 4)),
+            m_transformBezierControls[0]->value(), m_transformBezierControls[1]->value(),
+            m_transformBezierControls[2]->value(), m_transformBezierControls[3]->value());
+        if (applied) refreshPausedTimelinePreview();
+        else statusBar()->showMessage("Place the playhead on a transform keyframe before editing its easing", 3500);
+    };
+    connect(m_transformInterpolationCombo, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [applyTransformEasing](int) { applyTransformEasing(); });
+    for (QDoubleSpinBox *control : m_transformBezierControls) {
+        connect(control, qOverload<double>(&QDoubleSpinBox::valueChanged),
+                this, [applyTransformEasing](double) { applyTransformEasing(); });
+    }
     inspectorLayout->addStretch(1);
     inspectorDock->setWidget(inspector);
     inspectorDock->setMinimumWidth(220);
