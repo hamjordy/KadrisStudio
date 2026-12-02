@@ -22,6 +22,16 @@ static QJsonObject validDocument(int version = 6)
 
 int main()
 {
+    assert(KadrisProject::canOpenNestedSequenceAtDepth(0));
+    assert(KadrisProject::canOpenNestedSequenceAtDepth(1));
+    assert(KadrisProject::canOpenNestedSequenceAtDepth(
+        KadrisProject::MaximumNestedSequenceDepth - 1));
+    assert(!KadrisProject::canOpenNestedSequenceAtDepth(
+        KadrisProject::MaximumNestedSequenceDepth));
+    assert(!KadrisProject::canOpenNestedSequenceAtDepth(
+        KadrisProject::MaximumNestedSequenceDepth + 1));
+    assert(!KadrisProject::canOpenNestedSequenceAtDepth(-1));
+
     for (int version = 1; version <= 6; ++version) {
         const QJsonObject original = validDocument(version);
         assert(KadrisProject::isSupportedDocument(original));

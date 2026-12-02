@@ -4099,6 +4099,12 @@ void MainWindow::updateSequenceBreadcrumb()
 
 bool MainWindow::openSelectedNestedSequence()
 {
+    if (!KadrisProject::canOpenNestedSequenceAtDepth(m_nestedEditStack.size())) {
+        statusBar()->showMessage(
+            QString("Maximum nested sequence depth (%1) reached")
+                .arg(KadrisProject::MaximumNestedSequenceDepth), 5000);
+        return false;
+    }
     TimelineWidget::ClipInfo clip;
     if (!m_timeline->selectedClipInfo(&clip) || !clip.nestedSequence)
         return false;

@@ -14,6 +14,12 @@
 #include <QtGlobal>
 
 namespace KadrisProject {
+inline constexpr int MaximumNestedSequenceDepth = 8;
+
+inline bool canOpenNestedSequenceAtDepth(int currentDepth)
+{
+    return currentDepth >= 0 && currentDepth < MaximumNestedSequenceDepth;
+}
 inline bool containsOnly(const QJsonArray &array, QJsonValue::Type expected)
 {
     for (const QJsonValue &value : array) {

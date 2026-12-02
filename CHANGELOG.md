@@ -14,3 +14,6 @@
 - Windows GitHub Actions build workflow.
 
 This is an early prototype. A full non-linear editing engine, sequence rendering, advanced editing tools, effects, audio mixing, color grading, subtitles, and export are not included yet.
+
+
+- Nested sequence safety: cap editing depth at eight levels and reject deeper navigation before changing the active timeline.
