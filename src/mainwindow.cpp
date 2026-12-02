@@ -367,6 +367,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             const QSignalBlocker clipAudioMuteBlocker(m_clipAudioMuteCheckBox);
             const QSignalBlocker fadeInBlocker(m_clipFadeInSlider);
             const QSignalBlocker fadeOutBlocker(m_clipFadeOutSlider);
+            const QSignalBlocker audioInterpolationBlocker(m_audioKeyframeInterpolationCombo);
+            const QSignalBlocker audioBezier0Blocker(m_audioKeyframeBezierControls[0]);
+            const QSignalBlocker audioBezier1Blocker(m_audioKeyframeBezierControls[1]);
+            const QSignalBlocker audioBezier2Blocker(m_audioKeyframeBezierControls[2]);
+            const QSignalBlocker audioBezier3Blocker(m_audioKeyframeBezierControls[3]);
             m_clipColorSliders[0]->setValue(clip.brightness);
             m_clipColorSliders[1]->setValue(clip.contrast);
             m_clipColorSliders[2]->setValue(clip.saturation);
@@ -409,6 +414,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 m_transformBezierControls[1]->setValue(ty1);
                 m_transformBezierControls[2]->setValue(tx2);
                 m_transformBezierControls[3]->setValue(ty2);
+            }
+            int audioInterpolation = 0;
+            double ax1 = 0.25, ay1 = 0.1, ax2 = 0.25, ay2 = 1.0;
+            const bool hasAudioKeyframe = m_timeline->audioVolumeKeyframeSettings(
+                clipId, m_timeline->playheadMs(), &audioInterpolation, &ax1, &ay1, &ax2, &ay2);
+            m_audioKeyframeInterpolationCombo->setEnabled(hasAudioKeyframe);
+            for (QDoubleSpinBox *control : m_audioKeyframeBezierControls)
+                control->setEnabled(hasAudioKeyframe);
+            if (hasAudioKeyframe) {
+                m_audioKeyframeInterpolationCombo->setCurrentIndex(audioInterpolation);
+                m_audioKeyframeBezierControls[0]->setValue(ax1);
+                m_audioKeyframeBezierControls[1]->setValue(ay1);
+                m_audioKeyframeBezierControls[2]->setValue(ax2);
+                m_audioKeyframeBezierControls[3]->setValue(ay2);
             }
             m_clipAudioVolumeSlider->setValue(clip.audioVolume);
             m_clipAudioMuteCheckBox->setChecked(clip.audioMuted);
@@ -2002,6 +2021,60 @@ void MainWindow::buildInterface()
                     m_keyframeBezierControls[2]->value(),
                     m_keyframeBezierControls[3]->value());
                 refreshPausedTimelinePreview();
+            });
+    }
+    auto *audioInterpolationHeading = new QLabel("VOLUME KEYFRAME INTERPOLATION");
+    audioInterpolationHeading->setObjectName("sectionTitle");
+    inspectorLayout->addWidget(audioInterpolationHeading);
+    m_audioKeyframeInterpolationCombo = new QComboBox();
+    m_audioKeyframeInterpolationCombo->addItems({
+        "Linear", "Ease In", "Ease Out", "Ease In-Out", "Bezier"
+    });
+    m_audioKeyframeInterpolationCombo->setEnabled(false);
+    m_audioKeyframeInterpolationCombo->setToolTip(
+        "Select a volume keyframe at the playhead, then choose its outgoing interpolation.");
+    connect(m_audioKeyframeInterpolationCombo,
+        qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int mode) {
+            if (m_selectedTimelineClipId < 0) return;
+            m_timeline->setAudioVolumeKeyframeInterpolation(
+                m_selectedTimelineClipId, m_timeline->playheadMs(),
+                static_cast<TimelineWidget::KeyframeInterpolation>(qBound(0, mode, 4)),
+                m_audioKeyframeBezierControls[0]->value(),
+                m_audioKeyframeBezierControls[1]->value(),
+                m_audioKeyframeBezierControls[2]->value(),
+                m_audioKeyframeBezierControls[3]->value());
+            applyAudioMixerState();
+        });
+    inspectorLayout->addWidget(m_audioKeyframeInterpolationCombo);
+    const QStringList audioBezierLabels = {
+        "Audio Control 1 X", "Audio Control 1 Y", "Audio Control 2 X", "Audio Control 2 Y"
+    };
+    for (int i = 0; i < 4; ++i) {
+        auto *controlRow = new QHBoxLayout();
+        controlRow->addWidget(new QLabel(audioBezierLabels.at(i)));
+        m_audioKeyframeBezierControls[i] = new QDoubleSpinBox();
+        m_audioKeyframeBezierControls[i]->setRange(i % 2 == 0 ? 0.0 : -2.0,
+                                                    i % 2 == 0 ? 1.0 : 2.0);
+        m_audioKeyframeBezierControls[i]->setDecimals(2);
+        m_audioKeyframeBezierControls[i]->setSingleStep(0.05);
+        m_audioKeyframeBezierControls[i]->setValue(
+            i == 0 || i == 2 ? 0.25 : (i == 1 ? 0.1 : 1.0));
+        m_audioKeyframeBezierControls[i]->setEnabled(false);
+        controlRow->addWidget(m_audioKeyframeBezierControls[i], 1);
+        inspectorLayout->addLayout(controlRow);
+        connect(m_audioKeyframeBezierControls[i],
+            qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double) {
+                if (m_selectedTimelineClipId < 0
+                    || !m_audioKeyframeInterpolationCombo->isEnabled()) return;
+                m_timeline->setAudioVolumeKeyframeInterpolation(
+                    m_selectedTimelineClipId, m_timeline->playheadMs(),
+                    static_cast<TimelineWidget::KeyframeInterpolation>(
+                        m_audioKeyframeInterpolationCombo->currentIndex()),
+                    m_audioKeyframeBezierControls[0]->value(),
+                    m_audioKeyframeBezierControls[1]->value(),
+                    m_audioKeyframeBezierControls[2]->value(),
+                    m_audioKeyframeBezierControls[3]->value());
+                applyAudioMixerState();
             });
     }
     auto *audioClipHeading = new QLabel("CLIP AUDIO");
