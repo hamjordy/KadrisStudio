@@ -124,6 +124,8 @@ public:
     bool setTransformKeyframeInterpolation(int clipId, qint64 timelineTimeMs,
         KeyframeInterpolation interpolation, double x1 = 0.25, double y1 = 0.1,
         double x2 = 0.25, double y2 = 1.0);
+    bool transformKeyframeSettings(int clipId, qint64 timelineTimeMs,
+        int *interpolation, double *x1, double *y1, double *x2, double *y2) const;
     bool removeTransformKeyframeAt(int clipId, qint64 timelineTimeMs);
     int transformKeyframeCount(int clipId) const;
     void evaluatedTransform(int clipId, qint64 timelineTimeMs, int *scale, int *positionX, int *positionY) const;
