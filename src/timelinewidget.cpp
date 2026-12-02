@@ -3272,7 +3272,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                                 ? "Linkerrand: trimmen · Alt ingedrukt houden voor Rolling Edit"
                                 : "Linkerrand: beginpunt trimmen")
                             : (hasAdjacentNextClip
-                                ? "Rechterrand: trimmen · Alt ingedrukt houden voor Rolling Edit"
+                                ? "Rechterrand: trimmen · Shift + slepen voor Ripple Trim · Alt voor Rolling Edit"
                                 : "Rechterrand: eindpunt trimmen"));
                     setToolTip(QString("%1 — %2\\nDuur: %3\\n%4\\nCtrl-klik: meer clips selecteren.")
                         .arg(clipName, trackName, duration, trimHint));
