@@ -10,6 +10,7 @@
 #include "ffmpeg_export.h"
 
 #include <QAction>
+#include <QAbstractItemView>
 #include <QCheckBox>
 #include <QMap>
 #include <QBrush>
