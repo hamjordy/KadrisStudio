@@ -962,9 +962,16 @@ void MainWindow::buildInterface()
         [refreshMediaView](int) { refreshMediaView(); });
     connect(sortOrder, qOverload<int>(&QComboBox::currentIndexChanged), this,
         [refreshMediaView](int) { refreshMediaView(); });
-    connect(m_mediaList, &QTreeWidget::itemDoubleClicked, this,
+    connect(m_mediaList, &QTreeWidget::itemClicked, this,
         [this](QTreeWidgetItem *item, int) {
-            if (item) loadPreview(item->data(0, Qt::UserRole).toString());
+            if (!item || !item->parent()) return;
+            const QString path = item->data(0, Qt::UserRole).toString();
+            if (QFileInfo::exists(path)) {
+                loadPreview(path);
+                statusBar()->showMessage(QString("Previewing %1").arg(QFileInfo(path).fileName()), 3000);
+            } else {
+                statusBar()->showMessage("This media file is missing. Relink it before previewing.", 5000);
+            }
         });
     mediaLayout->addWidget(m_mediaList, 1);
     mediaDock->setWidget(mediaPanel);
