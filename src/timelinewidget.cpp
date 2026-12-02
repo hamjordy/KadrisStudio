@@ -1099,6 +1099,32 @@ bool TimelineWidget::removeAudioVolumeKeyframeAt(int clipId, qint64 timelineTime
     clip.audioVolumeKeyframes.removeAt(nearest); update(); emit timelineEdited(); return true;
 }
 
+bool TimelineWidget::setAudioVolumeKeyframeInterpolation(int clipId, qint64 timelineTimeMs,
+    KeyframeInterpolation interpolation, double x1, double y1, double x2, double y2)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0 || static_cast<int>(interpolation) < 0
+        || static_cast<int>(interpolation) > 4) return false;
+    Clip &clip = m_clips[index];
+    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    int nearest = -1;
+    qint64 distance = std::numeric_limits<qint64>::max();
+    for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
+        const qint64 candidate = qAbs(clip.audioVolumeKeyframes.at(i).timeMs - localTime);
+        if (candidate < distance) { distance = candidate; nearest = i; }
+    }
+    if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
+    Keyframe &keyframe = clip.audioVolumeKeyframes[nearest];
+    keyframe.interpolation = interpolation;
+    keyframe.bezierX1 = qBound(0.0, x1, 1.0);
+    keyframe.bezierY1 = qBound(-2.0, y1, 2.0);
+    keyframe.bezierX2 = qBound(0.0, x2, 1.0);
+    keyframe.bezierY2 = qBound(-2.0, y2, 2.0);
+    update();
+    emit timelineEdited();
+    return true;
+}
+
 int TimelineWidget::audioVolumeKeyframeCount(int clipId) const
 {
     const int index = indexForClipId(clipId);
@@ -1120,8 +1146,8 @@ int TimelineWidget::evaluatedAudioVolume(int clipId, qint64 timelineTimeMs) cons
         if (localTime <= right.timeMs) {
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
-                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(left.interpolation),
+                left.bezierX1, left.bezierY1, left.bezierX2, left.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
