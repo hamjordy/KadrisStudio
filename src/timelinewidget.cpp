@@ -829,7 +829,9 @@ int TimelineWidget::evaluatedContrast(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            return qBound(-100, qRound(left.value + (right.value - left.value) * t), 100);
+            const double eased = applyKeyframeInterpolation(
+                t, static_cast<int>(clip.keyframeInterpolation));
+            return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
     return clip.contrast;
@@ -1115,7 +1117,9 @@ int TimelineWidget::evaluatedOpacity(int clipId, qint64 timelineTimeMs) const
         if (localTime <= right.timeMs) {
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
-            return qBound(0, qRound(left.value + (right.value - left.value) * t), 100);
+            const double eased = applyKeyframeInterpolation(
+                t, static_cast<int>(clip.keyframeInterpolation));
+            return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
     return clip.opacity;
