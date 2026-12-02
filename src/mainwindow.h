@@ -18,6 +18,7 @@ class QAudioBufferOutput;
 class QProgressBar;
 class QListWidget;
 class QCheckBox;
+class QDoubleSpinBox;
 class QLabel;
 class QMediaPlayer;
 class QProcess;
@@ -148,6 +149,7 @@ private:
     std::array<QSlider *, 3> m_imageEffectSliders{};
     QListWidget *m_appliedEffectsList = nullptr;
     QSlider *m_clipOpacitySlider = nullptr;
+    QDoubleSpinBox *m_clipPlaybackRateSpin = nullptr;
     QComboBox *m_clipBlendModeCombo = nullptr;
     QComboBox *m_keyframeInterpolationCombo = nullptr;
     QSlider *m_clipAudioVolumeSlider = nullptr;
