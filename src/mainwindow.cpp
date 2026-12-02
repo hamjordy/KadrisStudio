@@ -800,6 +800,7 @@ void MainWindow::buildInterface()
     m_mediaList->setHeaderLabels({"Name", "Format", "Modified"});
     m_mediaList->setRootIsDecorated(false);
     m_mediaList->setAlternatingRowColors(true);
+    m_mediaList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_mediaList->setColumnWidth(0, 150);
     m_mediaList->setColumnWidth(1, 60);
     m_mediaList->setSortingEnabled(true);
@@ -809,11 +810,18 @@ void MainWindow::buildInterface()
             QTreeWidgetItem *item = m_mediaList->itemAt(position);
             if (!item) return;
             if (item->parent()) {
+                if (!item->isSelected()) {
+                    m_mediaList->clearSelection();
+                    item->setSelected(true);
+                }
+                QList<QTreeWidgetItem *> selectedMedia;
+                for (QTreeWidgetItem *selected : m_mediaList->selectedItems())
+                    if (selected->parent()) selectedMedia.append(selected);
+                if (selectedMedia.isEmpty()) selectedMedia.append(item);
                 QMenu mediaMenu(this);
-                const bool favorite = item->data(0, Qt::UserRole + 2).toBool();
-                QAction *favoriteAction = mediaMenu.addAction(
-                    favorite ? "Remove from Favorites" : "Add to Favorites");
-                QMenu *labelMenu = mediaMenu.addMenu("Color Label");
+                QAction *favoriteAction = mediaMenu.addAction("Add to Favorites");
+                QAction *unfavoriteAction = mediaMenu.addAction("Remove from Favorites");
+                QMenu *labelMenu = mediaMenu.addMenu("Set Color Label");
                 const QList<QPair<QString, QColor>> labels = {
                     {"None", QColor()}, {"Red", QColor("#d9534f")},
                     {"Orange", QColor("#e69a36")}, {"Yellow", QColor("#d8c64a")},
@@ -827,18 +835,24 @@ void MainWindow::buildInterface()
                     labelActions.append(action);
                 }
                 QAction *chosenMedia = mediaMenu.exec(m_mediaList->viewport()->mapToGlobal(position));
-                if (chosenMedia == favoriteAction) {
-                    item->setData(0, Qt::UserRole + 2, !favorite);
-                    const QString baseName = item->data(0, Qt::UserRole + 3).toString();
-                    if (!baseName.isEmpty())
-                        item->setText(0, (!favorite ? "★ " : "") + baseName);
+                if (chosenMedia == favoriteAction || chosenMedia == unfavoriteAction) {
+                    const bool favorite = chosenMedia == favoriteAction;
+                    for (QTreeWidgetItem *selected : selectedMedia) {
+                        selected->setData(0, Qt::UserRole + 2, favorite);
+                        const QString baseName = selected->data(0, Qt::UserRole + 3).toString();
+                        if (!baseName.isEmpty())
+                            selected->setText(0, (favorite ? "★ " : "") + baseName);
+                    }
                     m_projectDirty = true;
                 } else if (labelActions.contains(chosenMedia)) {
+                    const int labelIndex = labelActions.indexOf(chosenMedia);
                     const QString label = chosenMedia->data().toString();
-                    item->setData(0, Qt::UserRole + 4, label);
-                    const QColor color = labels.at(labelActions.indexOf(chosenMedia)).second;
-                    for (int column = 0; column < item->columnCount(); ++column)
-                        item->setBackground(column, color.isValid() ? QBrush(color) : QBrush());
+                    const QColor color = labels.at(labelIndex).second;
+                    for (QTreeWidgetItem *selected : selectedMedia) {
+                        selected->setData(0, Qt::UserRole + 4, label);
+                        for (int column = 0; column < selected->columnCount(); ++column)
+                            selected->setBackground(column, color.isValid() ? QBrush(color) : QBrush());
+                    }
                     m_projectDirty = true;
                 }
                 return;
