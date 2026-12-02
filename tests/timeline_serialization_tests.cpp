@@ -128,6 +128,17 @@ int main(int argc, char **argv)
     // Ease In at the midpoint uses t^2 (0.25), not linear interpolation (0.5).
     assert(timeline.evaluatedOpacity(clipId, 3000) == 70);
     assert(timeline.evaluatedContrast(clipId, 1700) == 0);
+    assert(timeline.setClipKeyframeInterpolation(
+        clipId, TimelineWidget::KeyframeInterpolation::Bezier));
+    assert(timeline.setClipBezierControlPoints(clipId, 0.0, 0.0, 1.0, 0.0));
+    // The Bezier curve's midpoint is deliberately below the linear midpoint.
+    assert(timeline.evaluatedOpacity(clipId, 3000) == 65);
+    assert(timeline.setClipBezierControlPoints(clipId, -1.0, 3.0, 2.0, -3.0));
+    TimelineWidget::ClipInfo bezierInfo;
+    assert(timeline.selectedClipInfo(&bezierInfo));
+    assert(bezierInfo.bezierX1 == 0.0 && bezierInfo.bezierY1 == 2.0);
+    assert(bezierInfo.bezierX2 == 1.0 && bezierInfo.bezierY2 == -2.0);
+    assert(timeline.setClipBezierControlPoints(clipId, 0.0, 0.0, 1.0, 0.0));
     int animatedScale = 0, animatedX = 0, animatedY = 0;
     timeline.evaluatedTransform(clipId, 1600, &animatedScale, &animatedX, &animatedY);
     assert(animatedScale == 140 && animatedX == 25 && animatedY == -15);
