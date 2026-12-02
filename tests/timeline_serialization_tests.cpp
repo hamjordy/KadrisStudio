@@ -115,12 +115,19 @@ int main(int argc, char **argv)
 
     assert(timeline.addBrightnessKeyframe(clipId, 800, 35));
     assert(timeline.addContrastKeyframe(clipId, 1200, -25));
+    assert(timeline.addContrastKeyframe(clipId, 2200, 75));
     assert(timeline.addTransformKeyframe(clipId, 1600, 140, 25, -15));
     assert(timeline.addOpacityKeyframe(clipId, 2000, 60));
+    assert(timeline.addOpacityKeyframe(clipId, 4000, 100));
     assert(timeline.addAudioVolumeKeyframe(clipId, 2400, 55));
     assert(timeline.transformKeyframeCount(clipId) == 1);
-    assert(timeline.opacityKeyframeCount(clipId) == 1);
+    assert(timeline.opacityKeyframeCount(clipId) == 2);
     assert(timeline.evaluatedOpacity(clipId, 2000) == 60);
+    assert(timeline.setClipKeyframeInterpolation(
+        clipId, TimelineWidget::KeyframeInterpolation::EaseIn));
+    // Ease In at the midpoint uses t^2 (0.25), not linear interpolation (0.5).
+    assert(timeline.evaluatedOpacity(clipId, 3000) == 70);
+    assert(timeline.evaluatedContrast(clipId, 1700) == 0);
     int animatedScale = 0, animatedX = 0, animatedY = 0;
     timeline.evaluatedTransform(clipId, 1600, &animatedScale, &animatedX, &animatedY);
     assert(animatedScale == 140 && animatedX == 25 && animatedY == -15);
