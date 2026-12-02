@@ -4799,23 +4799,26 @@ void MainWindow::applyAudioMixerState()
 
         if (activeClip) {
             int evaluatedVolume = activeClip->audioVolume;
-            const auto &volumeFrames = activeClip->audioVolumeKeyframes;
+            const auto &volumeFrames = activeClip->audioVolumeAutomation;
             if (!volumeFrames.isEmpty()) {
                 const double position = static_cast<double>(m_sequencePositionMs);
-                if (position <= volumeFrames.first().x()) {
-                    evaluatedVolume = qRound(volumeFrames.first().y());
-                } else if (position >= volumeFrames.last().x()) {
-                    evaluatedVolume = qRound(volumeFrames.last().y());
+                if (position <= volumeFrames.first().timeMs) {
+                    evaluatedVolume = qRound(volumeFrames.first().value);
+                } else if (position >= volumeFrames.last().timeMs) {
+                    evaluatedVolume = qRound(volumeFrames.last().value);
                 } else {
                     for (int frameIndex = 1; frameIndex < volumeFrames.size(); ++frameIndex) {
-                        const QPointF &left = volumeFrames.at(frameIndex - 1);
-                        const QPointF &right = volumeFrames.at(frameIndex);
-                        if (position <= right.x()) {
-                            const double span = right.x() - left.x();
+                        const auto &left = volumeFrames.at(frameIndex - 1);
+                        const auto &right = volumeFrames.at(frameIndex);
+                        if (position <= right.timeMs) {
+                            const double span = right.timeMs - left.timeMs;
                             const double amount = span <= 0.0 ? 0.0
-                                : (position - left.x()) / span;
-                            evaluatedVolume = qRound(left.y()
-                                + (right.y() - left.y()) * amount);
+                                : (position - left.timeMs) / span;
+                            const double eased = TimelineWidget::evaluateKeyframeInterpolation(
+                                amount, left.interpolation, left.bezierX1, left.bezierY1,
+                                left.bezierX2, left.bezierY2);
+                            evaluatedVolume = qRound(left.value
+                                + (right.value - left.value) * eased);
                             break;
                         }
                     }
