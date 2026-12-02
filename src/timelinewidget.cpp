@@ -3081,7 +3081,19 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 } else if (groupMove) {
                     m_dragMode = DragMode::Move;
                 } else if (pos.x() - bounds.left() <= kTrimHandleWidth) {
-                    m_dragMode = DragMode::TrimLeft;
+                    if (event->modifiers().testFlag(Qt::AltModifier)) {
+                        const qint64 editPoint = m_dragSnapshot.timelineStartMs;
+                        for (const Clip &candidate : m_clips) {
+                            if (candidate.id != m_dragSnapshot.id
+                                && candidate.track == m_dragSnapshot.track
+                                && candidate.timelineStartMs + candidate.durationMs == editPoint) {
+                                m_rollPartnerSnapshot = candidate;
+                                break;
+                            }
+                        }
+                    }
+                    m_dragMode = m_rollPartnerSnapshot.id >= 0
+                        ? DragMode::RollTrimLeft : DragMode::TrimLeft;
                 } else if (bounds.right() - pos.x() <= kTrimHandleWidth) {
                     if (rateStretchGesture) {
                         m_dragMode = DragMode::RateStretchRight;
@@ -3229,6 +3241,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                 const bool nearRightEdge = clipBounds.right() - pos.x() <= kTrimHandleWidth;
                 if (nearLeftEdge || nearRightEdge) {
                     bool hasAdjacentNextClip = false;
+                    bool hasAdjacentPreviousClip = false;
                     if (nearRightEdge) {
                         const qint64 editPoint = clip.timelineStartMs + clip.durationMs;
                         hasAdjacentNextClip = std::any_of(
@@ -3239,12 +3252,25 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                                     && candidate.timelineStartMs == editPoint;
                             });
                     }
-                    const bool rollingEditHint = nearRightEdge && hasAdjacentNextClip
-                        && event->modifiers().testFlag(Qt::AltModifier);
+                    if (nearLeftEdge) {
+                        hasAdjacentPreviousClip = std::any_of(
+                            m_clips.cbegin(), m_clips.cend(),
+                            [&clip](const Clip &candidate) {
+                                return candidate.id != clip.id
+                                    && candidate.track == clip.track
+                                    && candidate.timelineStartMs + candidate.durationMs
+                                        == clip.timelineStartMs;
+                            });
+                    }
+                    const bool rollingEditHint = event->modifiers().testFlag(Qt::AltModifier)
+                        && ((nearRightEdge && hasAdjacentNextClip)
+                            || (nearLeftEdge && hasAdjacentPreviousClip));
                     const QString trimHint = rollingEditHint
                         ? "Alt + slepen: Rolling Edit — verschuif de overgang zonder de totale montagelengte te wijzigen"
                         : (nearLeftEdge
-                            ? "Linkerrand: beginpunt trimmen"
+                            ? (hasAdjacentPreviousClip
+                                ? "Linkerrand: trimmen · Alt ingedrukt houden voor Rolling Edit"
+                                : "Linkerrand: beginpunt trimmen")
                             : (hasAdjacentNextClip
                                 ? "Rechterrand: trimmen · Alt ingedrukt houden voor Rolling Edit"
                                 : "Rechterrand: eindpunt trimmen"));
@@ -3440,6 +3466,44 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(guideTime));
         const int destinationTrack = trackAt(pos.y());
         if (!isTrackLocked(destinationTrack)) clip.track = destinationTrack;
+    } else if (m_dragMode == DragMode::RollTrimLeft) {
+        const int partnerIndex = indexForClipId(m_rollPartnerSnapshot.id);
+        if (partnerIndex < 0 || isTrackLocked(m_rollPartnerSnapshot.track)
+            || m_rollPartnerSnapshot.track != m_dragSnapshot.track) return;
+        // Move the shared cut at the incoming clip's left edge. The previous
+        // clip gains exactly what the active clip loses; the sequence end stays fixed.
+        if (m_dragSnapshot.playbackRate <= 0.0
+            || m_rollPartnerSnapshot.playbackRate <= 0.0) return;
+        const qint64 minimumDelta = std::max<qint64>({
+            kMinimumClipDurationMs - m_dragSnapshot.durationMs,
+            kMinimumClipDurationMs - m_rollPartnerSnapshot.durationMs,
+            -qFloor(static_cast<double>(m_dragSnapshot.sourceInMs)
+                    / m_dragSnapshot.playbackRate)
+        });
+        qint64 maximumDelta = m_dragSnapshot.durationMs - kMinimumClipDurationMs;
+        if (m_rollPartnerSnapshot.durationKnown
+            && m_rollPartnerSnapshot.sourceDurationMs > 0) {
+            const qint64 previousSourceRemaining =
+                m_rollPartnerSnapshot.sourceDurationMs
+                - m_rollPartnerSnapshot.sourceInMs
+                - qRound64(m_rollPartnerSnapshot.durationMs
+                           * m_rollPartnerSnapshot.playbackRate);
+            maximumDelta = qMin(maximumDelta, qFloor(
+                static_cast<double>(previousSourceRemaining)
+                / m_rollPartnerSnapshot.playbackRate));
+        }
+        if (minimumDelta > maximumDelta) return;
+        deltaMs = qBound(minimumDelta, deltaMs, maximumDelta);
+        const qint64 rolledDelta = deltaMs < 0
+            ? -m_timebase.snapMilliseconds(-deltaMs)
+            : m_timebase.snapMilliseconds(deltaMs);
+        const qint64 safeDelta = qBound(minimumDelta, rolledDelta, maximumDelta);
+        clip.timelineStartMs = m_dragSnapshot.timelineStartMs + safeDelta;
+        clip.sourceInMs = m_dragSnapshot.sourceInMs
+            + qRound64(safeDelta * m_dragSnapshot.playbackRate);
+        clip.durationMs = m_dragSnapshot.durationMs - safeDelta;
+        m_clips[partnerIndex].durationMs =
+            m_rollPartnerSnapshot.durationMs + safeDelta;
     } else if (m_dragMode == DragMode::TrimLeft) {
         if (m_dragSnapshot.playbackRate <= 0.0) return;
         const qint64 minimumDelta = -qFloor(
