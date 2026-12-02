@@ -781,20 +781,27 @@ void MainWindow::buildInterface()
         const QString query = mediaSearch->text().trimmed();
         const int type = typeFilter->currentIndex();
         const int sort = sortOrder->currentIndex();
-        for (int row = 0; row < m_mediaList->topLevelItemCount(); ++row) {
-            QTreeWidgetItem *item = m_mediaList->topLevelItem(row);
-            const QString path = item->data(0, Qt::UserRole).toString();
-            const QString searchableText = item->text(0) + " " + item->text(1) + " " + path;
-            const QString suffix = QFileInfo(path).suffix().toLower();
-            const bool video = QStringList{"mp4", "mov", "mkv", "avi", "webm", "m4v", "wmv"}.contains(suffix);
-            const bool audio = QStringList{"mp3", "wav", "aac", "flac", "ogg", "m4a", "wma"} .contains(suffix);
-            const bool image = QStringList{"png", "jpg", "jpeg", "bmp", "gif", "webp", "tif", "tiff"} .contains(suffix);
-            const bool typeMatches = type == 0 || (type == 1 && video)
-                || (type == 2 && audio) || (type == 3 && image);
-            const bool queryMatches = query.isEmpty()
-                || searchableText.contains(query, Qt::CaseInsensitive);
-            item->setHidden(!typeMatches || !queryMatches);
-        }
+        std::function<void(QTreeWidgetItem *)> filterFolder = [&](QTreeWidgetItem *folder) {
+            bool anyVisible = false;
+            for (int child = 0; child < folder->childCount(); ++child) {
+                QTreeWidgetItem *media = folder->child(child);
+                const QString path = media->data(0, Qt::UserRole).toString();
+                const QString searchableText = media->text(0) + " " + media->text(1) + " " + path;
+                const QString suffix = QFileInfo(path).suffix().toLower();
+                const bool video = QStringList{"mp4", "mov", "mkv", "avi", "webm", "m4v", "wmv"}.contains(suffix);
+                const bool audio = QStringList{"mp3", "wav", "aac", "flac", "ogg", "m4a", "wma"}.contains(suffix);
+                const bool image = QStringList{"png", "jpg", "jpeg", "bmp", "gif", "webp", "tif", "tiff"}.contains(suffix);
+                const bool typeMatches = type == 0 || (type == 1 && video)
+                    || (type == 2 && audio) || (type == 3 && image);
+                const bool queryMatches = query.isEmpty()
+                    || searchableText.contains(query, Qt::CaseInsensitive);
+                media->setHidden(!typeMatches || !queryMatches);
+                anyVisible = anyVisible || !media->isHidden();
+            }
+            folder->setHidden(!anyVisible);
+        };
+        for (int row = 0; row < m_mediaList->topLevelItemCount(); ++row)
+            filterFolder(m_mediaList->topLevelItem(row));
         const int column = sort == 1 ? 1 : (sort == 2 ? 2 : 0);
         m_mediaList->sortItems(column, sort == 2 ? Qt::DescendingOrder : Qt::AscendingOrder);
     };
@@ -3645,11 +3652,29 @@ void MainWindow::addMediaPath(const QString &path)
     m_mediaPaths.append(path);
     m_projectDirty = true;
     const QFileInfo info(path);
-    auto *item = new QTreeWidgetItem(m_mediaList, {
+    const QString folderPath = info.absolutePath();
+    QTreeWidgetItem *folderItem = nullptr;
+    for (int row = 0; row < m_mediaList->topLevelItemCount(); ++row) {
+        QTreeWidgetItem *candidate = m_mediaList->topLevelItem(row);
+        if (candidate->data(0, Qt::UserRole + 1).toString() == folderPath) {
+            folderItem = candidate;
+            break;
+        }
+    }
+    if (!folderItem) {
+        folderItem = new QTreeWidgetItem(m_mediaList, {
+            info.dir().dirName().isEmpty() ? folderPath : info.dir().dirName(), "Folder", ""
+        });
+        folderItem->setData(0, Qt::UserRole + 1, folderPath);
+        folderItem->setToolTip(0, folderPath);
+        folderItem->setExpanded(true);
+    }
+    auto *item = new QTreeWidgetItem(folderItem, {
         info.fileName(), info.suffix().toUpper(),
         info.exists() ? info.lastModified().toString("yyyy-MM-dd HH:mm") : QStringLiteral("Missing")
     });
     item->setData(0, Qt::UserRole, path);
+    item->setToolTip(0, path);
     if (!info.exists()) {
         item->setText(0, info.fileName() + " (missing)");
         item->setToolTip(0, "Original file is currently missing");
@@ -3659,8 +3684,8 @@ void MainWindow::addMediaPath(const QString &path)
 void MainWindow::addSelectedMediaToTimeline()
 {
     const auto *item = m_mediaList->currentItem();
-    if (!item) {
-        statusBar()->showMessage("Select a media item first", 3000);
+    if (!item || item->data(0, Qt::UserRole).toString().isEmpty()) {
+        statusBar()->showMessage("Select a media file inside a folder first", 3000);
         return;
     }
     m_timeline->addClip(item->data(0, Qt::UserRole).toString());
