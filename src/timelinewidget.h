@@ -7,6 +7,7 @@
 #include <QPointF>
 #include <QRect>
 #include <QSet>
+#include <QStringList>
 #include <QVector>
 #include <QWidget>
 
