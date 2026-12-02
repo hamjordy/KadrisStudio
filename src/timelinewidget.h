@@ -168,6 +168,14 @@ public:
     bool deleteSelectedClip();
     bool duplicateSelectedClip();
     bool nestSelectedClips(const QString &name);
+    bool createMulticamSource(const QString &name);
+    static bool hasMultipleVideoAngles(const QVector<int> &selectedTracks)
+    {
+        int videoAngles = 0;
+        for (int track : selectedTracks)
+            if (track >= 0 && track < 3) ++videoAngles;
+        return videoAngles >= 2;
+    }
     bool renameSelectedNestedSequence(const QString &name);
     bool unnestSelectedClip();
     bool rippleDeleteSelectedClip();

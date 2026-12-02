@@ -19,3 +19,5 @@ This is an early prototype. A full non-linear editing engine, sequence rendering
 - Nested sequence safety: cap editing depth at eight levels and reject deeper navigation before changing the active timeline.
 
 - Regression coverage verifies the depth limit and rejects negative nesting depth.
+
+- Multicam source foundation: create a named synchronized camera group from at least two selected video angles (V1–V3); nested clip offsets and optional linked audio remain preserved. Shortcut: Ctrl+Alt+M.

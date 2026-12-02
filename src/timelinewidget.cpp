@@ -2345,6 +2345,26 @@ bool TimelineWidget::duplicateSelectedClip()
     return true;
 }
 
+bool TimelineWidget::createMulticamSource(const QString &name)
+{
+    QSet<int> selectedIds = m_selectedClipIds;
+    if (selectedIds.isEmpty() && selectedClipId() >= 0)
+        selectedIds.insert(selectedClipId());
+
+    QVector<int> selectedTracks;
+    for (const Clip &clip : m_clips) {
+        if (selectedIds.contains(clip.id))
+            selectedTracks.append(clip.track);
+    }
+    if (!hasMultipleVideoAngles(selectedTracks))
+        return false;
+
+    const QString sourceName = name.trimmed().isEmpty()
+        ? QStringLiteral("Multicam Source")
+        : QStringLiteral("Multicam: %1").arg(name.trimmed());
+    return nestSelectedClips(sourceName);
+}
+
 bool TimelineWidget::nestSelectedClips(const QString &name)
 {
     QSet<int> selectedIds = m_selectedClipIds;

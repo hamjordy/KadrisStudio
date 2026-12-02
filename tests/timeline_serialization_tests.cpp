@@ -13,6 +13,11 @@
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
+    assert(!TimelineWidget::hasMultipleVideoAngles({0}));
+    assert(!TimelineWidget::hasMultipleVideoAngles({3, 4}));
+    assert(!TimelineWidget::hasMultipleVideoAngles({0, 3}));
+    assert(TimelineWidget::hasMultipleVideoAngles({0, 1}));
+    assert(TimelineWidget::hasMultipleVideoAngles({0, 2, 3}));
     // Equal-power crossfade starts/ends cleanly and preserves combined power.
     constexpr qint64 overlapStart = 1000;
     constexpr qint64 overlapEnd = 3000;

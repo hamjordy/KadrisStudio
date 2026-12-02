@@ -3289,6 +3289,25 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip removed and following unlocked clips rippled left", 3500);
     });
 
+    auto *multicamAction = sequence->addAction("Create Multicam Source...");
+    multicamAction->setShortcut(QKeySequence("Ctrl+Alt+M"));
+    multicamAction->setStatusTip(
+        "Group two or more selected video angles into a synchronized nested source");
+    connect(multicamAction, &QAction::triggered, this, [this]() {
+        bool accepted = false;
+        const QString name = QInputDialog::getText(
+            this, "Create Multicam Source", "Camera group name:",
+            QLineEdit::Normal, "Interview", &accepted);
+        if (!accepted) return;
+        if (!m_timeline->createMulticamSource(name)) {
+            statusBar()->showMessage(
+                "Select at least two video clips on unlocked video tracks (V1–V3)", 4500);
+        } else {
+            statusBar()->showMessage(
+                "Multicam source created. Camera angles and their sync offsets are preserved in the nested sequence.", 5000);
+        }
+    });
+
     auto *nestAction = sequence->addAction("Nest Selected Clips...");
     nestAction->setShortcut(QKeySequence("Ctrl+Shift+N"));
     connect(nestAction, &QAction::triggered, this, [this]() {
