@@ -819,6 +819,24 @@ int main(int argc, char **argv)
     assert(mouseRate.value("durationMs").toInt() == 6000);
     assert(qAbs(mouseRate.value("playbackRate").toDouble() - (5.0 / 6.0)) < 0.001);
 
+    // Rate Stretch rejects speeds above 400% without changing clip state.
+    TimelineWidget rateStretchFastLimit;
+    rateStretchFastLimit.resize(1600, 300);
+    rateStretchFastLimit.fromJson(QJsonArray{mouseRateItem});
+    const QJsonArray rateStretchFastBefore = rateStretchFastLimit.toJson();
+    dragTimeline(rateStretchFastLimit, QPoint(540, 50), QPoint(220, 50),
+        Qt::ControlModifier | Qt::ShiftModifier);
+    assert(rateStretchFastLimit.toJson() == rateStretchFastBefore);
+
+    // Rate Stretch rejects speeds below 25% without changing clip state.
+    TimelineWidget rateStretchSlowLimit;
+    rateStretchSlowLimit.resize(1600, 300);
+    rateStretchSlowLimit.fromJson(QJsonArray{mouseRateItem});
+    const QJsonArray rateStretchSlowBefore = rateStretchSlowLimit.toJson();
+    dragTimeline(rateStretchSlowLimit, QPoint(540, 50), QPoint(2140, 50),
+        Qt::ControlModifier | Qt::ShiftModifier);
+    assert(rateStretchSlowLimit.toJson() == rateStretchSlowBefore);
+
     // Ripple trim propagates its duration change to sync-locked tracks.
     QJsonArray syncTrimInput{
         QJsonObject{{"id", 96}, {"path", replacementPath}, {"track", 0},
