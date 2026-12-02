@@ -429,6 +429,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 m_audioKeyframeBezierControls[2]->setValue(ax2);
                 m_audioKeyframeBezierControls[3]->setValue(ay2);
             }
+            m_audioKeyframeCountLabel->setText(QString("Volume keyframes: %1")
+                .arg(m_timeline->audioVolumeKeyframeCount(clipId)));
             m_clipAudioVolumeSlider->setValue(clip.audioVolume);
             m_clipAudioMuteCheckBox->setChecked(clip.audioMuted);
             m_clipFadeInSlider->setValue(clip.fadeInMs);
@@ -479,6 +481,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         [this](qint64 position) {
             m_sequencePositionMs = position;
             updateSequenceTimeLabel();
+            if (m_selectedTimelineClipId >= 0 && m_audioKeyframeInterpolationCombo) {
+                int interpolation = 0;
+                double x1 = 0.25, y1 = 0.1, x2 = 0.25, y2 = 1.0;
+                const bool found = m_timeline->audioVolumeKeyframeSettings(
+                    m_selectedTimelineClipId, position, &interpolation, &x1, &y1, &x2, &y2);
+                const QSignalBlocker comboBlocker(m_audioKeyframeInterpolationCombo);
+                const QSignalBlocker x1Blocker(m_audioKeyframeBezierControls[0]);
+                const QSignalBlocker y1Blocker(m_audioKeyframeBezierControls[1]);
+                const QSignalBlocker x2Blocker(m_audioKeyframeBezierControls[2]);
+                const QSignalBlocker y2Blocker(m_audioKeyframeBezierControls[3]);
+                m_audioKeyframeInterpolationCombo->setEnabled(found);
+                for (QDoubleSpinBox *control : m_audioKeyframeBezierControls)
+                    control->setEnabled(found);
+                if (found) {
+                    m_audioKeyframeInterpolationCombo->setCurrentIndex(interpolation);
+                    m_audioKeyframeBezierControls[0]->setValue(x1);
+                    m_audioKeyframeBezierControls[1]->setValue(y1);
+                    m_audioKeyframeBezierControls[2]->setValue(x2);
+                    m_audioKeyframeBezierControls[3]->setValue(y2);
+                }
+            }
             if (m_selectedTimelineClipId >= 0 && m_transformInterpolationCombo) {
                 int interpolation = 0;
                 double x1 = 0.25, y1 = 0.1, x2 = 0.25, y2 = 1.0;
@@ -2128,22 +2151,22 @@ void MainWindow::buildInterface()
     });
     inspectorLayout->addWidget(fadeOutLabel);
     inspectorLayout->addWidget(m_clipFadeOutSlider);
-    auto *audioKeyframeCountLabel = new QLabel("Volume keyframes: 0");
-    audioKeyframeCountLabel->setObjectName("mutedLabel");
-    inspectorLayout->addWidget(audioKeyframeCountLabel);
+    m_audioKeyframeCountLabel = new QLabel("Volume keyframes: 0");
+    m_audioKeyframeCountLabel->setObjectName("mutedLabel");
+    inspectorLayout->addWidget(m_audioKeyframeCountLabel);
     auto *addAudioKeyframeButton = new QPushButton("Add / Update Volume Keyframe");
     auto *removeAudioKeyframeButton = new QPushButton("Remove Nearest Volume Keyframe");
-    connect(addAudioKeyframeButton, &QPushButton::clicked, this, [this, audioKeyframeCountLabel]() {
+    connect(addAudioKeyframeButton, &QPushButton::clicked, this, [this]() {
         if (m_selectedTimelineClipId < 0) return;
         if (m_timeline->addAudioVolumeKeyframe(m_selectedTimelineClipId, m_timeline->playheadMs(), m_clipAudioVolumeSlider->value())) {
-            audioKeyframeCountLabel->setText(QString("Volume keyframes: %1").arg(m_timeline->audioVolumeKeyframeCount(m_selectedTimelineClipId)));
+            m_audioKeyframeCountLabel->setText(QString("Volume keyframes: %1").arg(m_timeline->audioVolumeKeyframeCount(m_selectedTimelineClipId)));
             applyAudioMixerState();
         }
     });
     connect(removeAudioKeyframeButton, &QPushButton::clicked, this, [this, audioKeyframeCountLabel]() {
         if (m_selectedTimelineClipId < 0) return;
         if (m_timeline->removeAudioVolumeKeyframeAt(m_selectedTimelineClipId, m_timeline->playheadMs())) {
-            audioKeyframeCountLabel->setText(QString("Volume keyframes: %1").arg(m_timeline->audioVolumeKeyframeCount(m_selectedTimelineClipId)));
+            m_audioKeyframeCountLabel->setText(QString("Volume keyframes: %1").arg(m_timeline->audioVolumeKeyframeCount(m_selectedTimelineClipId)));
             applyAudioMixerState();
         }
     });
