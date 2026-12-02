@@ -686,6 +686,22 @@ int main(int argc, char **argv)
         QApplication::sendEvent(&widget, &release);
     };
 
+    // Alt+Shift-dragging a clip body must invoke Slide Edit and preserve
+    // the selected clip's duration while extending/shortening its neighbours.
+    TimelineWidget mouseSlideTimeline;
+    mouseSlideTimeline.resize(1600, 300);
+    mouseSlideTimeline.fromJson(QJsonArray{previousItem, selectedItem, nextItem});
+    dragTimeline(mouseSlideTimeline, QPoint(582, 55), QPoint(662, 55),
+        Qt::AltModifier | Qt::ShiftModifier);
+    const QJsonArray mouseSlide = mouseSlideTimeline.toJson();
+    assert(mouseSlide.size() == 3);
+    assert(mouseSlide.at(0).toObject().value("durationMs").toInt() == 5000);
+    assert(mouseSlide.at(1).toObject().value("timelineStartMs").toInt() == 5000);
+    assert(mouseSlide.at(1).toObject().value("durationMs").toInt() == 3000);
+    assert(mouseSlide.at(2).toObject().value("timelineStartMs").toInt() == 8000);
+    assert(mouseSlide.at(2).toObject().value("sourceInMs").toInt() == 3000);
+    assert(mouseSlide.at(2).toObject().value("durationMs").toInt() == 4000);
+
     QJsonObject fastTrimLeftItem{{"id", 86}, {"path", replacementPath}, {"track", 0},
         {"timelineStartMs", 0}, {"sourceInMs", 2000}, {"durationMs", 5000},
         {"durationKnown", true}, {"sourceDurationMs", 16000}, {"playbackRate", 2.0}};
