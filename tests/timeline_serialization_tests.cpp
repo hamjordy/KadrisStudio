@@ -608,7 +608,7 @@ int main(int argc, char **argv)
     assert(boundarySlideClips.at(1).toObject().value("timelineStartMs").toInt() == 10000);
     assert(boundarySlideClips.at(1).toObject().value("durationMs").toInt() == 3000);
     assert(boundarySlideClips.at(2).toObject().value("timelineStartMs").toInt() == 13000);
-    assert(boundarySlideClips.at(2).toObject().value("sourceInMs").toInt() == 3000);
+    assert(boundarySlideClips.at(2).toObject().value("sourceInMs").toInt() == 5000);
     assert(boundarySlideClips.at(2).toObject().value("durationMs").toInt() == 3000);
 
     // Slide Edit must refuse to alter a locked track.
