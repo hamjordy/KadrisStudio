@@ -155,6 +155,7 @@ private:
     QDoubleSpinBox *m_clipSourceOutSpin = nullptr;
     QComboBox *m_clipBlendModeCombo = nullptr;
     QComboBox *m_keyframeInterpolationCombo = nullptr;
+    std::array<QDoubleSpinBox *, 4> m_keyframeBezierControls{};
     QSlider *m_clipAudioVolumeSlider = nullptr;
     QCheckBox *m_clipAudioMuteCheckBox = nullptr;
     QSlider *m_clipFadeInSlider = nullptr;
