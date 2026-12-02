@@ -811,8 +811,8 @@ int TimelineWidget::evaluatedBrightness(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(left->interpolation),
-                left->bezierX1, left->bezierY1, left->bezierX2, left->bezierY2);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
@@ -1347,8 +1347,8 @@ void TimelineWidget::evaluatedTransform(int clipId, qint64 timelineTimeMs,
         const double span = static_cast<double>(right->timeMs - left->timeMs);
         const double t = span <= 0.0 ? 0.0
             : qBound(0.0, static_cast<double>(localTime - left->timeMs) / span, 1.0);
-        const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
-                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
+        const double eased = applyKeyframeInterpolation(t, static_cast<int>(left->interpolation),
+                left->bezierX1, left->bezierY1, left->bezierX2, left->bezierY2);
         s = left->scale + (right->scale - left->scale) * eased;
         x = left->x + (right->x - left->x) * eased;
         y = left->y + (right->y - left->y) * eased;
