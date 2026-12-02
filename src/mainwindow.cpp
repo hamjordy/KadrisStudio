@@ -354,6 +354,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             const QSignalBlocker sourceOutBlocker(m_clipSourceOutSpin);
             const QSignalBlocker blendBlocker(m_clipBlendModeCombo);
             const QSignalBlocker interpolationBlocker(m_keyframeInterpolationCombo);
+            const QSignalBlocker bezierX1Blocker(m_keyframeBezierControls[0]);
+            const QSignalBlocker bezierY1Blocker(m_keyframeBezierControls[1]);
+            const QSignalBlocker bezierX2Blocker(m_keyframeBezierControls[2]);
+            const QSignalBlocker bezierY2Blocker(m_keyframeBezierControls[3]);
             const QSignalBlocker audioVolumeBlocker(m_clipAudioVolumeSlider);
             const QSignalBlocker clipAudioMuteBlocker(m_clipAudioMuteCheckBox);
             const QSignalBlocker fadeInBlocker(m_clipFadeInSlider);
@@ -383,6 +387,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_clipSourceOutSpin->setEnabled(timingEditable);
             m_clipBlendModeCombo->setCurrentIndex(clip.blendMode);
             m_keyframeInterpolationCombo->setCurrentIndex(clip.keyframeInterpolation);
+            m_keyframeBezierControls[0]->setValue(clip.bezierX1);
+            m_keyframeBezierControls[1]->setValue(clip.bezierY1);
+            m_keyframeBezierControls[2]->setValue(clip.bezierX2);
+            m_keyframeBezierControls[3]->setValue(clip.bezierY2);
             m_clipAudioVolumeSlider->setValue(clip.audioVolume);
             m_clipAudioMuteCheckBox->setChecked(clip.audioMuted);
             m_clipFadeInSlider->setValue(clip.fadeInMs);
@@ -1914,7 +1922,7 @@ void MainWindow::buildInterface()
     inspectorLayout->addWidget(interpolationHeading);
     m_keyframeInterpolationCombo = new QComboBox();
     m_keyframeInterpolationCombo->addItems({
-        "Linear", "Ease In", "Ease Out", "Ease In-Out"
+        "Linear", "Ease In", "Ease Out", "Ease In-Out", "Bezier"
     });
     m_keyframeInterpolationCombo->setToolTip(
         "Choose how animated clip properties move between keyframes.");
@@ -1923,9 +1931,39 @@ void MainWindow::buildInterface()
             if (m_selectedTimelineClipId < 0) return;
             m_timeline->setClipKeyframeInterpolation(
                 m_selectedTimelineClipId,
-                static_cast<TimelineWidget::KeyframeInterpolation>(qBound(0, mode, 3)));
+                static_cast<TimelineWidget::KeyframeInterpolation>(qBound(0, mode, 4)));
         });
     inspectorLayout->addWidget(m_keyframeInterpolationCombo);
+    auto *bezierControlsHeading = new QLabel("BEZIER CONTROL POINTS");
+    bezierControlsHeading->setObjectName("sectionTitle");
+    inspectorLayout->addWidget(bezierControlsHeading);
+    const QStringList bezierLabels = {"Control 1 X", "Control 1 Y", "Control 2 X", "Control 2 Y"};
+    for (int i = 0; i < 4; ++i) {
+        auto *controlRow = new QHBoxLayout();
+        auto *controlLabel = new QLabel(bezierLabels.at(i));
+        m_keyframeBezierControls[i] = new QDoubleSpinBox();
+        m_keyframeBezierControls[i]->setRange(i % 2 == 0 ? 0.0 : -2.0,
+                                               i % 2 == 0 ? 1.0 : 2.0);
+        m_keyframeBezierControls[i]->setDecimals(2);
+        m_keyframeBezierControls[i]->setSingleStep(0.05);
+        m_keyframeBezierControls[i]->setValue(
+            i == 0 || i == 2 ? 0.25 : (i == 1 ? 0.1 : 1.0));
+        m_keyframeBezierControls[i]->setToolTip(
+            "Adjust the cubic Bezier curve control point. X is normalized 0–1; Y allows overshoot.");
+        controlRow->addWidget(controlLabel);
+        controlRow->addWidget(m_keyframeBezierControls[i], 1);
+        inspectorLayout->addLayout(controlRow);
+        connect(m_keyframeBezierControls[i],
+            qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double) {
+                if (m_selectedTimelineClipId < 0) return;
+                m_timeline->setClipBezierControlPoints(m_selectedTimelineClipId,
+                    m_keyframeBezierControls[0]->value(),
+                    m_keyframeBezierControls[1]->value(),
+                    m_keyframeBezierControls[2]->value(),
+                    m_keyframeBezierControls[3]->value());
+                refreshPausedTimelinePreview();
+            });
+    }
     auto *audioClipHeading = new QLabel("CLIP AUDIO");
     audioClipHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(audioClipHeading);
