@@ -192,6 +192,10 @@ int main(int argc, char **argv)
     assert(restoredEffects.blur == 24);
     assert(restoredEffects.sharpen == 38);
     assert(restoredEffects.vignette == 52);
+    assert(restoredEffects.keyframeInterpolation == static_cast<int>(TimelineWidget::KeyframeInterpolation::Bezier));
+    assert(restoredEffects.bezierX1 == 0.0 && restoredEffects.bezierY1 == 0.0);
+    assert(restoredEffects.bezierX2 == 1.0 && restoredEffects.bezierY2 == 0.0);
+    assert(restored.evaluatedOpacity(restoredEffects.id, 3000) == 65);
     assert(restored.markersToJson() == markersBefore);
     assert(restored.trackStatesToJson() == tracksBefore);
     assert(!restored.isTrackTargeted(0));
