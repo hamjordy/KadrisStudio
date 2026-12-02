@@ -15,6 +15,30 @@
 #include <QClipboard>
 #include <QApplication>
 #include <QDesktopServices>
+#include <QDrag>
+#include <QMimeData>
+#include <QUrl>
+
+class MediaLibraryTreeWidget final : public QTreeWidget
+{
+public:
+    using QTreeWidget::QTreeWidget;
+
+protected:
+    QMimeData *mimeData(const QList<QTreeWidgetItem *> items) const override
+    {
+        auto *data = new QMimeData;
+        QList<QUrl> urls;
+        for (QTreeWidgetItem *item : items) {
+            if (!item || !item->parent()) continue;
+            const QString path = item->data(0, Qt::UserRole).toString();
+            if (!path.isEmpty() && QFileInfo::exists(path))
+                urls.append(QUrl::fromLocalFile(path));
+        }
+        if (!urls.isEmpty()) data->setUrls(urls);
+        return data;
+    }
+};
 #include <QMap>
 #include <QBrush>
 #include <QColor>
@@ -800,7 +824,7 @@ void MainWindow::buildInterface()
     });
     mediaLayout->addLayout(mediaControls);
 
-    m_mediaList = new QTreeWidget(mediaPanel);
+    m_mediaList = new MediaLibraryTreeWidget(mediaPanel);
     m_mediaList->setHeaderLabels({"Name", "Format", "Modified"});
     m_mediaList->setRootIsDecorated(false);
     m_mediaList->setAlternatingRowColors(true);
@@ -808,6 +832,9 @@ void MainWindow::buildInterface()
     m_mediaList->setColumnWidth(0, 150);
     m_mediaList->setColumnWidth(1, 60);
     m_mediaList->setSortingEnabled(true);
+    m_mediaList->setDragEnabled(true);
+    m_mediaList->setDragDropMode(QAbstractItemView::DragOnly);
+    m_mediaList->setDefaultDropAction(Qt::CopyAction);
     m_mediaList->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_mediaList, &QTreeWidget::customContextMenuRequested, this,
         [this](const QPoint &position) {
