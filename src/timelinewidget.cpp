@@ -150,7 +150,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
     setAcceptDrops(true);
-    setToolTip("Ctrl+= = zoom in; Ctrl+- = zoom out; Ctrl+0 = reset zoom; Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate; Ctrl+K = split; Shift+Delete = ripple delete; Delete = remove; track controls: T = target, L = lock, S = sync lock, M = mute");
+    setToolTip("Ctrl+= = zoom in; Ctrl+- = zoom out; Ctrl+0 = reset zoom; Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate; Ctrl+K = split; Shift+Delete = ripple delete; Ctrl+Alt + drag = Slip Edit; Alt+Shift + drag = Slide Edit; Ctrl+Shift + drag edge = Rate Stretch; Alt + drag edge = Rolling Edit; track controls: T = target, L = lock, S = sync lock, M = mute");
     setFocusPolicy(Qt::StrongFocus);
 }
 
@@ -3278,7 +3278,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                         .arg(clipName, trackName, duration, trimHint));
                     setCursor(Qt::SizeHorCursor);
                 } else {
-                    setToolTip(QString("%1 — %2\\nDuur: %3\\nSleep om te verplaatsen.\\nCtrl-klik: meer clips selecteren.")
+                    setToolTip(QString("%1 — %2\\nDuur: %3\\nSleep: verplaatsen.\\nCtrl+Alt + slepen: Slip Edit — verschuif de broninhoud binnen deze clip.\\nAlt+Shift + slepen: Slide Edit (met aangrenzende clips).\\nCtrl-klik: meer clips selecteren.")
                         .arg(clipName, trackName, duration));
                     setCursor(Qt::OpenHandCursor);
                 }
