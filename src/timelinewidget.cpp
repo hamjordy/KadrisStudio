@@ -2405,26 +2405,53 @@ QString TimelineWidget::formatTime(qint64 milliseconds) const
 
 void TimelineWidget::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (event->mimeData()->hasUrls()) {
-        for (const QUrl &url : event->mimeData()->urls()) {
-            if (url.isLocalFile() && QFileInfo::exists(url.toLocalFile())) {
-                event->setDropAction(Qt::CopyAction);
-                event->accept();
-                return;
-            }
-        }
-    }
-    event->ignore();
+    dragMoveEvent(event);
 }
 
 void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
 {
-    if (event->mimeData()->hasUrls()) {
-        event->setDropAction(Qt::CopyAction);
-        event->accept();
-    } else {
-        event->ignore();
+    int targetTrack = -1;
+    const QPoint position = event->position().toPoint();
+    for (int track = 0; track < kTrackCount; ++track) {
+        const int top = kTrackTop + track * (kTrackHeight + kTrackGap);
+        if (position.y() >= top && position.y() < top + kTrackHeight) {
+            targetTrack = track;
+            break;
+        }
     }
+
+    bool hasValidFile = false;
+    if (event->mimeData()->hasUrls()) {
+        for (const QUrl &url : event->mimeData()->urls()) {
+            if (url.isLocalFile() && QFileInfo::exists(url.toLocalFile())) {
+                hasValidFile = true;
+                break;
+            }
+        }
+    }
+
+    const int previewTrack = targetTrack;
+    const bool validTarget = hasValidFile && position.x() >= kTimelineStartX
+        && previewTrack >= 0 && previewTrack < kTrackCount
+        && !isTrackLocked(previewTrack);
+    if (!validTarget) {
+        setProperty("dropPreviewValid", false);
+        update();
+        event->ignore();
+        return;
+    }
+
+    qint64 startMs = qRound64(
+        static_cast<double>(position.x() - kTimelineStartX) * 1000.0
+        / m_pixelsPerSecond);
+    const qint64 frame = qMax<qint64>(1, frameDurationMs());
+    startMs = qMax<qint64>(0, qRound64(static_cast<double>(startMs) / frame) * frame);
+    setProperty("dropPreviewValid", true);
+    setProperty("dropPreviewTrack", previewTrack);
+    setProperty("dropPreviewStartMs", QVariant::fromValue(startMs));
+    update();
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
 }
 
 void TimelineWidget::dropEvent(QDropEvent *event)
@@ -2474,6 +2501,8 @@ void TimelineWidget::dropEvent(QDropEvent *event)
         return;
     }
 
+    setProperty("dropPreviewValid", false);
+    update();
     addDroppedFilesSequentially(paths, targetTrack, startMs);
     event->setDropAction(Qt::CopyAction);
     event->accept();
@@ -2748,6 +2777,30 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
     p.drawPolygon(QPolygon({QPoint(playheadX - 7, 0),
                             QPoint(playheadX + 7, 0),
                             QPoint(playheadX, 10)}));
+
+    if (property("dropPreviewValid").toBool()) {
+        const int previewTrack = property("dropPreviewTrack").toInt();
+        const qint64 previewStartMs = property("dropPreviewStartMs").toLongLong();
+        if (previewTrack >= 0 && previewTrack < kTrackCount
+            && !isTrackLocked(previewTrack)) {
+            const int laneTop = kTrackTop + previewTrack * (kTrackHeight + kTrackGap);
+            const int previewX = kTimelineStartX + qRound(
+                static_cast<double>(previewStartMs) * m_pixelsPerSecond / 1000.0);
+            p.fillRect(QRect(kTrackLabelWidth, laneTop, width() - kTrackLabelWidth - 8,
+                             kTrackHeight), QColor(181, 139, 234, 38));
+            p.setPen(QPen(QColor("#d8b5ff"), 2, Qt::DashLine));
+            p.drawLine(previewX, laneTop - 2, previewX, laneTop + kTrackHeight + 2);
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor("#d8b5ff"));
+            p.drawPolygon(QPolygon({QPoint(previewX - 5, laneTop - 2),
+                                    QPoint(previewX + 5, laneTop - 2),
+                                    QPoint(previewX, laneTop + 5)}));
+            p.setPen(QColor("#f0ddff"));
+            p.drawText(QRect(previewX + 8, laneTop, 110, kTrackHeight),
+                       Qt::AlignVCenter,
+                       QString("Drop · %1").arg(formatTime(previewStartMs)));
+        }
+    }
 
     if (m_clips.isEmpty()) {
         p.setPen(QColor("#667481"));
