@@ -652,6 +652,121 @@ bool TimelineWidget::selectedClipInfo(ClipInfo *result) const
     return true;
 }
 
+bool TimelineWidget::copySelectedClipAttributes()
+{
+    const int index = indexForClipId(selectedClipId());
+    if (index < 0) return false;
+    m_clipAttributesClipboard = m_clips.at(index);
+    m_hasClipAttributesClipboard = true;
+    return true;
+}
+
+bool TimelineWidget::hasCopiedClipAttributes() const
+{
+    return m_hasClipAttributesClipboard;
+}
+
+bool TimelineWidget::pasteClipAttributesToSelectedClips()
+{
+    if (!m_hasClipAttributesClipboard) return false;
+
+    QSet<int> targetIds = m_selectedClipIds;
+    if (targetIds.isEmpty() && selectedClipId() >= 0)
+        targetIds.insert(selectedClipId());
+    if (targetIds.isEmpty()) return false;
+
+    QVector<int> targetIndices;
+    for (int index = 0; index < m_clips.size(); ++index) {
+        if (!targetIds.contains(m_clips.at(index).id)) continue;
+        if (isTrackLocked(m_clips.at(index).track))
+            return false;
+        targetIndices.append(index);
+    }
+    if (targetIndices.isEmpty() || targetIndices.size() != targetIds.size())
+        return false;
+
+    const Clip &source = m_clipAttributesClipboard;
+    for (int index : targetIndices) {
+        Clip &target = m_clips[index];
+
+        target.brightness = source.brightness;
+        target.contrast = source.contrast;
+        target.saturation = source.saturation;
+        target.keyframeInterpolation = source.keyframeInterpolation;
+        target.bezierX1 = source.bezierX1;
+        target.bezierY1 = source.bezierY1;
+        target.bezierX2 = source.bezierX2;
+        target.bezierY2 = source.bezierY2;
+        target.shadows = source.shadows;
+        target.midtones = source.midtones;
+        target.highlights = source.highlights;
+        target.redCurve = source.redCurve;
+        target.greenCurve = source.greenCurve;
+        target.blueCurve = source.blueCurve;
+        target.brightnessKeyframes = source.brightnessKeyframes;
+        target.contrastKeyframes = source.contrastKeyframes;
+        target.saturationKeyframes = source.saturationKeyframes;
+
+        target.scale = source.scale;
+        target.positionX = source.positionX;
+        target.positionY = source.positionY;
+        target.opacity = source.opacity;
+        target.blur = source.blur;
+        target.sharpen = source.sharpen;
+        target.vignette = source.vignette;
+        target.blendMode = source.blendMode;
+        target.transformKeyframes = source.transformKeyframes;
+        target.opacityKeyframes = source.opacityKeyframes;
+
+        target.audioVolume = source.audioVolume;
+        target.audioMuted = source.audioMuted;
+        target.fadeInMs = qBound(0, source.fadeInMs,
+            static_cast<int>(qMin<qint64>(target.durationMs, std::numeric_limits<int>::max())));
+        target.fadeOutMs = qBound(0, source.fadeOutMs,
+            static_cast<int>(qMin<qint64>(target.durationMs, std::numeric_limits<int>::max())));
+        target.audioVolumeKeyframes = source.audioVolumeKeyframes;
+
+        target.videoTransitionInMs = qBound(0, source.videoTransitionInMs,
+            static_cast<int>(qMin<qint64>(target.durationMs, std::numeric_limits<int>::max())));
+        target.videoTransitionOutMs = qBound(0, source.videoTransitionOutMs,
+            static_cast<int>(qMin<qint64>(target.durationMs, std::numeric_limits<int>::max())));
+
+        // Keyframes are clip-relative. Clamp to the destination duration,
+        // snap to the sequence frame grid, and collapse collisions by keeping
+        // the later keyframe so shorter target clips remain valid.
+        auto normalizeKeyframes = [this, &target](auto &frames) {
+            for (auto &frame : frames) {
+                frame.timeMs = qBound<qint64>(0,
+                    m_timebase.snapMilliseconds(qBound<qint64>(
+                        0, frame.timeMs, target.durationMs)),
+                    target.durationMs);
+            }
+            std::sort(frames.begin(), frames.end(),
+                [](const auto &a, const auto &b) { return a.timeMs < b.timeMs; });
+            for (int i = 1; i < frames.size();) {
+                if (frames.at(i - 1).timeMs == frames.at(i).timeMs)
+                    frames.removeAt(i - 1);
+                else
+                    ++i;
+            }
+        };
+        normalizeKeyframes(target.brightnessKeyframes);
+        normalizeKeyframes(target.contrastKeyframes);
+        normalizeKeyframes(target.saturationKeyframes);
+        normalizeKeyframes(target.opacityKeyframes);
+        normalizeKeyframes(target.transformKeyframes);
+        normalizeKeyframes(target.audioVolumeKeyframes);
+    }
+
+    update();
+    emit timelineEdited();
+    if (m_selectedClip >= 0 && m_selectedClip < m_clips.size()) {
+        const Clip &selected = m_clips.at(m_selectedClip);
+        emit clipSelectionChanged(selected.id, selected.path, selected.track);
+    }
+    return true;
+}
+
 bool TimelineWidget::setClipTimingSettings(int clipId, qint64 timelineStartMs,
                                                    qint64 sourceInMs, qint64 durationMs)
 {

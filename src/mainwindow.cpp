@@ -3361,6 +3361,31 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Nested sequence unpacked", 3500);
     });
 
+    auto *copyAttributesAction = sequence->addAction("Copy Clip Attributes");
+    copyAttributesAction->setShortcut(QKeySequence("Ctrl+Alt+C"));
+    copyAttributesAction->setShortcutContext(Qt::WindowShortcut);
+    copyAttributesAction->setStatusTip(
+        "Copy color, effects, transform, opacity, and audio settings from the selected clip");
+    connect(copyAttributesAction, &QAction::triggered, this, [this]() {
+        if (!m_timeline->copySelectedClipAttributes())
+            statusBar()->showMessage("Select a clip before copying its attributes", 3500);
+        else
+            statusBar()->showMessage("Clip attributes copied", 2500);
+    });
+
+    auto *pasteAttributesAction = sequence->addAction("Paste Clip Attributes");
+    pasteAttributesAction->setShortcut(QKeySequence("Ctrl+Alt+V"));
+    pasteAttributesAction->setShortcutContext(Qt::WindowShortcut);
+    pasteAttributesAction->setStatusTip(
+        "Paste copied clip settings to all selected clips without changing their media or timing");
+    connect(pasteAttributesAction, &QAction::triggered, this, [this]() {
+        if (!m_timeline->pasteClipAttributesToSelectedClips())
+            statusBar()->showMessage(
+                "Copy attributes first, then select unlocked destination clips", 4000);
+        else
+            statusBar()->showMessage("Clip attributes pasted to the selected clip(s)", 3000);
+    });
+
     auto *duplicateClipAction = sequence->addAction("Duplicate Selected Clip");
     duplicateClipAction->setShortcut(QKeySequence("Ctrl+D"));
     connect(duplicateClipAction, &QAction::triggered, this, [this]() {

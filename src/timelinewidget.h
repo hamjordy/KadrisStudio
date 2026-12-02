@@ -109,6 +109,9 @@ public:
     int selectedClipId() const;
     bool selectClipById(int clipId);
     bool selectedClipInfo(ClipInfo *clip) const;
+    bool copySelectedClipAttributes();
+    bool pasteClipAttributesToSelectedClips();
+    bool hasCopiedClipAttributes() const;
     bool setClipTimingSettings(int clipId, qint64 timelineStartMs, qint64 sourceInMs, qint64 durationMs);
     bool setClipColorSettings(int clipId, int brightness, int contrast, int saturation,
                               int shadows, int midtones, int highlights,
@@ -290,6 +293,8 @@ private:
     Clip m_rollPartnerSnapshot;
     Clip m_slidePreviousSnapshot;
     Clip m_slideNextSnapshot;
+    Clip m_clipAttributesClipboard;
+    bool m_hasClipAttributesClipboard = false;
     QSet<int> m_selectedClipIds;
     QVector<Clip> m_dragGroupSnapshot;
 };

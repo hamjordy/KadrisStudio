@@ -182,6 +182,114 @@ int main(int argc, char **argv)
     replacementFile.write("test");
     replacementFile.close();
 
+    // Copy/paste attributes changes the creative settings while preserving
+    // each destination clip's media identity, source range, and timeline edit.
+    const QJsonObject attributeSource{
+        {"id", 710}, {"path", replacementPath}, {"track", 0},
+        {"timelineStartMs", 0}, {"sourceInMs", 100}, {"durationMs", 5000},
+        {"durationKnown", true}, {"sourceDurationMs", 9000}, {"playbackRate", 1.25},
+        {"color", QJsonObject{{"brightness", 24}, {"contrast", -12}, {"saturation", 135},
+            {"shadows", 10}, {"midtones", -5}, {"highlights", 18},
+            {"redCurve", 7}, {"greenCurve", -8}, {"blueCurve", 11}}},
+        {"keyframeInterpolation", 4}, {"bezierX1", 0.3}, {"bezierY1", 0.0},
+        {"bezierX2", 0.7}, {"bezierY2", 1.0},
+        {"brightnessKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 500}, {"value", 15}},
+            QJsonObject{{"timeMs", 3500}, {"value", 40}}}},
+        {"contrastKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 700}, {"value", -10}}}},
+        {"saturationKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 900}, {"value", 125}}}},
+        {"scale", 145}, {"positionX", 18}, {"positionY", -22}, {"opacity", 68},
+        {"blur", 12}, {"sharpen", 24}, {"vignette", 31}, {"blendMode", 2},
+        {"transformKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 600}, {"scale", 150}, {"x", 20}, {"y", -10},
+                {"interpolation", 4}, {"bezierX1", 0.3}, {"bezierY1", 0.0},
+                {"bezierX2", 0.7}, {"bezierY2", 1.0}}}},
+        {"opacityKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 800}, {"value", 60}, {"interpolation", 3}}}},
+        {"audioVolume", 63}, {"audioMuted", true}, {"fadeInMs", 300},
+        {"fadeOutMs", 450}, {"videoTransitionInMs", 250}, {"videoTransitionOutMs", 400},
+        {"audioVolumeKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 650}, {"value", 35}, {"interpolation", 4},
+                {"bezierX1", 0.25}, {"bezierY1", 0.0},
+                {"bezierX2", 0.75}, {"bezierY2", 1.0}},
+            QJsonObject{{"timeMs", 3500}, {"value", 85}}}}
+    };
+    const QJsonObject attributeTargetA{
+        {"id", 711}, {"path", "target-a.mp4"}, {"track", 1},
+        {"timelineStartMs", 1000}, {"sourceInMs", 250}, {"durationMs", 2000},
+        {"durationKnown", true}, {"sourceDurationMs", 7000}, {"playbackRate", 1.5},
+        {"brightness", 0}, {"audioVolume", 100}};
+    const QJsonObject attributeTargetB{
+        {"id", 712}, {"path", "target-b.mp4"}, {"track", 2},
+        {"timelineStartMs", 1000}, {"sourceInMs", 500}, {"durationMs", 3000},
+        {"durationKnown", true}, {"sourceDurationMs", 8000}, {"playbackRate", 0.8},
+        {"brightness", -5}, {"audioVolume", 90}};
+
+    TimelineWidget attributePasteTimeline;
+    attributePasteTimeline.resize(1600, 300);
+    attributePasteTimeline.fromJson(QJsonArray{
+        attributeSource, attributeTargetA, attributeTargetB});
+    assert(attributePasteTimeline.selectClipById(710));
+    assert(attributePasteTimeline.copySelectedClipAttributes());
+    assert(attributePasteTimeline.hasCopiedClipAttributes());
+    assert(attributePasteTimeline.selectClipById(711));
+    QMouseEvent selectSecondPasteTarget(QEvent::MouseButtonPress,
+        QPointF(230, 143), Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+    QApplication::sendEvent(&attributePasteTimeline, &selectSecondPasteTarget);
+    QMouseEvent releaseSecondPasteTarget(QEvent::MouseButtonRelease,
+        QPointF(230, 143), Qt::LeftButton, Qt::NoButton, Qt::ControlModifier);
+    QApplication::sendEvent(&attributePasteTimeline, &releaseSecondPasteTarget);
+    assert(attributePasteTimeline.pasteClipAttributesToSelectedClips());
+
+    QJsonObject pastedTargetA;
+    QJsonObject pastedTargetB;
+    for (const QJsonValue &value : attributePasteTimeline.toJson()) {
+        const QJsonObject clip = value.toObject();
+        if (clip.value("id").toInt() == 711) pastedTargetA = clip;
+        if (clip.value("id").toInt() == 712) pastedTargetB = clip;
+    }
+    assert(!pastedTargetA.isEmpty() && !pastedTargetB.isEmpty());
+    assert(pastedTargetA.value("path").toString() == "target-a.mp4");
+    assert(pastedTargetA.value("timelineStartMs").toInt() == 1000);
+    assert(pastedTargetA.value("sourceInMs").toInt() == 250);
+    assert(pastedTargetA.value("durationMs").toInt() == 2000);
+    assert(pastedTargetA.value("playbackRate").toDouble() == 1.5);
+    assert(pastedTargetA.value("color").toObject().value("brightness").toInt() == 24);
+    assert(pastedTargetA.value("scale").toInt() == 145);
+    assert(pastedTargetA.value("opacity").toInt() == 68);
+    assert(pastedTargetA.value("audioVolume").toInt() == 63);
+    assert(pastedTargetA.value("audioMuted").toBool());
+    assert(pastedTargetA.value("fadeInMs").toInt() == 300);
+    assert(pastedTargetA.value("fadeOutMs").toInt() == 450);
+    assert(pastedTargetA.value("brightnessKeyframes").toArray().size() == 2);
+    assert(pastedTargetA.value("brightnessKeyframes").toArray().last()
+        .toObject().value("timeMs").toInt() == 2000);
+    assert(pastedTargetA.value("transformKeyframes").toArray().size() == 1);
+    assert(pastedTargetA.value("opacityKeyframes").toArray().size() == 1);
+    assert(pastedTargetA.value("audioVolumeKeyframes").toArray().size() == 2);
+    assert(pastedTargetA.value("audioVolumeKeyframes").toArray().last()
+        .toObject().value("timeMs").toInt() == 2000);
+    assert(pastedTargetA.value("audioVolumeKeyframes").toArray().first()
+        .toObject().value("interpolation").toInt() == 4);
+    assert(pastedTargetB.value("path").toString() == "target-b.mp4");
+    assert(pastedTargetB.value("timelineStartMs").toInt() == 1000);
+    assert(pastedTargetB.value("durationMs").toInt() == 3000);
+    assert(pastedTargetB.value("playbackRate").toDouble() == 0.8);
+    assert(pastedTargetB.value("color").toObject().value("brightness").toInt() == 24);
+
+    // Paste is atomic when any selected destination track is locked.
+    QJsonArray attributeTrackStates = attributePasteTimeline.trackStatesToJson();
+    QJsonObject lockedAttributeTrack = attributeTrackStates.at(1).toObject();
+    lockedAttributeTrack.insert("locked", true);
+    attributeTrackStates[1] = lockedAttributeTrack;
+    attributePasteTimeline.trackStatesFromJson(attributeTrackStates);
+    assert(attributePasteTimeline.selectClipById(711));
+    const QJsonArray beforeRejectedAttributePaste = attributePasteTimeline.toJson();
+    assert(!attributePasteTimeline.pasteClipAttributesToSelectedClips());
+    assert(attributePasteTimeline.toJson() == beforeRejectedAttributePaste);
+
     const int replacedCount = timeline.replaceMediaPath("missing-media.mp4", replacementPath);
     assert(replacedCount == 1);
     if (replacedCount != 1) return 1;
