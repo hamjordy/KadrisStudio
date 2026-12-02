@@ -709,6 +709,8 @@ bool TimelineWidget::setClipKeyframeInterpolation(
     // the default for every opacity segment until a keyframe is edited directly.
     for (Keyframe &keyframe : clip.opacityKeyframes)
         keyframe.interpolation = interpolation;
+    for (Clip::TransformKeyframe &keyframe : clip.transformKeyframes)
+        keyframe.interpolation = interpolation;
     update();
     emit timelineEdited();
     return true;
@@ -726,6 +728,12 @@ bool TimelineWidget::setClipBezierControlPoints(
     clip.bezierY2 = qBound(-2.0, y2, 2.0);
     // Apply clip-level Bezier defaults to existing opacity keyframes too.
     for (Keyframe &keyframe : clip.opacityKeyframes) {
+        keyframe.bezierX1 = clip.bezierX1;
+        keyframe.bezierY1 = clip.bezierY1;
+        keyframe.bezierX2 = clip.bezierX2;
+        keyframe.bezierY2 = clip.bezierY2;
+    }
+    for (Clip::TransformKeyframe &keyframe : clip.transformKeyframes) {
         keyframe.bezierX1 = clip.bezierX1;
         keyframe.bezierY1 = clip.bezierY1;
         keyframe.bezierX2 = clip.bezierX2;
