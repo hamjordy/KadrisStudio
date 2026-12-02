@@ -759,21 +759,52 @@ void MainWindow::buildInterface()
     mediaSearch->setToolTip("Filter the Media panel without removing items from the project.");
     mediaLayout->addWidget(mediaSearch);
 
+    auto *mediaControls = new QHBoxLayout();
+    auto *typeFilter = new QComboBox(mediaPanel);
+    typeFilter->addItems({"All media", "Video", "Audio", "Images"});
+    typeFilter->setToolTip("Show all media or filter by media type.");
+    auto *sortOrder = new QComboBox(mediaPanel);
+    sortOrder->addItems({"Name (A–Z)", "Type", "Date modified (newest)"});
+    sortOrder->setToolTip("Sort the Media Library.");
+    mediaControls->addWidget(typeFilter, 1);
+    mediaControls->addWidget(sortOrder, 1);
+    mediaLayout->addLayout(mediaControls);
+
     m_mediaList = new QTreeWidget(mediaPanel);
-    m_mediaList->setHeaderLabels({"Name", "Format"});
+    m_mediaList->setHeaderLabels({"Name", "Format", "Modified"});
     m_mediaList->setRootIsDecorated(false);
     m_mediaList->setAlternatingRowColors(true);
-    m_mediaList->setColumnWidth(0, 180);
-    connect(mediaSearch, &QLineEdit::textChanged, this, [this](const QString &query) {
-        const QString filter = query.trimmed();
+    m_mediaList->setColumnWidth(0, 150);
+    m_mediaList->setColumnWidth(1, 60);
+    m_mediaList->setSortingEnabled(true);
+    auto refreshMediaView = [this, mediaSearch, typeFilter, sortOrder]() {
+        const QString query = mediaSearch->text().trimmed();
+        const int type = typeFilter->currentIndex();
+        const int sort = sortOrder->currentIndex();
         for (int row = 0; row < m_mediaList->topLevelItemCount(); ++row) {
             QTreeWidgetItem *item = m_mediaList->topLevelItem(row);
-            const QString searchableText = item->text(0) + " "
-                + item->text(1) + " " + item->data(0, Qt::UserRole).toString();
-            item->setHidden(!filter.isEmpty()
-                && !searchableText.contains(filter, Qt::CaseInsensitive));
+            const QString path = item->data(0, Qt::UserRole).toString();
+            const QString searchableText = item->text(0) + " " + item->text(1) + " " + path;
+            const QString suffix = QFileInfo(path).suffix().toLower();
+            const bool video = QStringList{"mp4", "mov", "mkv", "avi", "webm", "m4v", "wmv"}.contains(suffix);
+            const bool audio = QStringList{"mp3", "wav", "aac", "flac", "ogg", "m4a", "wma"} .contains(suffix);
+            const bool image = QStringList{"png", "jpg", "jpeg", "bmp", "gif", "webp", "tif", "tiff"} .contains(suffix);
+            const bool typeMatches = type == 0 || (type == 1 && video)
+                || (type == 2 && audio) || (type == 3 && image);
+            const bool queryMatches = query.isEmpty()
+                || searchableText.contains(query, Qt::CaseInsensitive);
+            item->setHidden(!typeMatches || !queryMatches);
         }
+        const int column = sort == 1 ? 1 : (sort == 2 ? 2 : 0);
+        m_mediaList->sortItems(column, sort == 2 ? Qt::DescendingOrder : Qt::AscendingOrder);
+    };
+    connect(mediaSearch, &QLineEdit::textChanged, this, [refreshMediaView](const QString &) {
+        refreshMediaView();
     });
+    connect(typeFilter, qOverload<int>(&QComboBox::currentIndexChanged), this,
+        [refreshMediaView](int) { refreshMediaView(); });
+    connect(sortOrder, qOverload<int>(&QComboBox::currentIndexChanged), this,
+        [refreshMediaView](int) { refreshMediaView(); });
     connect(m_mediaList, &QTreeWidget::itemDoubleClicked, this,
         [this](QTreeWidgetItem *item, int) {
             if (item) loadPreview(item->data(0, Qt::UserRole).toString());
@@ -3614,7 +3645,10 @@ void MainWindow::addMediaPath(const QString &path)
     m_mediaPaths.append(path);
     m_projectDirty = true;
     const QFileInfo info(path);
-    auto *item = new QTreeWidgetItem(m_mediaList, {info.fileName(), info.suffix().toUpper()});
+    auto *item = new QTreeWidgetItem(m_mediaList, {
+        info.fileName(), info.suffix().toUpper(),
+        info.exists() ? info.lastModified().toString("yyyy-MM-dd HH:mm") : QStringLiteral("Missing")
+    });
     item->setData(0, Qt::UserRole, path);
     if (!info.exists()) {
         item->setText(0, info.fileName() + " (missing)");
