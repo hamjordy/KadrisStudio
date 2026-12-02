@@ -2373,6 +2373,37 @@ int TimelineWidget::trackAt(int y) const
     return qBound(0, track, kTrackCount - 1);
 }
 
+qint64 TimelineWidget::snapDropTime(qint64 timeMs, int track) const
+{
+    const qint64 frame = qMax<qint64>(1, frameDurationMs());
+    qint64 snapped = qMax<qint64>(0,
+        qRound64(static_cast<double>(timeMs) / frame) * frame);
+    const qint64 toleranceMs = qMax<qint64>(frame,
+        qRound64(8.0 * 1000.0 / qMax(1, m_pixelsPerSecond)));
+    qint64 bestDistance = toleranceMs + 1;
+
+    auto consider = [&](qint64 candidate) {
+        if (candidate < 0) return;
+        const qint64 distance = qAbs(candidate - snapped);
+        if (distance <= toleranceMs && distance < bestDistance) {
+            bestDistance = distance;
+            snapped = candidate;
+        }
+    };
+
+    for (const Marker &marker : m_markers)
+        consider(marker.timeMs);
+
+    if (track >= 0 && track < kTrackCount) {
+        for (const Clip &clip : m_clips) {
+            if (clip.track != track) continue;
+            consider(clip.timelineStartMs);
+            consider(clip.timelineStartMs + clip.durationMs);
+        }
+    }
+    return m_timebase.snapMilliseconds(qMax<qint64>(0, snapped));
+}
+
 qint64 TimelineWidget::timeAt(int x) const
 {
     const int relativeX = qMax(0, x - kTimelineStartX);
@@ -2441,11 +2472,10 @@ void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
         return;
     }
 
-    qint64 startMs = qRound64(
+    const qint64 rawStartMs = qRound64(
         static_cast<double>(position.x() - kTimelineStartX) * 1000.0
         / m_pixelsPerSecond);
-    const qint64 frame = qMax<qint64>(1, frameDurationMs());
-    startMs = qMax<qint64>(0, qRound64(static_cast<double>(startMs) / frame) * frame);
+    const qint64 startMs = snapDropTime(rawStartMs, previewTrack);
     setProperty("dropPreviewValid", true);
     setProperty("dropPreviewTrack", previewTrack);
     setProperty("dropPreviewStartMs", QVariant::fromValue(startMs));
@@ -2476,10 +2506,9 @@ void TimelineWidget::dropEvent(QDropEvent *event)
         const int relativeX = dropPosition.x() - kTimelineStartX;
         startMs = qRound64(static_cast<double>(relativeX) * 1000.0
                            / m_pixelsPerSecond);
-        const qint64 frame = qMax<qint64>(1, frameDurationMs());
-        startMs = qRound64(static_cast<double>(startMs) / frame) * frame;
     }
 
+    startMs = snapDropTime(startMs, targetTrack);
     QStringList paths;
     const QStringList audioExtensions = {
         "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"
