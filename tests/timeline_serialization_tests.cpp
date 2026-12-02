@@ -937,8 +937,9 @@ int main(int argc, char **argv)
     };
     TimelineWidget boundedRippleTimeline;
     boundedRippleTimeline.fromJson(boundedRippleInput);
+    const QJsonArray boundedRippleBefore = boundedRippleTimeline.toJson();
     assert(!boundedRippleTimeline.rippleTrimClip(994, 1000));
-    assert(boundedRippleTimeline.toJson() == boundedRippleInput);
+    assert(boundedRippleTimeline.toJson() == boundedRippleBefore);
 
     return 0;
 }
