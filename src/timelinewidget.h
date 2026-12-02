@@ -121,6 +121,9 @@ public:
     int opacityKeyframeCount(int clipId) const;
     int evaluatedOpacity(int clipId, qint64 timelineTimeMs) const;
     bool addTransformKeyframe(int clipId, qint64 timelineTimeMs, int scale, int positionX, int positionY);
+    bool setTransformKeyframeInterpolation(int clipId, qint64 timelineTimeMs,
+        KeyframeInterpolation interpolation, double x1 = 0.25, double y1 = 0.1,
+        double x2 = 0.25, double y2 = 1.0);
     bool removeTransformKeyframeAt(int clipId, qint64 timelineTimeMs);
     int transformKeyframeCount(int clipId) const;
     void evaluatedTransform(int clipId, qint64 timelineTimeMs, int *scale, int *positionX, int *positionY) const;
@@ -218,7 +221,14 @@ private:
         int videoTransitionInMs = 0, videoTransitionOutMs = 0;
         QVector<Keyframe> audioVolumeKeyframes;
         QVector<Keyframe> opacityKeyframes;
-        struct TransformKeyframe { qint64 timeMs = 0; double scale = 100.0; double x = 0.0; double y = 0.0; };
+        struct TransformKeyframe {
+            qint64 timeMs = 0;
+            double scale = 100.0;
+            double x = 0.0;
+            double y = 0.0;
+            KeyframeInterpolation interpolation = KeyframeInterpolation::Linear;
+            double bezierX1 = 0.25, bezierY1 = 0.1, bezierX2 = 0.25, bezierY2 = 1.0;
+        };
         int scale = 100, positionX = 0, positionY = 0;
         QVector<TransformKeyframe> transformKeyframes;
     };
