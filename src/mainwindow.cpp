@@ -358,6 +358,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             const QSignalBlocker bezierY1Blocker(m_keyframeBezierControls[1]);
             const QSignalBlocker bezierX2Blocker(m_keyframeBezierControls[2]);
             const QSignalBlocker bezierY2Blocker(m_keyframeBezierControls[3]);
+            const QSignalBlocker transformInterpolationBlocker(m_transformInterpolationCombo);
+            const QSignalBlocker transformBezier0Blocker(m_transformBezierControls[0]);
+            const QSignalBlocker transformBezier1Blocker(m_transformBezierControls[1]);
+            const QSignalBlocker transformBezier2Blocker(m_transformBezierControls[2]);
+            const QSignalBlocker transformBezier3Blocker(m_transformBezierControls[3]);
             const QSignalBlocker audioVolumeBlocker(m_clipAudioVolumeSlider);
             const QSignalBlocker clipAudioMuteBlocker(m_clipAudioMuteCheckBox);
             const QSignalBlocker fadeInBlocker(m_clipFadeInSlider);
@@ -391,6 +396,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_keyframeBezierControls[1]->setValue(clip.bezierY1);
             m_keyframeBezierControls[2]->setValue(clip.bezierX2);
             m_keyframeBezierControls[3]->setValue(clip.bezierY2);
+            int transformInterpolation = 0;
+            double tx1 = 0.25, ty1 = 0.1, tx2 = 0.25, ty2 = 1.0;
+            const bool hasTransformKeyframe = m_timeline->transformKeyframeSettings(
+                clipId, m_timeline->playheadMs(), &transformInterpolation, &tx1, &ty1, &tx2, &ty2);
+            m_transformInterpolationCombo->setEnabled(hasTransformKeyframe);
+            for (QDoubleSpinBox *control : m_transformBezierControls)
+                control->setEnabled(hasTransformKeyframe);
+            if (hasTransformKeyframe) {
+                m_transformInterpolationCombo->setCurrentIndex(transformInterpolation);
+                m_transformBezierControls[0]->setValue(tx1);
+                m_transformBezierControls[1]->setValue(ty1);
+                m_transformBezierControls[2]->setValue(tx2);
+                m_transformBezierControls[3]->setValue(ty2);
+            }
             m_clipAudioVolumeSlider->setValue(clip.audioVolume);
             m_clipAudioMuteCheckBox->setChecked(clip.audioMuted);
             m_clipFadeInSlider->setValue(clip.fadeInMs);
@@ -441,6 +460,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         [this](qint64 position) {
             m_sequencePositionMs = position;
             updateSequenceTimeLabel();
+            if (m_selectedTimelineClipId >= 0 && m_transformInterpolationCombo) {
+                int interpolation = 0;
+                double x1 = 0.25, y1 = 0.1, x2 = 0.25, y2 = 1.0;
+                const bool found = m_timeline->transformKeyframeSettings(
+                    m_selectedTimelineClipId, position, &interpolation, &x1, &y1, &x2, &y2);
+                const QSignalBlocker comboBlocker(m_transformInterpolationCombo);
+                const QSignalBlocker x1Blocker(m_transformBezierControls[0]);
+                const QSignalBlocker y1Blocker(m_transformBezierControls[1]);
+                const QSignalBlocker x2Blocker(m_transformBezierControls[2]);
+                const QSignalBlocker y2Blocker(m_transformBezierControls[3]);
+                m_transformInterpolationCombo->setEnabled(found);
+                for (QDoubleSpinBox *control : m_transformBezierControls)
+                    control->setEnabled(found);
+                if (found) {
+                    m_transformInterpolationCombo->setCurrentIndex(interpolation);
+                    m_transformBezierControls[0]->setValue(x1);
+                    m_transformBezierControls[1]->setValue(y1);
+                    m_transformBezierControls[2]->setValue(x2);
+                    m_transformBezierControls[3]->setValue(y2);
+                }
+            }
             if (m_sequencePlaying) {
                 // A manual timeline seek must reload every active track at its new source in-point.
                 m_sequenceClockOriginMs = position;
