@@ -117,6 +117,7 @@ int main(int argc, char **argv)
     assert(timeline.addContrastKeyframe(clipId, 1200, -25));
     assert(timeline.addContrastKeyframe(clipId, 2200, 75));
     assert(timeline.addTransformKeyframe(clipId, 1600, 140, 25, -15));
+    assert(timeline.addTransformKeyframe(clipId, 3600, 200, 45, 25));
     assert(timeline.addOpacityKeyframe(clipId, 2000, 60));
     assert(timeline.addOpacityKeyframe(clipId, 4000, 100));
     assert(timeline.addAudioVolumeKeyframe(clipId, 2400, 55));
@@ -142,6 +143,14 @@ int main(int argc, char **argv)
     int animatedScale = 0, animatedX = 0, animatedY = 0;
     timeline.evaluatedTransform(clipId, 1600, &animatedScale, &animatedX, &animatedY);
     assert(animatedScale == 140 && animatedX == 25 && animatedY == -15);
+    assert(timeline.setTransformKeyframeInterpolation(
+        clipId, 1600, TimelineWidget::KeyframeInterpolation::EaseIn));
+    timeline.evaluatedTransform(clipId, 2600, &animatedScale, &animatedX, &animatedY);
+    assert(animatedScale == 155 && animatedX == 30 && animatedY == -5);
+    assert(timeline.setTransformKeyframeInterpolation(
+        clipId, 1600, TimelineWidget::KeyframeInterpolation::Bezier, 0.0, 0.0, 1.0, 0.0));
+    timeline.evaluatedTransform(clipId, 2600, &animatedScale, &animatedX, &animatedY);
+    assert(animatedScale == 148 && animatedX == 28 && animatedY == -10);
 
     timeline.setPlayheadMs(3200);
     timeline.addMarker();
@@ -196,6 +205,8 @@ int main(int argc, char **argv)
     assert(restoredEffects.bezierX1 == 0.0 && restoredEffects.bezierY1 == 0.0);
     assert(restoredEffects.bezierX2 == 1.0 && restoredEffects.bezierY2 == 0.0);
     assert(restored.evaluatedOpacity(restoredEffects.id, 3000) == 65);
+    restored.evaluatedTransform(restoredEffects.id, 2600, &animatedScale, &animatedX, &animatedY);
+    assert(animatedScale == 148 && animatedX == 28 && animatedY == -10);
     assert(restored.markersToJson() == markersBefore);
     assert(restored.trackStatesToJson() == tracksBefore);
     assert(!restored.isTrackTargeted(0));
