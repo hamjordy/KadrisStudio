@@ -3510,7 +3510,6 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                || m_dragMode == DragMode::RippleTrimRight) {
         qint64 proposedEnd = m_dragSnapshot.timelineStartMs
             + m_dragSnapshot.durationMs + deltaMs;
-        const qint64 unsnappedEnd = proposedEnd;
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
         const bool snapRequested = snappedEnd != proposedEnd
             && qAbs(snappedEnd - proposedEnd) <= snapToleranceMs;
@@ -3531,7 +3530,6 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const bool snapApplied = snapRequested && finalEnd == snappedEnd;
         setProperty("editSnapGuideValid", snapApplied);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(finalEnd));
-        Q_UNUSED(unsnappedEnd);
         const qint64 durationDelta = newDuration - m_dragSnapshot.durationMs;
         if (m_dragMode == DragMode::RippleTrimRight && durationDelta != 0) {
             const qint64 oldEnd = m_dragSnapshot.timelineStartMs
