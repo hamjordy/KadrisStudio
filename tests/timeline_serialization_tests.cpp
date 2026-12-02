@@ -1024,6 +1024,31 @@ int main(int argc, char **argv)
         Qt::ShiftModifier);
     assert(mouseLockedRippleTimeline.toJson() == mouseLockedRippleBefore);
 
+    // Opacity keyframe interpolation belongs to the outgoing keyframe and survives project save/load.
+    TimelineWidget perKeyframeInterpolation;
+    perKeyframeInterpolation.fromJson(QJsonArray{QJsonObject{
+        {"id", 610}, {"path", replacementPath}, {"track", 0},
+        {"timelineStartMs", 0}, {"durationMs", 5000},
+        {"opacityKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 0}, {"value", 0}},
+            QJsonObject{{"timeMs", 4000}, {"value", 100}}
+        }}
+    }});
+    assert(perKeyframeInterpolation.setOpacityKeyframeInterpolation(
+        610, 0, TimelineWidget::KeyframeInterpolation::EaseIn));
+    assert(perKeyframeInterpolation.evaluatedOpacity(610, 2000) == 25);
+    assert(perKeyframeInterpolation.setOpacityKeyframeInterpolation(
+        610, 0, TimelineWidget::KeyframeInterpolation::Bezier, 0.42, 0.0, 0.58, 1.0));
+    const QJsonArray perKeyframeSaved = perKeyframeInterpolation.toJson();
+    TimelineWidget perKeyframeRestored;
+    perKeyframeRestored.fromJson(perKeyframeSaved);
+    assert(perKeyframeRestored.evaluatedOpacity(610, 2000)
+        == perKeyframeInterpolation.evaluatedOpacity(610, 2000));
+    const QJsonObject savedOpacityFrame = perKeyframeSaved.first().toObject()
+        .value("opacityKeyframes").toArray().first().toObject();
+    assert(savedOpacityFrame.value("interpolation").toInt() == 4);
+    assert(qAbs(savedOpacityFrame.value("bezierX1").toDouble() - 0.42) < 0.0001);
+
     // Inspector timing updates keep timeline position and source range coherent.
     QJsonObject inspectorTimingItem{{"id", 600}, {"path", replacementPath}, {"track", 0},
         {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 4000},
