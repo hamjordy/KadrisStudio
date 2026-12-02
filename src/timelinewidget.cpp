@@ -397,7 +397,7 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
     emit markersChanged();
 }
 
-void TimelineWidget::addClip(const QString &path)
+void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timelineStartMs)
 {
     if (path.isEmpty()) return;
 
@@ -405,13 +405,18 @@ void TimelineWidget::addClip(const QString &path)
     const QStringList audioExtensions = {
         "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"
     };
-    const int targetTrack = audioExtensions.contains(suffix) ? 3 : 0;
+    if (targetTrack < 0)
+        targetTrack = audioExtensions.contains(suffix) ? 3 : 0;
+    if (targetTrack < 0 || targetTrack >= kTrackCount || isTrackLocked(targetTrack))
+        return;
 
-    qint64 insertionPoint = 0;
-    for (const Clip &clip : m_clips) {
-        if (clip.track == targetTrack) {
-            insertionPoint = qMax(insertionPoint,
-                clip.timelineStartMs + clip.durationMs);
+    if (timelineStartMs < 0) {
+        timelineStartMs = 0;
+        for (const Clip &existing : m_clips) {
+            if (existing.track == targetTrack) {
+                timelineStartMs = qMax(timelineStartMs,
+                    existing.timelineStartMs + existing.durationMs);
+            }
         }
     }
 
@@ -419,7 +424,7 @@ void TimelineWidget::addClip(const QString &path)
     clip.id = m_nextClipId++;
     clip.path = path;
     clip.track = targetTrack;
-    clip.timelineStartMs = insertionPoint;
+    clip.timelineStartMs = timelineStartMs;
     clip.durationMs = kDefaultClipDurationMs;
     clip.durationKnown = false;
     if (audioExtensions.contains(suffix) && suffix == "wav")
@@ -2364,14 +2369,45 @@ void TimelineWidget::dropEvent(QDropEvent *event)
         event->ignore();
         return;
     }
+
+    const QPoint dropPosition = event->position().toPoint();
+    int targetTrack = -1;
+    for (int track = 0; track < kTrackCount; ++track) {
+        const int top = kTrackTop + track * (kTrackHeight + kTrackGap);
+        if (dropPosition.y() >= top && dropPosition.y() < top + kTrackHeight) {
+            targetTrack = track;
+            break;
+        }
+    }
+
+    qint64 startMs = 0;
+    if (dropPosition.x() > kTimelineStartX) {
+        const int relativeX = dropPosition.x() - kTimelineStartX;
+        startMs = qRound64(static_cast<double>(relativeX) * 1000.0
+                           / m_pixelsPerSecond);
+        const qint64 frame = qMax<qint64>(1, frameDurationMs());
+        startMs = qRound64(static_cast<double>(startMs) / frame) * frame;
+    }
+
     QStringList added;
     for (const QUrl &url : event->mimeData()->urls()) {
         if (!url.isLocalFile()) continue;
         const QString path = url.toLocalFile();
         if (!QFileInfo::exists(path)) continue;
-        addClip(path);
+
+        const QString suffix = QFileInfo(path).suffix().toLower();
+        const QStringList audioExtensions = {
+            "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"
+        };
+        const int fileTrack = targetTrack >= 0
+            ? targetTrack : (audioExtensions.contains(suffix) ? 3 : 0);
+        if (isTrackLocked(fileTrack)) continue;
+
+        addClip(path, fileTrack, startMs);
         added.append(QFileInfo(path).fileName());
+        startMs += kDefaultClipDurationMs;
     }
+
     if (added.isEmpty()) {
         event->ignore();
         return;
