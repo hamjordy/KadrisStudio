@@ -29,6 +29,7 @@
 #include <QAudioBufferOutput>
 #endif
 #include <QDockWidget>
+#include <QDoubleSpinBox>
 #include <QDialog>
 #include <QDateTime>
 #include <QElapsedTimer>
@@ -326,6 +327,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_selectedTimelineClipId = clipId;
             if (clipId < 0) {
                 m_inspectorLabel->setText("No timeline clip selected. Color controls are stored per clip.");
+                m_clipPlaybackRateSpin->setEnabled(false);
                 return;
             }
             TimelineWidget::ClipInfo clip;
@@ -343,6 +345,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             const QSignalBlocker t1(m_clipTransformSliders[1]);
             const QSignalBlocker t2(m_clipTransformSliders[2]);
             const QSignalBlocker opacityBlocker(m_clipOpacitySlider);
+            const QSignalBlocker playbackRateBlocker(m_clipPlaybackRateSpin);
             const QSignalBlocker blendBlocker(m_clipBlendModeCombo);
             const QSignalBlocker interpolationBlocker(m_keyframeInterpolationCombo);
             const QSignalBlocker audioVolumeBlocker(m_clipAudioVolumeSlider);
@@ -362,6 +365,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_clipTransformSliders[1]->setValue(clip.positionX);
             m_clipTransformSliders[2]->setValue(clip.positionY);
             m_clipOpacitySlider->setValue(clip.opacity);
+            m_clipPlaybackRateSpin->setValue(clip.playbackRate);
+            m_clipPlaybackRateSpin->setEnabled(!m_timeline->isTrackLocked(clip.track));
             m_clipBlendModeCombo->setCurrentIndex(clip.blendMode);
             m_keyframeInterpolationCombo->setCurrentIndex(clip.keyframeInterpolation);
             m_clipAudioVolumeSlider->setValue(clip.audioVolume);
@@ -1753,6 +1758,45 @@ void MainWindow::buildInterface()
         inspectorLayout->addWidget(label);
         inspectorLayout->addWidget(m_clipTransformSliders[static_cast<size_t>(i)]);
     }
+    auto *speedHeading = new QLabel("PLAYBACK SPEED");
+    speedHeading->setObjectName("sectionTitle");
+    inspectorLayout->addWidget(speedHeading);
+    auto *speedLabel = new QLabel("Speed: 100%");
+    speedLabel->setObjectName("mutedLabel");
+    m_clipPlaybackRateSpin = new QDoubleSpinBox;
+    m_clipPlaybackRateSpin->setRange(0.25, 4.0);
+    m_clipPlaybackRateSpin->setDecimals(2);
+    m_clipPlaybackRateSpin->setSingleStep(0.05);
+    m_clipPlaybackRateSpin->setValue(1.0);
+    m_clipPlaybackRateSpin->setSuffix("×");
+    m_clipPlaybackRateSpin->setEnabled(false);
+    m_clipPlaybackRateSpin->setToolTip(
+        "Set clip playback speed from 25% to 400%. The source range stays unchanged.");
+    connect(m_clipPlaybackRateSpin,
+        QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
+        [this, speedLabel](double speed) {
+            speedLabel->setText(QString("Speed: %1%").arg(qRound(speed * 100.0)));
+            if (m_selectedTimelineClipId < 0) return;
+            TimelineWidget::ClipInfo clip;
+            if (!m_timeline->selectedClipInfo(&clip)) return;
+            const qint64 sourceSpanMs = qRound64(clip.durationMs * clip.playbackRate);
+            const qint64 requestedDuration = qRound64(sourceSpanMs / speed);
+            FrameTimebase timebase(m_sequenceFpsNumerator, m_sequenceFpsDenominator);
+            const qint64 snappedDuration = timebase.snapMilliseconds(requestedDuration);
+            if (!m_timeline->rateStretchClip(m_selectedTimelineClipId, snappedDuration)) {
+                const QSignalBlocker blocker(m_clipPlaybackRateSpin);
+                m_clipPlaybackRateSpin->setValue(clip.playbackRate);
+                return;
+            }
+            TimelineWidget::ClipInfo updated;
+            if (m_timeline->selectedClipInfo(&updated)) {
+                const QSignalBlocker blocker(m_clipPlaybackRateSpin);
+                m_clipPlaybackRateSpin->setValue(updated.playbackRate);
+            }
+        });
+    inspectorLayout->addWidget(speedLabel);
+    inspectorLayout->addWidget(m_clipPlaybackRateSpin);
+
     auto *opacityHeading = new QLabel("OPACITY");
     opacityHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(opacityHeading);
