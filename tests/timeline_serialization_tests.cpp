@@ -1186,6 +1186,10 @@ int main(int argc, char **argv)
         resolvedAngles.at(0).multicamSource, resolvedAngles.at(0).nestedTrack, 0));
     assert(!TimelineWidget::isMulticamAngleVisible(
         resolvedAngles.at(1).multicamSource, resolvedAngles.at(1).nestedTrack, 0));
+    assert(TimelineWidget::isMulticamAudioAngleActive(true, 0, 0, false));
+    assert(!TimelineWidget::isMulticamAudioAngleActive(true, 1, 0, false));
+    assert(!TimelineWidget::isMulticamAudioAngleActive(true, 0, 0, true));
+    assert(!TimelineWidget::isMulticamAudioAngleActive(false, 0, 0, false));
 
     // Explicit clip-ID selection restores the exact clip and emits one selection update.
     TimelineWidget explicitSelectionTimeline;
