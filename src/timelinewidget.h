@@ -32,6 +32,16 @@ public:
                                          double x1 = 0.25, double y1 = 0.1,
                                          double x2 = 0.25, double y2 = 1.0);
 
+    struct AudioVolumeKeyframeInfo {
+        qint64 timeMs = 0;
+        double value = 100.0;
+        int interpolation = 0;
+        double bezierX1 = 0.25, bezierY1 = 0.1, bezierX2 = 0.25, bezierY2 = 1.0;
+    };
+
+    static double evaluateKeyframeInterpolation(double t, int mode,
+        double x1 = 0.25, double y1 = 0.1, double x2 = 0.25, double y2 = 1.0);
+
     struct ClipInfo {
         int id = -1;
         QString path;
@@ -59,6 +69,7 @@ public:
         int audioVolume = 100;
         bool audioMuted = false;
         QVector<QPointF> audioVolumeKeyframes;
+        QVector<AudioVolumeKeyframeInfo> audioVolumeAutomation;
         QVector<QPointF> saturationKeyframes;
         bool nestedTrackMuted = false;
         QVector<float> waveformPeaks;
