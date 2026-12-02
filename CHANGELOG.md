@@ -1,4 +1,7 @@
 ## Unreleased
+
+## Unreleased
+- Isolated multicamera monitor regression coverage from image-effect state left by earlier monitor tests.
 - Multicam program monitor now uses a four-panel layout with three selectable camera angles and a dedicated live program-output preview. Clicking an angle updates the program tile immediately; regression coverage verifies the four panels and switching.
 
 # Changelog
