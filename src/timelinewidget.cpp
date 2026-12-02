@@ -1,12 +1,29 @@
 #include "timelinewidget.h"
 
-static double applyKeyframeInterpolation(double t, int mode)
+static double cubicBezier(double p1, double p2, double t)
+{
+    const double inverse = 1.0 - t;
+    return 3.0 * inverse * inverse * t * p1
+        + 3.0 * inverse * t * t * p2 + t * t * t;
+}
+
+static double applyKeyframeInterpolation(double t, int mode,
+    double x1 = 0.25, double y1 = 0.1, double x2 = 0.25, double y2 = 1.0)
 {
     t = qBound(0.0, t, 1.0);
     switch (mode) {
     case 1: return t * t;
     case 2: return 1.0 - (1.0 - t) * (1.0 - t);
     case 3: return t * t * (3.0 - 2.0 * t);
+    case 4: {
+        double low = 0.0, high = 1.0, parameter = t;
+        for (int i = 0; i < 24; ++i) {
+            parameter = (low + high) * 0.5;
+            if (cubicBezier(x1, x2, parameter) < t) low = parameter;
+            else high = parameter;
+        }
+        return cubicBezier(y1, y2, parameter);
+    }
     default: return t;
     }
 }
@@ -609,6 +626,8 @@ bool TimelineWidget::selectedClipInfo(ClipInfo *result) const
         result->brightness = clip.brightness; result->contrast = clip.contrast;
         result->saturation = clip.saturation;
         result->keyframeInterpolation = static_cast<int>(clip.keyframeInterpolation);
+    result->bezierX1 = clip.bezierX1; result->bezierY1 = clip.bezierY1;
+    result->bezierX2 = clip.bezierX2; result->bezierY2 = clip.bezierY2;
         result->shadows = clip.shadows;
         result->midtones = clip.midtones; result->highlights = clip.highlights;
         result->redCurve = clip.redCurve; result->greenCurve = clip.greenCurve;
@@ -682,7 +701,24 @@ bool TimelineWidget::setClipKeyframeInterpolation(
 {
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
+    if (static_cast<int>(interpolation) < 0 || static_cast<int>(interpolation) > 4)
+        return false;
     m_clips[index].keyframeInterpolation = interpolation;
+    update();
+    emit timelineEdited();
+    return true;
+}
+
+bool TimelineWidget::setClipBezierControlPoints(
+    int clipId, double x1, double y1, double x2, double y2)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    Clip &clip = m_clips[index];
+    clip.bezierX1 = qBound(0.0, x1, 1.0);
+    clip.bezierY1 = qBound(-2.0, y1, 2.0);
+    clip.bezierX2 = qBound(0.0, x2, 1.0);
+    clip.bezierY2 = qBound(-2.0, y2, 2.0);
     update();
     emit timelineEdited();
     return true;
@@ -755,7 +791,8 @@ int TimelineWidget::evaluatedBrightness(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
@@ -829,8 +866,8 @@ int TimelineWidget::evaluatedContrast(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(
-                t, static_cast<int>(clip.keyframeInterpolation));
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
@@ -908,7 +945,8 @@ int TimelineWidget::evaluatedSaturation(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 200);
         }
     }
@@ -1062,7 +1100,8 @@ int TimelineWidget::evaluatedAudioVolume(int clipId, qint64 timelineTimeMs) cons
         if (localTime <= right.timeMs) {
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
@@ -1117,8 +1156,8 @@ int TimelineWidget::evaluatedOpacity(int clipId, qint64 timelineTimeMs) const
         if (localTime <= right.timeMs) {
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(
-                t, static_cast<int>(clip.keyframeInterpolation));
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
@@ -1213,7 +1252,8 @@ void TimelineWidget::evaluatedTransform(int clipId, qint64 timelineTimeMs,
         const double span = static_cast<double>(right->timeMs - left->timeMs);
         const double t = span <= 0.0 ? 0.0
             : qBound(0.0, static_cast<double>(localTime - left->timeMs) / span, 1.0);
-        const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation));
+        const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
         s = left->scale + (right->scale - left->scale) * eased;
         x = left->x + (right->x - left->x) * eased;
         y = left->y + (right->y - left->y) * eased;
@@ -1394,6 +1434,8 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             item.insert("durationMs", static_cast<double>(clip.durationMs));
             item.insert("playbackRate", clip.playbackRate);
         item.insert("keyframeInterpolation", static_cast<int>(clip.keyframeInterpolation));
+        item.insert("bezierX1", clip.bezierX1); item.insert("bezierY1", clip.bezierY1);
+        item.insert("bezierX2", clip.bezierX2); item.insert("bezierY2", clip.bezierY2);
             QJsonObject color;
             color.insert("brightness", clip.brightness);
             color.insert("contrast", clip.contrast);
@@ -2270,7 +2312,11 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
         clip.path = path;
         clip.track = track;
         clip.keyframeInterpolation = static_cast<KeyframeInterpolation>(
-            qBound(0, item.value("keyframeInterpolation").toInt(0), 3));
+            qBound(0, item.value("keyframeInterpolation").toInt(0), 4));
+        clip.bezierX1 = qBound(0.0, item.value("bezierX1").toDouble(0.25), 1.0);
+        clip.bezierY1 = qBound(-2.0, item.value("bezierY1").toDouble(0.1), 2.0);
+        clip.bezierX2 = qBound(0.0, item.value("bezierX2").toDouble(0.25), 1.0);
+        clip.bezierY2 = qBound(-2.0, item.value("bezierY2").toDouble(1.0), 2.0);
         clip.nestedSequence = isNested;
         clip.nestedName = item.value("nestedName").toString("Nested Sequence");
         clip.nestedClips = item.value("nestedClips").toArray();
