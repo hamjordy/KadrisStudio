@@ -1,6 +1,9 @@
 ## Unreleased
 
 ## Unreleased
+- Multicamera playback now routes embedded camera audio from the selected angle only, respects clip mute/volume, parent video-track mute, and master mute/gain; inactive camera audio outputs stay muted while all camera video feeds remain available in the multicamera monitor.
+
+## Unreleased
 - Isolated multicamera monitor regression coverage from image-effect state left by earlier monitor tests.
 - Multicam program monitor now uses a four-panel layout with three selectable camera angles and a dedicated live program-output preview. Clicking an angle updates the program tile immediately; regression coverage verifies the four panels and switching.
 
