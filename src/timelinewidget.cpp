@@ -43,6 +43,13 @@ static double applyKeyframeInterpolation(double t, int mode,
 #include <QKeyEvent>
 #include <QMediaPlayer>
 #include <QMouseEvent>
+
+double TimelineWidget::evaluateKeyframeInterpolation(double t, int mode,
+    double x1, double y1, double x2, double y2)
+{
+    return applyKeyframeInterpolation(t, mode, x1, y1, x2, y2);
+}
+
 #include <QPainter>
 #include <QSizePolicy>
 #include <QStringList>
@@ -1501,9 +1508,22 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             const QJsonObject frame = frameValue.toObject();
             const double localTime = frame.value("timeMs").toDouble();
             const double absoluteTime = absoluteStart + localTime / accumulatedRate;
-            clip.audioVolumeKeyframes.append(QPointF(
-                absoluteTime, frame.value("value").toDouble(100.0)));
+            const double volume = frame.value("value").toDouble(100.0);
+            clip.audioVolumeKeyframes.append(QPointF(absoluteTime, volume));
+            AudioVolumeKeyframeInfo automation;
+            automation.timeMs = qRound64(absoluteTime);
+            automation.value = volume;
+            automation.interpolation = qBound(0, frame.value("interpolation").toInt(0), 4);
+            automation.bezierX1 = qBound(0.0, frame.value("bezierX1").toDouble(0.25), 1.0);
+            automation.bezierY1 = qBound(-2.0, frame.value("bezierY1").toDouble(0.1), 2.0);
+            automation.bezierX2 = qBound(0.0, frame.value("bezierX2").toDouble(0.25), 1.0);
+            automation.bezierY2 = qBound(-2.0, frame.value("bezierY2").toDouble(1.0), 2.0);
+            clip.audioVolumeAutomation.append(automation);
         }
+        std::sort(clip.audioVolumeAutomation.begin(), clip.audioVolumeAutomation.end(),
+            [](const AudioVolumeKeyframeInfo &a, const AudioVolumeKeyframeInfo &b) {
+                return a.timeMs < b.timeMs;
+            });
         // Fade durations live in the child sequence's clock. Convert them
         // to parent timeline time just like clip duration and keyframes.
         clip.fadeInMs = qMax(0, qRound(item.value("fadeInMs").toDouble()
@@ -1610,6 +1630,11 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
                 QJsonObject frame;
                 frame.insert("timeMs", static_cast<double>(keyframe.timeMs));
                 frame.insert("value", keyframe.value);
+                frame.insert("interpolation", static_cast<int>(keyframe.interpolation));
+                frame.insert("bezierX1", keyframe.bezierX1);
+                frame.insert("bezierY1", keyframe.bezierY1);
+                frame.insert("bezierX2", keyframe.bezierX2);
+                frame.insert("bezierY2", keyframe.bezierY2);
                 volumeFrames.append(frame);
             }
             item.insert("audioVolumeKeyframes", volumeFrames);
