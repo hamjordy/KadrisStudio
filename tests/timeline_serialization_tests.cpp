@@ -996,5 +996,35 @@ int main(int argc, char **argv)
         Qt::ShiftModifier);
     assert(mouseLockedRippleTimeline.toJson() == mouseLockedRippleBefore);
 
+    // Inspector timing updates keep timeline position and source range coherent.
+    QJsonObject inspectorTimingItem{{"id", 600}, {"path", replacementPath}, {"track", 0},
+        {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 4000},
+        {"durationKnown", true}, {"sourceDurationMs", 10000}, {"playbackRate", 2.0}};
+    TimelineWidget inspectorTimingTimeline;
+    inspectorTimingTimeline.fromJson(QJsonArray{inspectorTimingItem});
+    assert(inspectorTimingTimeline.setClipTimingSettings(600, 2000, 2000, 3000));
+    const QJsonObject inspectorTimingResult = inspectorTimingTimeline.toJson().at(0).toObject();
+    assert(inspectorTimingResult.value("timelineStartMs").toInt() == 2000);
+    assert(inspectorTimingResult.value("sourceInMs").toInt() == 2000);
+    assert(inspectorTimingResult.value("durationMs").toInt() == 3000);
+    assert(qRound64(inspectorTimingResult.value("sourceInMs").toInt()
+        + inspectorTimingResult.value("durationMs").toInt()
+            * inspectorTimingResult.value("playbackRate").toDouble()) == 8000);
+
+    // Inspector timing rejects source ranges beyond the media duration atomically.
+    const QJsonArray inspectorTimingBeforeInvalid = inspectorTimingTimeline.toJson();
+    assert(!inspectorTimingTimeline.setClipTimingSettings(600, 3000, 7000, 2000));
+    assert(inspectorTimingTimeline.toJson() == inspectorTimingBeforeInvalid);
+
+    // Inspector timing cannot modify a locked track.
+    QJsonArray inspectorTimingTrackStates = inspectorTimingTimeline.trackStatesToJson();
+    QJsonObject inspectorTimingLockedTrack = inspectorTimingTrackStates.at(0).toObject();
+    inspectorTimingLockedTrack.insert("locked", true);
+    inspectorTimingTrackStates[0] = inspectorTimingLockedTrack;
+    inspectorTimingTimeline.trackStatesFromJson(inspectorTimingTrackStates);
+    const QJsonArray inspectorTimingBeforeLocked = inspectorTimingTimeline.toJson();
+    assert(!inspectorTimingTimeline.setClipTimingSettings(600, 4000, 1000, 2000));
+    assert(inspectorTimingTimeline.toJson() == inspectorTimingBeforeLocked);
+
     return 0;
 }
