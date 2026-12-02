@@ -2394,12 +2394,10 @@ qint64 TimelineWidget::snapDropTime(qint64 timeMs, int track) const
     for (const Marker &marker : m_markers)
         consider(marker.timeMs);
 
-    if (track >= 0 && track < kTrackCount) {
-        for (const Clip &clip : m_clips) {
-            if (clip.track != track) continue;
-            consider(clip.timelineStartMs);
-            consider(clip.timelineStartMs + clip.durationMs);
-        }
+    Q_UNUSED(track);
+    for (const Clip &clip : m_clips) {
+        consider(clip.timelineStartMs);
+        consider(clip.timelineStartMs + clip.durationMs);
     }
     return m_timebase.snapMilliseconds(qMax<qint64>(0, snapped));
 }
