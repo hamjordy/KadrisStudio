@@ -838,6 +838,11 @@ void MainWindow::buildInterface()
                     action->setData(label.first);
                     labelActions.append(action);
                 }
+                QAction *addToTimelineAction = mediaMenu.addAction("Add to Timeline");
+                addToTimelineAction->setEnabled(std::any_of(selectedMedia.cbegin(), selectedMedia.cend(),
+                    [](QTreeWidgetItem *media) {
+                        return QFileInfo::exists(media->data(0, Qt::UserRole).toString());
+                    }));
                 mediaMenu.addSeparator();
                 QAction *openFolderAction = mediaMenu.addAction("Open Containing Folder");
                 QAction *copyPathAction = mediaMenu.addAction("Copy File Path");
@@ -846,7 +851,9 @@ void MainWindow::buildInterface()
                 const QFileInfo contextMediaInfo(contextMediaPath);
                 openFolderAction->setEnabled(contextMediaInfo.exists());
                 QAction *chosenMedia = mediaMenu.exec(m_mediaList->viewport()->mapToGlobal(position));
-                if (chosenMedia == openFolderAction) {
+                if (chosenMedia == addToTimelineAction) {
+                    addSelectedMediaToTimeline();
+                } else if (chosenMedia == openFolderAction) {
                     if (!QDesktopServices::openUrl(QUrl::fromLocalFile(contextMediaInfo.absolutePath())))
                         statusBar()->showMessage("Could not open the media folder", 5000);
                 } else if (chosenMedia == copyPathAction) {
@@ -3885,13 +3892,47 @@ void MainWindow::addMediaPath(const QString &path)
 
 void MainWindow::addSelectedMediaToTimeline()
 {
-    const auto *item = m_mediaList->currentItem();
-    if (!item || item->data(0, Qt::UserRole).toString().isEmpty()) {
-        statusBar()->showMessage("Select a media file inside a folder first", 3000);
+    QList<QTreeWidgetItem *> selectedItems;
+    for (QTreeWidgetItem *item : m_mediaList->selectedItems()) {
+        if (item && item->parent()
+            && !item->data(0, Qt::UserRole).toString().isEmpty())
+            selectedItems.append(item);
+    }
+
+    if (selectedItems.isEmpty()) {
+        QTreeWidgetItem *current = m_mediaList->currentItem();
+        if (current && current->parent()
+            && !current->data(0, Qt::UserRole).toString().isEmpty())
+            selectedItems.append(current);
+    }
+
+    if (selectedItems.isEmpty()) {
+        statusBar()->showMessage("Select one or more media files inside a folder first", 3500);
         return;
     }
-    m_timeline->addClip(item->data(0, Qt::UserRole).toString());
-    statusBar()->showMessage("Added item to the timeline model", 3000);
+
+    if (m_sequencePlaying) stopSequencePlayback(false);
+    int added = 0;
+    int missing = 0;
+    for (QTreeWidgetItem *item : selectedItems) {
+        const QString path = item->data(0, Qt::UserRole).toString();
+        if (!QFileInfo::exists(path)) {
+            ++missing;
+            continue;
+        }
+        m_timeline->addClip(path);
+        ++added;
+    }
+
+    if (added > 0) m_projectDirty = true;
+    if (missing > 0) {
+        statusBar()->showMessage(
+            QString("Added %1 media item(s) to the timeline; skipped %2 missing file(s)")
+                .arg(added).arg(missing), 6000);
+    } else {
+        statusBar()->showMessage(
+            QString("Added %1 media item(s) to the timeline").arg(added), 4000);
+    }
 }
 
 void MainWindow::loadPreview(const QString &path)
