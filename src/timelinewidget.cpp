@@ -803,8 +803,8 @@ int TimelineWidget::evaluatedBrightness(int clipId, qint64 timelineTimeMs) const
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0
                 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
-                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(left->interpolation),
+                left->bezierX1, left->bezierY1, left->bezierX2, left->bezierY2);
             return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
@@ -1240,6 +1240,32 @@ bool TimelineWidget::addTransformKeyframe(int clipId, qint64 timelineTimeMs,
             return a.timeMs < b.timeMs;
         });
     update(); emit timelineEdited(); return true;
+}
+
+bool TimelineWidget::setTransformKeyframeInterpolation(int clipId, qint64 timelineTimeMs,
+    KeyframeInterpolation interpolation, double x1, double y1, double x2, double y2)
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0 || static_cast<int>(interpolation) < 0
+        || static_cast<int>(interpolation) > 4) return false;
+    Clip &clip = m_clips[index];
+    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    int nearest = -1;
+    qint64 distance = std::numeric_limits<qint64>::max();
+    for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
+        const qint64 candidate = qAbs(clip.transformKeyframes.at(i).timeMs - localTime);
+        if (candidate < distance) { distance = candidate; nearest = i; }
+    }
+    if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
+    Clip::TransformKeyframe &keyframe = clip.transformKeyframes[nearest];
+    keyframe.interpolation = interpolation;
+    keyframe.bezierX1 = qBound(0.0, x1, 1.0);
+    keyframe.bezierY1 = qBound(-2.0, y1, 2.0);
+    keyframe.bezierX2 = qBound(0.0, x2, 1.0);
+    keyframe.bezierY2 = qBound(-2.0, y2, 2.0);
+    update();
+    emit timelineEdited();
+    return true;
 }
 
 bool TimelineWidget::removeTransformKeyframeAt(int clipId, qint64 timelineTimeMs)
@@ -2329,6 +2355,11 @@ QJsonArray TimelineWidget::toJson() const
             frame.insert("scale", keyframe.scale);
             frame.insert("x", keyframe.x);
             frame.insert("y", keyframe.y);
+            frame.insert("interpolation", static_cast<int>(keyframe.interpolation));
+            frame.insert("bezierX1", keyframe.bezierX1);
+            frame.insert("bezierY1", keyframe.bezierY1);
+            frame.insert("bezierX2", keyframe.bezierX2);
+            frame.insert("bezierY2", keyframe.bezierY2);
             transformKeyframes.append(frame);
         }
         item.insert("transformKeyframes", transformKeyframes);
@@ -2475,6 +2506,12 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
             keyframe.scale = qBound(10.0, frame.value("scale").toDouble(100.0), 300.0);
             keyframe.x = qBound(-100.0, frame.value("x").toDouble(0.0), 100.0);
             keyframe.y = qBound(-100.0, frame.value("y").toDouble(0.0), 100.0);
+            keyframe.interpolation = static_cast<KeyframeInterpolation>(
+                qBound(0, frame.value("interpolation").toInt(0), 4));
+            keyframe.bezierX1 = qBound(0.0, frame.value("bezierX1").toDouble(0.25), 1.0);
+            keyframe.bezierY1 = qBound(-2.0, frame.value("bezierY1").toDouble(0.1), 2.0);
+            keyframe.bezierX2 = qBound(0.0, frame.value("bezierX2").toDouble(0.25), 1.0);
+            keyframe.bezierY2 = qBound(-2.0, frame.value("bezierY2").toDouble(1.0), 2.0);
             clip.transformKeyframes.append(keyframe);
         }
         std::sort(clip.transformKeyframes.begin(), clip.transformKeyframes.end(),
