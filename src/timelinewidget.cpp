@@ -3620,11 +3620,22 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
     } else if (m_dragMode == DragMode::RateStretchRight) {
         const qint64 sourceSpanMs = qRound64(
             m_dragSnapshot.durationMs * m_dragSnapshot.playbackRate);
+        qint64 proposedEnd = m_dragSnapshot.timelineStartMs
+            + m_dragSnapshot.durationMs + deltaMs;
+        const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
+        const bool snapRequested = snappedEnd != proposedEnd
+            && qAbs(snappedEnd - proposedEnd) <= snapToleranceMs;
+        if (snapRequested)
+            proposedEnd = snappedEnd;
         const qint64 proposedDuration = qMax<qint64>(kMinimumClipDurationMs,
-            m_dragSnapshot.durationMs + deltaMs);
+            proposedEnd - m_dragSnapshot.timelineStartMs);
         const qint64 newDuration = qMax<qint64>(kMinimumClipDurationMs,
             m_timebase.snapMilliseconds(proposedDuration));
         const double nextRate = static_cast<double>(sourceSpanMs) / newDuration;
+        const qint64 finalEnd = m_dragSnapshot.timelineStartMs + newDuration;
+        const bool snapApplied = snapRequested && finalEnd == snappedEnd;
+        setProperty("editSnapGuideValid", snapApplied);
+        setProperty("editSnapGuideTimeMs", QVariant::fromValue(finalEnd));
         if (nextRate >= 0.25 && nextRate <= 4.0
             && (!m_dragSnapshot.durationKnown || m_dragSnapshot.sourceDurationMs <= 0
                 || m_dragSnapshot.sourceInMs + sourceSpanMs
