@@ -328,6 +328,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             if (clipId < 0) {
                 m_inspectorLabel->setText("No timeline clip selected. Color controls are stored per clip.");
                 m_clipPlaybackRateSpin->setEnabled(false);
+                m_clipTimelineStartSpin->setEnabled(false);
+                m_clipSourceInSpin->setEnabled(false);
+                m_clipSourceOutSpin->setEnabled(false);
                 return;
             }
             TimelineWidget::ClipInfo clip;
@@ -346,6 +349,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             const QSignalBlocker t2(m_clipTransformSliders[2]);
             const QSignalBlocker opacityBlocker(m_clipOpacitySlider);
             const QSignalBlocker playbackRateBlocker(m_clipPlaybackRateSpin);
+            const QSignalBlocker timelineStartBlocker(m_clipTimelineStartSpin);
+            const QSignalBlocker sourceInBlocker(m_clipSourceInSpin);
+            const QSignalBlocker sourceOutBlocker(m_clipSourceOutSpin);
             const QSignalBlocker blendBlocker(m_clipBlendModeCombo);
             const QSignalBlocker interpolationBlocker(m_keyframeInterpolationCombo);
             const QSignalBlocker audioVolumeBlocker(m_clipAudioVolumeSlider);
@@ -367,6 +373,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_clipOpacitySlider->setValue(clip.opacity);
             m_clipPlaybackRateSpin->setValue(clip.playbackRate);
             m_clipPlaybackRateSpin->setEnabled(!m_timeline->isTrackLocked(clip.track));
+            const bool timingEditable = !m_timeline->isTrackLocked(clip.track);
+            m_clipTimelineStartSpin->setValue(clip.timelineStartMs / 1000.0);
+            m_clipSourceInSpin->setValue(clip.sourceInMs / 1000.0);
+            m_clipSourceOutSpin->setValue((clip.sourceInMs
+                + qRound64(clip.durationMs * clip.playbackRate)) / 1000.0);
+            m_clipTimelineStartSpin->setEnabled(timingEditable);
+            m_clipSourceInSpin->setEnabled(timingEditable);
+            m_clipSourceOutSpin->setEnabled(timingEditable);
             m_clipBlendModeCombo->setCurrentIndex(clip.blendMode);
             m_keyframeInterpolationCombo->setCurrentIndex(clip.keyframeInterpolation);
             m_clipAudioVolumeSlider->setValue(clip.audioVolume);
@@ -1796,6 +1810,73 @@ void MainWindow::buildInterface()
         });
     inspectorLayout->addWidget(speedLabel);
     inspectorLayout->addWidget(m_clipPlaybackRateSpin);
+
+    auto *timingHeading = new QLabel("CLIP TIMING");
+    timingHeading->setObjectName("sectionTitle");
+    inspectorLayout->addWidget(timingHeading);
+    auto createTimingSpin = [this, inspectorLayout](const QString &labelText,
+                                  QDoubleSpinBox **target, const QString &tip) {
+        auto *label = new QLabel(labelText);
+        label->setObjectName("mutedLabel");
+        *target = new QDoubleSpinBox;
+        (*target)->setRange(0.0, 86400.0);
+        (*target)->setDecimals(3);
+        (*target)->setSingleStep(0.001);
+        (*target)->setSuffix(" s");
+        (*target)->setEnabled(false);
+        (*target)->setToolTip(tip);
+        inspectorLayout->addWidget(label);
+        inspectorLayout->addWidget(*target);
+    };
+    createTimingSpin("Timeline Position", &m_clipTimelineStartSpin,
+        "Set the clip start position on the sequence timeline.");
+    createTimingSpin("Source In", &m_clipSourceInSpin,
+        "Set the source media in-point. The current source out-point is preserved.");
+    createTimingSpin("Source Out", &m_clipSourceOutSpin,
+        "Set the source media out-point. The current source in-point is preserved.");
+    auto applyInspectorTiming = [this]() {
+        if (m_selectedTimelineClipId < 0) return;
+        TimelineWidget::ClipInfo clip;
+        if (!m_timeline->selectedClipInfo(&clip)) return;
+        const qint64 timelineStart = qRound64(m_clipTimelineStartSpin->value() * 1000.0);
+        const qint64 sourceIn = qRound64(m_clipSourceInSpin->value() * 1000.0);
+        const qint64 sourceOut = qRound64(m_clipSourceOutSpin->value() * 1000.0);
+        const qint64 sourceSpan = sourceOut - sourceIn;
+        if (sourceSpan <= 0) {
+            statusBar()->showMessage("Source Out must be later than Source In", 4000);
+        } else {
+            const qint64 duration = qRound64(sourceSpan / clip.playbackRate);
+            if (m_timeline->setClipTimingSettings(m_selectedTimelineClipId,
+                    timelineStart, sourceIn, duration)) {
+                TimelineWidget::ClipInfo updated;
+                if (m_timeline->selectedClipInfo(&updated)) {
+                    const QSignalBlocker b0(m_clipTimelineStartSpin);
+                    const QSignalBlocker b1(m_clipSourceInSpin);
+                    const QSignalBlocker b2(m_clipSourceOutSpin);
+                    m_clipTimelineStartSpin->setValue(updated.timelineStartMs / 1000.0);
+                    m_clipSourceInSpin->setValue(updated.sourceInMs / 1000.0);
+                    m_clipSourceOutSpin->setValue((updated.sourceInMs
+                        + qRound64(updated.durationMs * updated.playbackRate)) / 1000.0);
+                }
+                return;
+            }
+            statusBar()->showMessage(
+                "Clip timing was not changed: check track lock and source media bounds", 5000);
+        }
+        const QSignalBlocker b0(m_clipTimelineStartSpin);
+        const QSignalBlocker b1(m_clipSourceInSpin);
+        const QSignalBlocker b2(m_clipSourceOutSpin);
+        m_clipTimelineStartSpin->setValue(clip.timelineStartMs / 1000.0);
+        m_clipSourceInSpin->setValue(clip.sourceInMs / 1000.0);
+        m_clipSourceOutSpin->setValue((clip.sourceInMs
+            + qRound64(clip.durationMs * clip.playbackRate)) / 1000.0);
+    };
+    connect(m_clipTimelineStartSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+        this, [applyInspectorTiming](double) { applyInspectorTiming(); });
+    connect(m_clipSourceInSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+        this, [applyInspectorTiming](double) { applyInspectorTiming(); });
+    connect(m_clipSourceOutSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+        this, [applyInspectorTiming](double) { applyInspectorTiming(); });
 
     auto *opacityHeading = new QLabel("OPACITY");
     opacityHeading->setObjectName("sectionTitle");
