@@ -80,18 +80,21 @@ public:
     using QTreeWidget::QTreeWidget;
 
 protected:
-    QMimeData *mimeData(const QList<QTreeWidgetItem *> items) const override
+    void startDrag(Qt::DropActions supportedActions) override
     {
-        auto *data = new QMimeData;
         QList<QUrl> urls;
-        for (QTreeWidgetItem *item : items) {
+        for (QTreeWidgetItem *item : selectedItems()) {
             if (!item || !item->parent()) continue;
             const QString path = item->data(0, Qt::UserRole).toString();
             if (!path.isEmpty() && QFileInfo::exists(path))
                 urls.append(QUrl::fromLocalFile(path));
         }
-        if (!urls.isEmpty()) data->setUrls(urls);
-        return data;
+        if (urls.isEmpty()) return;
+        auto *data = new QMimeData;
+        data->setUrls(urls);
+        auto *drag = new QDrag(this);
+        drag->setMimeData(data);
+        drag->exec(supportedActions, Qt::CopyAction);
     }
 };
 
