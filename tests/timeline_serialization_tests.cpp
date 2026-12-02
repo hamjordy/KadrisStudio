@@ -118,6 +118,12 @@ int main(int argc, char **argv)
     assert(timeline.addTransformKeyframe(clipId, 1600, 140, 25, -15));
     assert(timeline.addOpacityKeyframe(clipId, 2000, 60));
     assert(timeline.addAudioVolumeKeyframe(clipId, 2400, 55));
+    assert(timeline.transformKeyframeCount(clipId) == 1);
+    assert(timeline.opacityKeyframeCount(clipId) == 1);
+    assert(timeline.evaluatedOpacity(clipId, 2000) == 60);
+    int animatedScale = 0, animatedX = 0, animatedY = 0;
+    timeline.evaluatedTransform(clipId, 1600, &animatedScale, &animatedX, &animatedY);
+    assert(animatedScale == 140 && animatedX == 25 && animatedY == -15);
 
     timeline.setPlayheadMs(3200);
     timeline.addMarker();
