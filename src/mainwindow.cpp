@@ -766,8 +766,8 @@ void MainWindow::buildInterface()
 
     auto *mediaControls = new QHBoxLayout();
     auto *typeFilter = new QComboBox(mediaPanel);
-    typeFilter->addItems({"All media", "Video", "Audio", "Images", "Favorites", "Color labeled"});
-    typeFilter->setToolTip("Filter by media type or use the Favorites and Color labeled smart collections.");
+    typeFilter->addItems({"All media", "Video", "Audio", "Images", "Favorites", "Color labeled", "Missing media"});
+    typeFilter->setToolTip("Filter by media type, favorites, color labels, or missing source files.");
     auto *sortOrder = new QComboBox(mediaPanel);
     sortOrder->addItems({"Name (A–Z)", "Type", "Date modified (newest)"});
     sortOrder->setToolTip("Sort the Media Library.");
@@ -891,16 +891,25 @@ void MainWindow::buildInterface()
             for (int child = 0; child < folder->childCount(); ++child) {
                 QTreeWidgetItem *media = folder->child(child);
                 const QString path = media->data(0, Qt::UserRole).toString();
+                const QFileInfo fileInfo(path);
+                const bool missing = !fileInfo.exists();
+                const QString baseName = media->data(0, Qt::UserRole + 3).toString();
+                const bool favorite = media->data(0, Qt::UserRole + 2).toBool();
+                media->setText(0, (favorite ? QStringLiteral("★ ") : QString())
+                    + baseName + (missing ? QStringLiteral(" (missing)") : QString()));
+                media->setText(2, missing ? QStringLiteral("Missing")
+                    : fileInfo.lastModified().toString("yyyy-MM-dd HH:mm"));
+                media->setToolTip(0, missing ? QStringLiteral("Source file is missing: ") + path : path);
                 const QString searchableText = media->text(0) + " " + media->text(1) + " " + path;
-                const QString suffix = QFileInfo(path).suffix().toLower();
+                const QString suffix = fileInfo.suffix().toLower();
                 const bool video = QStringList{"mp4", "mov", "mkv", "avi", "webm", "m4v", "wmv"}.contains(suffix);
                 const bool audio = QStringList{"mp3", "wav", "aac", "flac", "ogg", "m4a", "wma"}.contains(suffix);
                 const bool image = QStringList{"png", "jpg", "jpeg", "bmp", "gif", "webp", "tif", "tiff"}.contains(suffix);
-                const bool favorite = media->data(0, Qt::UserRole + 2).toBool();
                 const bool colorLabeled = !media->data(0, Qt::UserRole + 4).toString().isEmpty();
                 const bool typeMatches = type == 0 || (type == 1 && video)
                     || (type == 2 && audio) || (type == 3 && image)
-                    || (type == 4 && favorite) || (type == 5 && colorLabeled);
+                    || (type == 4 && favorite) || (type == 5 && colorLabeled)
+                    || (type == 6 && missing);
                 const bool queryMatches = query.isEmpty()
                     || searchableText.contains(query, Qt::CaseInsensitive);
                 media->setHidden(!typeMatches || !queryMatches);
