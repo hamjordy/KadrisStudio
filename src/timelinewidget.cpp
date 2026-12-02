@@ -3214,6 +3214,27 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 removed = removeOpacityKeyframeAt(clip.id, timelineTime + localTime);
             else if ((localTime = hitKeyframe(clip.transformKeyframes, 4)) >= 0)
                 removed = removeTransformKeyframeAt(clip.id, timelineTime + localTime);
+            else if (clip.track >= 3) {
+                const int centerY = bounds.top() + 25;
+                const int amplitude = qMax(2, (bounds.height() - 22) / 2);
+                const int leftX = bounds.left() + 4;
+                const int usableWidth = qMax(1, bounds.width() - 8);
+                qint64 audioLocalTime = -1;
+                for (const Keyframe &frame : clip.audioVolumeKeyframes) {
+                    const double relative = qBound(0.0,
+                        static_cast<double>(frame.timeMs) / clip.durationMs, 1.0);
+                    const int x = leftX + qRound(relative * usableWidth);
+                    const int y = centerY + amplitude
+                        - qRound(qBound(0.0, frame.value, 100.0) * amplitude * 2.0 / 100.0);
+                    if (qAbs(pos.x() - x) <= 8 && qAbs(pos.y() - y) <= 8) {
+                        audioLocalTime = frame.timeMs;
+                        break;
+                    }
+                }
+                if (audioLocalTime >= 0)
+                    removed = removeAudioVolumeKeyframeAt(
+                        clip.id, timelineTime + audioLocalTime);
+            }
             if (removed) {
                 m_selectedClip = indexForClipId(clip.id);
                 update();
@@ -3282,6 +3303,24 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 property = KeyframeProperty::Opacity;
             else if ((keyframeTime = hitKeyframe(candidate.transformKeyframes, 4)) >= 0)
                 property = KeyframeProperty::Transform;
+            if (candidate.track >= 3 && candidate.durationMs > 0) {
+                const int centerY = bounds.top() + 25;
+                const int amplitude = qMax(2, (bounds.height() - 22) / 2);
+                const int leftX = bounds.left() + 4;
+                const int usableWidth = qMax(1, bounds.width() - 8);
+                for (const Keyframe &frame : candidate.audioVolumeKeyframes) {
+                    const double relative = qBound(0.0,
+                        static_cast<double>(frame.timeMs) / candidate.durationMs, 1.0);
+                    const int x = leftX + qRound(relative * usableWidth);
+                    const int y = centerY + amplitude
+                        - qRound(qBound(0.0, frame.value, 100.0) * amplitude * 2.0 / 100.0);
+                    if (qAbs(pos.x() - x) <= 8 && qAbs(pos.y() - y) <= 8) {
+                        keyframeTime = frame.timeMs;
+                        property = KeyframeProperty::AudioVolume;
+                        break;
+                    }
+                }
+            }
             if (property != KeyframeProperty::None) {
                 m_selectedClip = index;
                 m_selectedClipIds.clear();
@@ -3629,6 +3668,24 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         case KeyframeProperty::Saturation: moved = moveFrame(keyframeClip.saturationKeyframes); break;
         case KeyframeProperty::Opacity: moved = moveFrame(keyframeClip.opacityKeyframes); break;
         case KeyframeProperty::Transform: moved = moveFrame(keyframeClip.transformKeyframes); break;
+        case KeyframeProperty::AudioVolume: {
+            const int centerY = bounds.top() + 25;
+            const int amplitude = qMax(2, (bounds.height() - 22) / 2);
+            const double nextVolume = qBound(0.0,
+                (centerY + amplitude - pos.y()) * 100.0 / (amplitude * 2.0), 100.0);
+            for (Keyframe &frame : keyframeClip.audioVolumeKeyframes) {
+                if (frame.timeMs != m_dragKeyframeTimeMs) continue;
+                frame.timeMs = nextTime;
+                frame.value = nextVolume;
+                m_dragKeyframeTimeMs = nextTime;
+                std::sort(keyframeClip.audioVolumeKeyframes.begin(),
+                    keyframeClip.audioVolumeKeyframes.end(),
+                    [](const Keyframe &a, const Keyframe &b) { return a.timeMs < b.timeMs; });
+                moved = true;
+                break;
+            }
+            break;
+        }
         case KeyframeProperty::None: break;
         }
         if (moved) {
