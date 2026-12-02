@@ -1741,69 +1741,6 @@ void MainWindow::buildInterface()
     inspectorLayout->addWidget(addContrastKeyframeButton);
     inspectorLayout->addWidget(removeContrastKeyframeButton);
 
-    auto *motionKeyframeHeading = new QLabel("ANIMATION — MOTION & OPACITY");
-    motionKeyframeHeading->setObjectName("sectionTitle");
-    inspectorLayout->addWidget(motionKeyframeHeading);
-    auto *addTransformKeyframeButton = new QPushButton("Add / Update Transform Keyframe");
-    addTransformKeyframeButton->setToolTip(
-        "Store the current scale and X/Y position at the timeline playhead.");
-    connect(addTransformKeyframeButton, &QPushButton::clicked, this, [this]() {
-        if (m_selectedTimelineClipId < 0) {
-            statusBar()->showMessage("Select a clip before adding motion keyframes", 3500);
-            return;
-        }
-        if (m_timeline->addTransformKeyframe(m_selectedTimelineClipId,
-                m_timeline->playheadMs(), m_clipTransformSliders[0]->value(),
-                m_clipTransformSliders[1]->value(), m_clipTransformSliders[2]->value())) {
-            statusBar()->showMessage("Transform keyframe stored at the playhead", 3000);
-            refreshPausedTimelinePreview();
-        } else {
-            statusBar()->showMessage("Transform keyframe could not be added at this position", 4000);
-        }
-    });
-    auto *removeTransformKeyframeButton = new QPushButton("Remove Transform Keyframe");
-    connect(removeTransformKeyframeButton, &QPushButton::clicked, this, [this]() {
-        if (m_selectedTimelineClipId >= 0
-            && m_timeline->removeTransformKeyframeAt(m_selectedTimelineClipId,
-                m_timeline->playheadMs())) {
-            statusBar()->showMessage("Transform keyframe removed", 3000);
-            refreshPausedTimelinePreview();
-        } else {
-            statusBar()->showMessage("No transform keyframe at the playhead", 3000);
-        }
-    });
-    auto *addOpacityKeyframeButton = new QPushButton("Add / Update Opacity Keyframe");
-    addOpacityKeyframeButton->setToolTip(
-        "Store the current opacity value at the timeline playhead.");
-    connect(addOpacityKeyframeButton, &QPushButton::clicked, this, [this]() {
-        if (m_selectedTimelineClipId < 0) {
-            statusBar()->showMessage("Select a clip before adding opacity keyframes", 3500);
-            return;
-        }
-        if (m_timeline->addOpacityKeyframe(m_selectedTimelineClipId,
-                m_timeline->playheadMs(), m_clipOpacitySlider->value())) {
-            statusBar()->showMessage("Opacity keyframe stored at the playhead", 3000);
-            refreshPausedTimelinePreview();
-        } else {
-            statusBar()->showMessage("Opacity keyframe could not be added at this position", 4000);
-        }
-    });
-    auto *removeOpacityKeyframeButton = new QPushButton("Remove Opacity Keyframe");
-    connect(removeOpacityKeyframeButton, &QPushButton::clicked, this, [this]() {
-        if (m_selectedTimelineClipId >= 0
-            && m_timeline->removeOpacityKeyframeAt(m_selectedTimelineClipId,
-                m_timeline->playheadMs())) {
-            statusBar()->showMessage("Opacity keyframe removed", 3000);
-            refreshPausedTimelinePreview();
-        } else {
-            statusBar()->showMessage("No opacity keyframe at the playhead", 3000);
-        }
-    });
-    inspectorLayout->addWidget(addTransformKeyframeButton);
-    inspectorLayout->addWidget(removeTransformKeyframeButton);
-    inspectorLayout->addWidget(addOpacityKeyframeButton);
-    inspectorLayout->addWidget(removeOpacityKeyframeButton);
-
     auto *transformHeading = new QLabel("TRANSFORM");
     transformHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(transformHeading);
