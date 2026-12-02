@@ -2244,6 +2244,11 @@ QJsonArray TimelineWidget::toJson() const
         item.insert("durationKnown", clip.durationKnown);
         item.insert("sourceDurationMs", static_cast<double>(clip.sourceDurationMs));
         item.insert("playbackRate", clip.playbackRate);
+        item.insert("keyframeInterpolation", static_cast<int>(clip.keyframeInterpolation));
+        item.insert("bezierX1", clip.bezierX1);
+        item.insert("bezierY1", clip.bezierY1);
+        item.insert("bezierX2", clip.bezierX2);
+        item.insert("bezierY2", clip.bezierY2);
         if (clip.nestedSequence) {
             item.insert("nestedSequence", true);
             item.insert("nestedName", clip.nestedName);
