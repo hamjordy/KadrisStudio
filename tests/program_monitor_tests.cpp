@@ -156,6 +156,12 @@ int main(int argc, char **argv)
     monitor.clearAllFrames();
     QImage greenFrame(8, 8, QImage::Format_ARGB32);
     greenFrame.fill(qRgb(20, 220, 40));
+    // Keep this UI test independent from image-effect state configured by earlier cases.
+    for (int track = 0; track < 3; ++track)
+        monitor.setTrackImageEffects(track, 0, 0, 0);
+    monitor.setTrackColorGrade(0, 0, 0, 100, 0, 0, 0, 0, 0, 0);
+    monitor.setTrackColorGrade(1, 0, 0, 100, 0, 0, 0, 0, 0, 0);
+    monitor.setTrackColorGrade(2, 0, 0, 100, 0, 0, 0, 0, 0, 0);
     monitor.setFrame(0, redFrame);
     monitor.setFrame(1, greenFrame);
     monitor.setFrame(2, blueFrame);
