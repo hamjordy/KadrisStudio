@@ -28,6 +28,9 @@ public:
     enum class KeyframeInterpolation { Linear = 0, EaseIn = 1, EaseOut = 2, EaseInOut = 3, Bezier = 4 };
     bool setClipKeyframeInterpolation(int clipId, KeyframeInterpolation interpolation);
     bool setClipBezierControlPoints(int clipId, double x1, double y1, double x2, double y2);
+    bool setOpacityKeyframeInterpolation(int clipId, qint64 timelineTimeMs, KeyframeInterpolation interpolation,
+                                         double x1 = 0.25, double y1 = 0.1,
+                                         double x2 = 0.25, double y2 = 1.0);
 
     struct ClipInfo {
         int id = -1;
@@ -176,7 +179,12 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
-    struct Keyframe { qint64 timeMs = 0; double value = 0.0; };
+    struct Keyframe {
+        qint64 timeMs = 0;
+        double value = 0.0;
+        KeyframeInterpolation interpolation = KeyframeInterpolation::Linear;
+        double bezierX1 = 0.25, bezierY1 = 0.1, bezierX2 = 0.25, bezierY2 = 1.0;
+    };
 
     struct Clip {
         int id = 0;
