@@ -25,8 +25,9 @@ class TimelineWidget final : public QWidget
 public:
     explicit TimelineWidget(QWidget *parent = nullptr);
 
-    enum class KeyframeInterpolation { Linear = 0, EaseIn = 1, EaseOut = 2, EaseInOut = 3 };
+    enum class KeyframeInterpolation { Linear = 0, EaseIn = 1, EaseOut = 2, EaseInOut = 3, Bezier = 4 };
     bool setClipKeyframeInterpolation(int clipId, KeyframeInterpolation interpolation);
+    bool setClipBezierControlPoints(int clipId, double x1, double y1, double x2, double y2);
 
     struct ClipInfo {
         int id = -1;
@@ -44,6 +45,7 @@ public:
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
         int keyframeInterpolation = 0;
+        double bezierX1 = 0.25, bezierY1 = 0.1, bezierX2 = 0.25, bezierY2 = 1.0;
         int shadows = 0, midtones = 0, highlights = 0;
         int redCurve = 0, greenCurve = 0, blueCurve = 0;
         int keyframeCount = 0;
@@ -190,6 +192,7 @@ private:
         QString nestedName;
         int brightness = 0, contrast = 0, saturation = 100;
         KeyframeInterpolation keyframeInterpolation = KeyframeInterpolation::Linear;
+        double bezierX1 = 0.25, bezierY1 = 0.1, bezierX2 = 0.25, bezierY2 = 1.0;
         int shadows = 0, midtones = 0, highlights = 0;
         int redCurve = 0, greenCurve = 0, blueCurve = 0;
         QVector<Keyframe> brightnessKeyframes;
