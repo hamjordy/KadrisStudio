@@ -453,6 +453,69 @@ void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timeli
     }
 }
 
+void TimelineWidget::addDroppedFilesSequentially(const QStringList &paths,
+    int targetTrack, qint64 startMs, int index)
+{
+    if (index >= paths.size()) return;
+
+    const QString path = paths.at(index);
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    const QStringList audioExtensions = {
+        "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"
+    };
+    const QStringList imageExtensions = {
+        "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"
+    };
+    const int fileTrack = targetTrack >= 0
+        ? targetTrack : (audioExtensions.contains(suffix) ? 3 : 0);
+
+    if (!QFileInfo::exists(path) || fileTrack < 0
+        || fileTrack >= kTrackCount || isTrackLocked(fileTrack)) {
+        addDroppedFilesSequentially(paths, targetTrack, startMs, index + 1);
+        return;
+    }
+
+    addClip(path, fileTrack, startMs);
+    if (index + 1 >= paths.size()) return;
+
+    // Still images have no source duration; retain the editor's five-second
+    // default. Audio/video advance only after Qt reports their real duration.
+    if (imageExtensions.contains(suffix)) {
+        addDroppedFilesSequentially(paths, targetTrack,
+            startMs + kDefaultClipDurationMs, index + 1);
+        return;
+    }
+
+    auto *probe = new QMediaPlayer(this);
+    auto completed = std::make_shared<bool>(false);
+    auto advance = [this, probe, paths, targetTrack, startMs, index, completed]
+        (qint64 durationMs) {
+            if (*completed) return;
+            *completed = true;
+            probe->stop();
+            probe->deleteLater();
+            const qint64 spacing = durationMs > 0
+                ? durationMs : kDefaultClipDurationMs;
+            QTimer::singleShot(0, this,
+                [this, paths, targetTrack, nextStart = startMs + spacing,
+                 nextIndex = index + 1]() {
+                    addDroppedFilesSequentially(paths, targetTrack,
+                        nextStart, nextIndex);
+                });
+        };
+
+    connect(probe, &QMediaPlayer::durationChanged, this,
+        [advance](qint64 duration) {
+            if (duration > 0) advance(duration);
+        });
+    connect(probe, &QMediaPlayer::errorOccurred, this,
+        [advance](QMediaPlayer::Error, const QString &) {
+            advance(0);
+        });
+    QTimer::singleShot(5000, probe, [advance]() { advance(0); });
+    probe->setSource(QUrl::fromLocalFile(path));
+}
+
 void TimelineWidget::probeMediaDuration(int clipId, const QString &path)
 {
     auto *probe = new QMediaPlayer(this);
@@ -2389,29 +2452,28 @@ void TimelineWidget::dropEvent(QDropEvent *event)
         startMs = qRound64(static_cast<double>(startMs) / frame) * frame;
     }
 
-    QStringList added;
+    QStringList paths;
+    const QStringList audioExtensions = {
+        "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"
+    };
     for (const QUrl &url : event->mimeData()->urls()) {
         if (!url.isLocalFile()) continue;
         const QString path = url.toLocalFile();
         if (!QFileInfo::exists(path)) continue;
-
         const QString suffix = QFileInfo(path).suffix().toLower();
-        const QStringList audioExtensions = {
-            "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"
-        };
         const int fileTrack = targetTrack >= 0
             ? targetTrack : (audioExtensions.contains(suffix) ? 3 : 0);
-        if (isTrackLocked(fileTrack)) continue;
-
-        addClip(path, fileTrack, startMs);
-        added.append(QFileInfo(path).fileName());
-        startMs += kDefaultClipDurationMs;
+        if (fileTrack < 0 || fileTrack >= kTrackCount || isTrackLocked(fileTrack))
+            continue;
+        paths.append(path);
     }
 
-    if (added.isEmpty()) {
+    if (paths.isEmpty()) {
         event->ignore();
         return;
     }
+
+    addDroppedFilesSequentially(paths, targetTrack, startMs);
     event->setDropAction(Qt::CopyAction);
     event->accept();
 }
