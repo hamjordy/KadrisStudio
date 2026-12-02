@@ -217,6 +217,8 @@ private:
     qint64 timeAt(int x) const;
     void updateCanvasSize();
     void probeMediaDuration(int clipId, const QString &path);
+    void addDroppedFilesSequentially(const QStringList &paths, int targetTrack,
+                                     qint64 startMs, int index = 0);
     int indexForClipId(int clipId) const;
     QString formatTime(qint64 milliseconds) const;
     qint64 frameDurationMs() const;
