@@ -12,6 +12,9 @@
 #include <QAction>
 #include <QAbstractItemView>
 #include <QCheckBox>
+#include <QClipboard>
+#include <QApplication>
+#include <QDesktopServices>
 #include <QMap>
 #include <QBrush>
 #include <QColor>
@@ -836,9 +839,20 @@ void MainWindow::buildInterface()
                     labelActions.append(action);
                 }
                 mediaMenu.addSeparator();
+                QAction *openFolderAction = mediaMenu.addAction("Open Containing Folder");
+                QAction *copyPathAction = mediaMenu.addAction("Copy File Path");
                 QAction *propertiesAction = mediaMenu.addAction("Media Properties…");
+                const QString contextMediaPath = item->data(0, Qt::UserRole).toString();
+                const QFileInfo contextMediaInfo(contextMediaPath);
+                openFolderAction->setEnabled(contextMediaInfo.exists());
                 QAction *chosenMedia = mediaMenu.exec(m_mediaList->viewport()->mapToGlobal(position));
-                if (chosenMedia == propertiesAction) {
+                if (chosenMedia == openFolderAction) {
+                    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(contextMediaInfo.absolutePath())))
+                        statusBar()->showMessage("Could not open the media folder", 5000);
+                } else if (chosenMedia == copyPathAction) {
+                    QApplication::clipboard()->setText(contextMediaPath);
+                    statusBar()->showMessage("Media file path copied", 3000);
+                } else if (chosenMedia == propertiesAction) {
                     const QString mediaPath = item->data(0, Qt::UserRole).toString();
                     const QFileInfo info(mediaPath);
                     const QString sizeText = info.exists()
