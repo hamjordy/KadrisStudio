@@ -2163,7 +2163,7 @@ void MainWindow::buildInterface()
             applyAudioMixerState();
         }
     });
-    connect(removeAudioKeyframeButton, &QPushButton::clicked, this, [this, audioKeyframeCountLabel]() {
+    connect(removeAudioKeyframeButton, &QPushButton::clicked, this, [this]() {
         if (m_selectedTimelineClipId < 0) return;
         if (m_timeline->removeAudioVolumeKeyframeAt(m_selectedTimelineClipId, m_timeline->playheadMs())) {
             m_audioKeyframeCountLabel->setText(QString("Volume keyframes: %1").arg(m_timeline->audioVolumeKeyframeCount(m_selectedTimelineClipId)));
