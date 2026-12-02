@@ -1085,6 +1085,18 @@ int main(int argc, char **argv)
     easedAudioRestored.fromJson(easedAudioSaved);
     assert(easedAudioRestored.evaluatedAudioVolume(612, 2000)
         == easedAudio.evaluatedAudioVolume(612, 2000));
+    const QJsonObject savedAudioFrame = easedAudioSaved.first().toObject()
+        .value("audioVolumeKeyframes").toArray().first().toObject();
+    assert(savedAudioFrame.value("interpolation").toInt() == 4);
+    assert(qAbs(savedAudioFrame.value("bezierX1").toDouble() - 0.42) < 0.0001);
+    int restoredAudioInterpolation = -1;
+    double restoredAudioX1 = 0.0, restoredAudioY1 = 0.0;
+    double restoredAudioX2 = 0.0, restoredAudioY2 = 0.0;
+    assert(easedAudioRestored.audioVolumeKeyframeSettings(612, 0,
+        &restoredAudioInterpolation, &restoredAudioX1, &restoredAudioY1,
+        &restoredAudioX2, &restoredAudioY2));
+    assert(restoredAudioInterpolation == 4);
+    assert(qAbs(restoredAudioX1 - 0.42) < 0.0001);
 
     // Inspector timing updates keep timeline position and source range coherent.
     QJsonObject inspectorTimingItem{{"id", 600}, {"path", replacementPath}, {"track", 0},
