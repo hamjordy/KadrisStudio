@@ -622,6 +622,41 @@ int main(int argc, char **argv)
     assert(!lockedSlideTimeline.slideClip(82, 1000));
     assert(lockedSlideTimeline.toJson().at(1).toObject()
         .value("timelineStartMs").toInt() == 4000);
+    // Negative Slide Edit is bounded by the next clip's available source head.
+    QJsonObject reverseSlideNext = nextItem;
+    reverseSlideNext.insert("sourceInMs", 1000);
+    reverseSlideNext.insert("sourceDurationMs", 16000);
+    TimelineWidget reverseSlideTimeline;
+    reverseSlideTimeline.fromJson(
+        QJsonArray{previousItem, selectedItem, reverseSlideNext});
+    assert(reverseSlideTimeline.slideClip(82, -5000));
+    const QJsonArray reverseSlideClips = reverseSlideTimeline.toJson();
+    assert(reverseSlideClips.at(0).toObject().value("durationMs").toInt() == 3500);
+    assert(reverseSlideClips.at(1).toObject().value("timelineStartMs").toInt() == 3500);
+    assert(reverseSlideClips.at(2).toObject().value("timelineStartMs").toInt() == 6500);
+    assert(reverseSlideClips.at(2).toObject().value("sourceInMs").toInt() == 0);
+    assert(reverseSlideClips.at(2).toObject().value("durationMs").toInt() == 5500);
+
+    // Slide Edit must refuse to extend a previous clip with no source material left.
+    QJsonObject exhaustedPrevious = previousItem;
+    exhaustedPrevious.insert("durationMs", 8000);
+    exhaustedPrevious.insert("sourceInMs", 2000);
+    QJsonObject exhaustedSelected = selectedItem;
+    exhaustedSelected.insert("timelineStartMs", 8000);
+    QJsonObject exhaustedNext = nextItem;
+    exhaustedNext.insert("timelineStartMs", 11000);
+    exhaustedNext.insert("sourceInMs", 0);
+    exhaustedNext.insert("playbackRate", 1.0);
+    exhaustedNext.insert("sourceDurationMs", 10000);
+    TimelineWidget exhaustedSlideTimeline;
+    exhaustedSlideTimeline.fromJson(
+        QJsonArray{exhaustedPrevious, exhaustedSelected, exhaustedNext});
+    assert(!exhaustedSlideTimeline.slideClip(82, 500));
+    const QJsonArray exhaustedSlideClips = exhaustedSlideTimeline.toJson();
+    assert(exhaustedSlideClips.at(0).toObject().value("durationMs").toInt() == 8000);
+    assert(exhaustedSlideClips.at(1).toObject().value("timelineStartMs").toInt() == 8000);
+    assert(exhaustedSlideClips.at(2).toObject().value("timelineStartMs").toInt() == 11000);
+
     // Splitting a 2x clip must advance the second segment by twice the timeline offset.
     QJsonObject fastSplitItem{{"id", 84}, {"path", replacementPath}, {"track", 0},
         {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 6000},
