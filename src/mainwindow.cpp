@@ -805,7 +805,42 @@ void MainWindow::buildInterface()
         [this](const QPoint &position) {
             QTreeWidgetItem *item = m_mediaList->itemAt(position);
             if (!item) return;
-            QTreeWidgetItem *folder = item->parent() ? item->parent() : item;
+            if (item->parent()) {
+                QMenu mediaMenu(this);
+                const bool favorite = item->data(0, Qt::UserRole + 2).toBool();
+                QAction *favoriteAction = mediaMenu.addAction(
+                    favorite ? "Remove from Favorites" : "Add to Favorites");
+                QMenu *labelMenu = mediaMenu.addMenu("Color Label");
+                const QList<QPair<QString, QColor>> labels = {
+                    {"None", QColor()}, {"Red", QColor("#d9534f")},
+                    {"Orange", QColor("#e69a36")}, {"Yellow", QColor("#d8c64a")},
+                    {"Green", QColor("#45a36b")}, {"Blue", QColor("#428bd1")},
+                    {"Purple", QColor("#8b65c9")}
+                };
+                QList<QAction *> labelActions;
+                for (const auto &label : labels) {
+                    QAction *action = labelMenu->addAction(label.first);
+                    action->setData(label.first);
+                    labelActions.append(action);
+                }
+                QAction *chosenMedia = mediaMenu.exec(m_mediaList->viewport()->mapToGlobal(position));
+                if (chosenMedia == favoriteAction) {
+                    item->setData(0, Qt::UserRole + 2, !favorite);
+                    const QString baseName = item->data(0, Qt::UserRole + 3).toString();
+                    if (!baseName.isEmpty())
+                        item->setText(0, (!favorite ? "★ " : "") + baseName);
+                    m_projectDirty = true;
+                } else if (labelActions.contains(chosenMedia)) {
+                    const QString label = chosenMedia->data().toString();
+                    item->setData(0, Qt::UserRole + 4, label);
+                    const QColor color = labels.at(labelActions.indexOf(chosenMedia)).second;
+                    for (int column = 0; column < item->columnCount(); ++column)
+                        item->setBackground(column, color.isValid() ? QBrush(color) : QBrush());
+                    m_projectDirty = true;
+                }
+                return;
+            }
+            QTreeWidgetItem *folder = item;
             if (folder->data(0, Qt::UserRole + 1).toString().isEmpty()) return;
             QMenu menu(this);
             QAction *renameAction = menu.addAction("Rename Folder Display Name…");
@@ -3375,8 +3410,23 @@ bool MainWindow::writeProject(const QString &path)
 {
     if (!createProjectBackup(path)) return false;
     QJsonArray media;
+    QJsonArray mediaMetadata;
     for (const QString &item : m_mediaPaths) {
-        media.append(ProjectMediaPaths::toStoredPath(path, item));
+        const QString storedPath = ProjectMediaPaths::toStoredPath(path, item);
+        media.append(storedPath);
+        for (int folderIndex = 0; folderIndex < m_mediaList->topLevelItemCount(); ++folderIndex) {
+            QTreeWidgetItem *folder = m_mediaList->topLevelItem(folderIndex);
+            for (int child = 0; child < folder->childCount(); ++child) {
+                QTreeWidgetItem *mediaItem = folder->child(child);
+                if (mediaItem->data(0, Qt::UserRole).toString() != item) continue;
+                QJsonObject metadata;
+                metadata.insert("path", storedPath);
+                metadata.insert("favorite", mediaItem->data(0, Qt::UserRole + 2).toBool());
+                metadata.insert("colorLabel", mediaItem->data(0, Qt::UserRole + 4).toString());
+                mediaMetadata.append(metadata);
+                break;
+            }
+        }
     }
 
     QJsonArray timelineClips = m_timeline->toJson();
@@ -3421,6 +3471,7 @@ bool MainWindow::writeProject(const QString &path)
     root.insert("sequenceFrameRateDenominator", m_sequenceFpsDenominator);
     root.insert("projectName", QFileInfo(path).completeBaseName());
     root.insert("mediaFiles", media);
+    root.insert("mediaMetadata", mediaMetadata);
     root.insert("timelineClips", timelineClips);
     root.insert("timelineMarkers", timelineMarkers);
     root.insert("timelineTrackStates", timelineTrackStates);
@@ -3450,6 +3501,34 @@ bool MainWindow::readProject(const QString &path)
     for (const QJsonValue &value : root.value("mediaFiles").toArray()) {
         const QString storedPath = value.toString();
         addMediaPath(ProjectMediaPaths::resolveStoredPath(path, storedPath));
+    }
+    const QJsonArray mediaMetadata = root.value("mediaMetadata").toArray();
+    for (const QJsonValue &value : mediaMetadata) {
+        const QJsonObject metadata = value.toObject();
+        const QString mediaPath = ProjectMediaPaths::resolveStoredPath(
+            path, metadata.value("path").toString());
+        for (int folderIndex = 0; folderIndex < m_mediaList->topLevelItemCount(); ++folderIndex) {
+            QTreeWidgetItem *folder = m_mediaList->topLevelItem(folderIndex);
+            for (int child = 0; child < folder->childCount(); ++child) {
+                QTreeWidgetItem *mediaItem = folder->child(child);
+                if (mediaItem->data(0, Qt::UserRole).toString() != mediaPath) continue;
+                const bool favorite = metadata.value("favorite").toBool();
+                mediaItem->setData(0, Qt::UserRole + 2, favorite);
+                if (favorite) mediaItem->setText(0, "★ " + mediaItem->text(0));
+                const QString label = metadata.value("colorLabel").toString();
+                mediaItem->setData(0, Qt::UserRole + 4, label);
+                const QMap<QString, QColor> colors = {
+                    {"Red", QColor("#d9534f")}, {"Orange", QColor("#e69a36")},
+                    {"Yellow", QColor("#d8c64a")}, {"Green", QColor("#45a36b")},
+                    {"Blue", QColor("#428bd1")}, {"Purple", QColor("#8b65c9")}
+                };
+                const QColor color = colors.value(label);
+                if (color.isValid())
+                    for (int column = 0; column < mediaItem->columnCount(); ++column)
+                        mediaItem->setBackground(column, QBrush(color));
+                break;
+            }
+        }
     }
 
     QJsonArray timelineClips = root.value("timelineClips").toArray();
@@ -3726,6 +3805,7 @@ void MainWindow::addMediaPath(const QString &path)
         info.exists() ? info.lastModified().toString("yyyy-MM-dd HH:mm") : QStringLiteral("Missing")
     });
     item->setData(0, Qt::UserRole, path);
+    item->setData(0, Qt::UserRole + 3, info.fileName());
     item->setToolTip(0, path);
     if (!info.exists()) {
         item->setText(0, info.fileName() + " (missing)");
