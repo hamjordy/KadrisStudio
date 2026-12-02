@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Audio volume automation keyframes can be dragged horizontally to change timing and vertically to adjust volume.
+- Audio automation keyframes maintain a one-frame minimum gap when moved, preventing overlaps and preserving interpolation metadata.
+
 ## 0.1.0 — Initial development foundation
 - Native Qt 6 / C++20 Windows desktop application shell.
 - Original Kadris Studio SVG identity and dark graphite theme.
