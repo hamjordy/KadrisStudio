@@ -980,6 +980,11 @@ void MainWindow::buildInterface()
                 statusBar()->showMessage("This media file is missing. Relink it before previewing.", 5000);
             }
         });
+    connect(m_mediaList, &QTreeWidget::itemDoubleClicked, this,
+        [this](QTreeWidgetItem *item, int) {
+            if (!item || !item->parent()) return;
+            addSelectedMediaToTimeline();
+        });
     mediaLayout->addWidget(m_mediaList, 1);
     mediaDock->setWidget(mediaPanel);
     addDockWidget(Qt::LeftDockWidgetArea, mediaDock);
