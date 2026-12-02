@@ -197,6 +197,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     for (int slot = 0; slot < 9; ++slot) {
         m_videoTrackPlayers[slot] = new QMediaPlayer(this);
+        m_videoTrackAudioOutputs[slot] = new QAudioOutput(this);
+        m_videoTrackAudioOutputs[slot]->setMuted(true);
+        m_videoTrackAudioOutputs[slot]->setVolume(1.0f);
+        m_videoTrackPlayers[slot]->setAudioOutput(m_videoTrackAudioOutputs[slot]);
         m_videoTrackSinks[slot] = new QVideoSink(this);
         m_videoTrackPlayers[slot]->setVideoSink(m_videoTrackSinks[slot]);
 
@@ -4590,6 +4594,17 @@ void MainWindow::refreshPausedTimelinePreview()
                 continue;
             }
 
+            // In a multicam source, embedded camera audio follows the active angle.
+            // Keep every angle's video decoder alive for the monitor, but only unmute
+            // the selected camera's audio stream.
+            const bool selectedMulticamAudio =
+                clip.multicamSource && clip.nestedTrack == m_multicamActiveAngle
+                && !clip.audioMuted && !m_timeline->isTrackMuted(parentTrack)
+                && !m_masterMuted;
+            m_videoTrackAudioOutputs[slot]->setVolume(
+                faderToLinearGain(clip.audioVolume) * m_masterGain);
+            m_videoTrackAudioOutputs[slot]->setMuted(!selectedMulticamAudio);
+
             const int brightness = clip.nestedContent ? clip.brightness
                 : m_timeline->evaluatedBrightness(clip.id, m_sequencePositionMs);
             const int contrast = clip.nestedContent ? clip.contrast
@@ -4637,6 +4652,7 @@ void MainWindow::refreshPausedTimelinePreview()
             m_failedVideoTrack[slot] = false;
             if (!QFileInfo::exists(clip.path)) {
                 m_failedVideoTrack[slot] = true;
+                m_videoTrackAudioOutputs[slot]->setMuted(true);
                 statusBar()->showMessage(QString("Missing media on VIDEO %1: %2")
                     .arg(parentTrack + 1).arg(QFileInfo(clip.path).fileName()), 6000);
                 continue;
@@ -4733,6 +4749,7 @@ void MainWindow::syncVideoTracks()
                 }
             }
             if (!found) {
+                m_videoTrackAudioOutputs[slot]->setMuted(true);
                 if (m_activeVideoClipIds[slot] != -1) {
                     player->stop(); player->setSource(QUrl());
                     m_activeVideoClipIds[slot] = -1;
