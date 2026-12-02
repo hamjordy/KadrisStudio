@@ -2474,6 +2474,10 @@ void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
         static_cast<double>(position.x() - kTimelineStartX) * 1000.0
         / m_pixelsPerSecond);
     const qint64 startMs = snapDropTime(rawStartMs, previewTrack);
+    const qint64 frame = qMax<qint64>(1, frameDurationMs());
+    const qint64 frameAlignedRaw = qMax<qint64>(0,
+        qRound64(static_cast<double>(rawStartMs) / frame) * frame);
+    setProperty("dropPreviewSnapped", startMs != frameAlignedRaw);
     setProperty("dropPreviewValid", true);
     setProperty("dropPreviewTrack", previewTrack);
     setProperty("dropPreviewStartMs", QVariant::fromValue(startMs));
@@ -2815,17 +2819,20 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
                 static_cast<double>(previewStartMs) * m_pixelsPerSecond / 1000.0);
             p.fillRect(QRect(kTrackLabelWidth, laneTop, width() - kTrackLabelWidth - 8,
                              kTrackHeight), QColor(181, 139, 234, 38));
-            p.setPen(QPen(QColor("#d8b5ff"), 2, Qt::DashLine));
+            const bool snapped = property("dropPreviewSnapped").toBool();
+            const QColor guideColor = snapped ? QColor("#f0c879") : QColor("#d8b5ff");
+            p.setPen(QPen(guideColor, snapped ? 2.5 : 2.0, Qt::DashLine));
             p.drawLine(previewX, laneTop - 2, previewX, laneTop + kTrackHeight + 2);
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor("#d8b5ff"));
+            p.setBrush(guideColor);
             p.drawPolygon(QPolygon({QPoint(previewX - 5, laneTop - 2),
                                     QPoint(previewX + 5, laneTop - 2),
                                     QPoint(previewX, laneTop + 5)}));
-            p.setPen(QColor("#f0ddff"));
-            p.drawText(QRect(previewX + 8, laneTop, 110, kTrackHeight),
+            p.setPen(snapped ? QColor("#ffe5a8") : QColor("#f0ddff"));
+            p.drawText(QRect(previewX + 8, laneTop, 130, kTrackHeight),
                        Qt::AlignVCenter,
-                       QString("Drop · %1").arg(formatTime(previewStartMs)));
+                       QString("%1 · %2").arg(snapped ? "SNAP" : "DROP",
+                                               formatTime(previewStartMs)));
         }
     }
 
