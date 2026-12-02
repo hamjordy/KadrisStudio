@@ -707,6 +707,21 @@ int main(int argc, char **argv)
     assert(fastTrimRight.value("durationMs").toInt() == 6000);
     assert(fastTrimRight.value("sourceInMs").toInt() == 1000);
 
+    // Ctrl+Alt-dragging inside a clip must perform Slip Edit while keeping
+    // its timeline position and duration unchanged, including at 2x playback.
+    QJsonObject mouseSlipItem{{"id", 99}, { "path", replacementPath}, { "track", 0},
+        {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 4000},
+        {"durationKnown", true}, {"sourceDurationMs", 16000}, {"playbackRate", 2.0}};
+    TimelineWidget mouseSlipTimeline;
+    mouseSlipTimeline.resize(1600, 300);
+    mouseSlipTimeline.fromJson(QJsonArray{mouseSlipItem});
+    dragTimeline(mouseSlipTimeline, QPoint(230, 55), QPoint(310, 55),
+        Qt::ControlModifier | Qt::AltModifier);
+    const QJsonObject mouseSlip = mouseSlipTimeline.toJson().at(0).toObject();
+    assert(mouseSlip.value("timelineStartMs").toInt() == 0);
+    assert(mouseSlip.value("durationMs").toInt() == 4000);
+    assert(mouseSlip.value("sourceInMs").toInt() == 3000);
+
     // Ctrl+Shift-dragging the right edge must use Rate Stretch, not ordinary trim.
     QJsonObject mouseRateItem{{"id", 90}, {"path", replacementPath}, {"track", 0},
         {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 5000},
