@@ -1079,7 +1079,9 @@ int main(int argc, char **argv)
         612, 0, TimelineWidget::KeyframeInterpolation::EaseIn));
     assert(easedAudio.evaluatedAudioVolume(612, 2000) == 25);
     assert(easedAudio.setAudioVolumeKeyframeInterpolation(
-        612, 0, TimelineWidget::KeyframeInterpolation::Bezier, 0.42, 0.0, 0.58, 1.0));
+        612, 0, TimelineWidget::KeyframeInterpolation::Bezier, 0.25, 0.0, 0.25, 1.0));
+    const int easedMidpointVolume = easedAudio.evaluatedAudioVolume(612, 2000);
+    assert(easedMidpointVolume > 50 && easedMidpointVolume < 100);
     const QJsonArray easedAudioSaved = easedAudio.toJson();
     TimelineWidget easedAudioRestored;
     easedAudioRestored.fromJson(easedAudioSaved);
@@ -1088,7 +1090,7 @@ int main(int argc, char **argv)
     const QJsonObject savedAudioFrame = easedAudioSaved.first().toObject()
         .value("audioVolumeKeyframes").toArray().first().toObject();
     assert(savedAudioFrame.value("interpolation").toInt() == 4);
-    assert(qAbs(savedAudioFrame.value("bezierX1").toDouble() - 0.42) < 0.0001);
+    assert(qAbs(savedAudioFrame.value("bezierX1").toDouble() - 0.25) < 0.0001);
     int restoredAudioInterpolation = -1;
     double restoredAudioX1 = 0.0, restoredAudioY1 = 0.0;
     double restoredAudioX2 = 0.0, restoredAudioY2 = 0.0;
@@ -1096,12 +1098,12 @@ int main(int argc, char **argv)
         &restoredAudioInterpolation, &restoredAudioX1, &restoredAudioY1,
         &restoredAudioX2, &restoredAudioY2));
     assert(restoredAudioInterpolation == 4);
-    assert(qAbs(restoredAudioX1 - 0.42) < 0.0001);
+    assert(qAbs(restoredAudioX1 - 0.25) < 0.0001);
     const auto playbackAudioClips = easedAudioRestored.clipsAtTimeOnTrack(2000, 3);
     assert(playbackAudioClips.size() == 1);
     assert(playbackAudioClips.first().audioVolumeAutomation.size() == 2);
     assert(playbackAudioClips.first().audioVolumeAutomation.first().interpolation == 4);
-    assert(qAbs(playbackAudioClips.first().audioVolumeAutomation.first().bezierX1 - 0.42) < 0.0001);
+    assert(qAbs(playbackAudioClips.first().audioVolumeAutomation.first().bezierX1 - 0.25) < 0.0001);
 
     // Inspector timing updates keep timeline position and source range coherent.
     QJsonObject inspectorTimingItem{{"id", 600}, {"path", replacementPath}, {"track", 0},
