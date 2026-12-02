@@ -835,8 +835,27 @@ void MainWindow::buildInterface()
                     action->setData(label.first);
                     labelActions.append(action);
                 }
+                mediaMenu.addSeparator();
+                QAction *propertiesAction = mediaMenu.addAction("Media Properties…");
                 QAction *chosenMedia = mediaMenu.exec(m_mediaList->viewport()->mapToGlobal(position));
-                if (chosenMedia == favoriteAction || chosenMedia == unfavoriteAction) {
+                if (chosenMedia == propertiesAction) {
+                    const QString mediaPath = item->data(0, Qt::UserRole).toString();
+                    const QFileInfo info(mediaPath);
+                    const QString sizeText = info.exists()
+                        ? QString("%1 bytes").arg(info.size()) : QStringLiteral("Unavailable");
+                    const QString modifiedText = info.exists()
+                        ? info.lastModified().toString(Qt::ISODate) : QStringLiteral("Unavailable");
+                    const QString favoriteText = item->data(0, Qt::UserRole + 2).toBool()
+                        ? QStringLiteral("Yes") : QStringLiteral("No");
+                    const QString labelText = item->data(0, Qt::UserRole + 4).toString().isEmpty()
+                        ? QStringLiteral("None") : item->data(0, Qt::UserRole + 4).toString();
+                    QMessageBox::information(this, "Media Properties",
+                        QString("Name: %1\\nFormat: %2\\nLocation: %3\\nFile size: %4\\n"
+                                "Modified: %5\\nAvailable: %6\\nFavorite: %7\\nColor label: %8")
+                            .arg(info.fileName(), info.suffix().toUpper(), mediaPath, sizeText,
+                                 modifiedText, info.exists() ? QStringLiteral("Yes") : QStringLiteral("No"),
+                                 favoriteText, labelText));
+                } else if (chosenMedia == favoriteAction || chosenMedia == unfavoriteAction) {
                     const bool favorite = chosenMedia == favoriteAction;
                     for (QTreeWidgetItem *selected : selectedMedia) {
                         selected->setData(0, Qt::UserRole + 2, favorite);
