@@ -11,6 +11,9 @@
 
 #include <QAction>
 #include <QCheckBox>
+#include <QMap>
+#include <QBrush>
+#include <QColor>
 #include <QCloseEvent>
 #include <QAudioOutput>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
