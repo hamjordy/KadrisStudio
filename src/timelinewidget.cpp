@@ -3488,6 +3488,42 @@ void TimelineWidget::mouseDoubleClickEvent(QMouseEvent *event)
     if (event->button() == Qt::LeftButton) {
         const QPoint pos = event->position().toPoint();
         const int clipIndex = clipIndexAt(pos);
+        if (clipIndex >= 0) {
+            const Clip &candidate = m_clips.at(clipIndex);
+            if (candidate.track >= 3 && !candidate.nestedSequence
+                && candidate.durationMs > 0 && !isTrackLocked(candidate.track)) {
+                const QRect bounds = clipRect(clipIndex);
+                const int centerY = bounds.top() + 25;
+                const int amplitude = qMax(2, (bounds.height() - 22) / 2);
+                const int leftX = bounds.left() + 4;
+                const int usableWidth = qMax(1, bounds.width() - 8);
+                if (pos.x() >= leftX && pos.x() <= leftX + usableWidth
+                    && qAbs(pos.y() - centerY) <= amplitude + 3) {
+                    const double relative = qBound(0.0,
+                        static_cast<double>(pos.x() - leftX) / usableWidth, 1.0);
+                    const qint64 localTime = m_timebase.snapMilliseconds(
+                        qBound<qint64>(0,
+                            qRound64(relative * candidate.durationMs),
+                            candidate.durationMs));
+                    const double volume = qBound(0.0,
+                        (centerY + amplitude - pos.y()) * 100.0
+                            / (amplitude * 2.0), 100.0);
+                    const int clipId = candidate.id;
+                    const QString clipPath = candidate.path;
+                    const int track = candidate.track;
+                    const qint64 timelineTime = candidate.timelineStartMs + localTime;
+                    m_selectedClip = clipIndex;
+                    m_selectedClipIds.clear();
+                    m_selectedClipIds.insert(clipId);
+                    if (addAudioVolumeKeyframe(clipId, timelineTime, qRound(volume))) {
+                        emit clipActivated(clipPath);
+                        emit clipSelectionChanged(clipId, clipPath, track);
+                        event->accept();
+                        return;
+                    }
+                }
+            }
+        }
         if (clipIndex >= 0 && m_clips.at(clipIndex).nestedSequence) {
             const Clip &nested = m_clips.at(clipIndex);
             m_selectedClip = clipIndex;
@@ -3621,8 +3657,12 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                         .arg(clipName, trackName, duration, trimHint));
                     setCursor(Qt::SizeHorCursor);
                 } else {
-                    setToolTip(QString("%1 — %2\\nDuur: %3\\nSleep: verplaatsen.\\nCtrl+Alt + slepen: Slip Edit — verschuif de broninhoud binnen deze clip.\\nAlt+Shift + slepen: Slide Edit (met aangrenzende clips).\\nCtrl-klik: meer clips selecteren.")
-                        .arg(clipName, trackName, duration));
+                    const QString audioAutomationHint = clip.track >= 3
+                        ? "\\nDubbelklik op de volumelijn: volumepunt toevoegen. "
+                          "Sleep punten horizontaal voor tijd en verticaal voor volume."
+                        : QString();
+                    setToolTip(QString("%1 — %2\\nDuur: %3\\nSleep: verplaatsen.\\nCtrl+Alt + slepen: Slip Edit — verschuif de broninhoud binnen deze clip.\\nAlt+Shift + slepen: Slide Edit (met aangrenzende clips).\\nCtrl-klik: meer clips selecteren.%4")
+                        .arg(clipName, trackName, duration, audioAutomationHint));
                     setCursor(Qt::OpenHandCursor);
                 }
             } else {

@@ -799,6 +799,54 @@ int main(int argc, char **argv)
         QApplication::sendEvent(&widget, &release);
     };
 
+    // Double-clicking an audio clip's automation lane inserts a volume point
+    // at the clicked timeline position and volume level.
+    TimelineWidget audioKeyframeInsertTimeline;
+    audioKeyframeInsertTimeline.resize(1600, 300);
+    audioKeyframeInsertTimeline.fromJson(QJsonArray{QJsonObject{
+        {"id", 619}, {"path", replacementPath}, {"track", 3},
+        {"timelineStartMs", 0}, {"durationMs", 5000},
+        {"audioVolumeKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 1000}, {"value", 30}},
+            QJsonObject{{"timeMs", 4000}, {"value", 80}}
+        }}
+    }});
+    QMouseEvent insertAudioKeyframe(QEvent::MouseButtonDblClick,
+        QPointF(381, 192), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&audioKeyframeInsertTimeline, &insertAudioKeyframe);
+    const QJsonArray insertedAudioFrames = audioKeyframeInsertTimeline.toJson().first()
+        .toObject().value("audioVolumeKeyframes").toArray();
+    assert(insertedAudioFrames.size() == 3);
+    bool foundInsertedAudioFrame = false;
+    for (const QJsonValue &value : insertedAudioFrames) {
+        const QJsonObject frame = value.toObject();
+        if (qAbs(frame.value("timeMs").toDouble() - 3000.0) <= 1.0
+            && frame.value("value").toInt() == 50)
+            foundInsertedAudioFrame = true;
+    }
+    assert(foundInsertedAudioFrame);
+
+    // Locked audio tracks reject attempts to insert automation points.
+    TimelineWidget lockedAudioInsertTimeline;
+    lockedAudioInsertTimeline.resize(1600, 300);
+    lockedAudioInsertTimeline.fromJson(QJsonArray{QJsonObject{
+        {"id", 618}, {"path", replacementPath}, {"track", 3},
+        {"timelineStartMs", 0}, {"durationMs", 5000},
+        {"audioVolumeKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 1000}, {"value", 30}},
+            QJsonObject{{"timeMs", 4000}, {"value", 80}}
+        }}
+    }});
+    QJsonArray lockedAudioStates = lockedAudioInsertTimeline.trackStatesToJson();
+    QJsonObject lockedAudioTrack = lockedAudioStates.at(3).toObject();
+    lockedAudioTrack.insert("locked", true);
+    lockedAudioStates[3] = lockedAudioTrack;
+    lockedAudioInsertTimeline.trackStatesFromJson(lockedAudioStates);
+    QMouseEvent rejectLockedAudioKeyframe(QEvent::MouseButtonDblClick,
+        QPointF(381, 192), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&lockedAudioInsertTimeline, &rejectLockedAudioKeyframe);
+    assert(lockedAudioInsertTimeline.audioVolumeKeyframeCount(618) == 2);
+
     // Audio volume keyframes can be dragged directly on the audio clip:
     // horizontal movement changes time and vertical movement changes volume.
     TimelineWidget audioKeyframeDragTimeline;
