@@ -1100,8 +1100,8 @@ int TimelineWidget::evaluatedAudioVolume(int clipId, qint64 timelineTimeMs) cons
         if (localTime <= right.timeMs) {
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(left.interpolation),
-                left.bezierX1, left.bezierY1, left.bezierX2, left.bezierY2);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
+                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
@@ -1182,8 +1182,8 @@ int TimelineWidget::evaluatedOpacity(int clipId, qint64 timelineTimeMs) const
         if (localTime <= right.timeMs) {
             const double span = static_cast<double>(right.timeMs - left.timeMs);
             const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
-            const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
-                clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
+            const double eased = applyKeyframeInterpolation(t, static_cast<int>(left.interpolation),
+                left.bezierX1, left.bezierY1, left.bezierX2, left.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
         }
     }
