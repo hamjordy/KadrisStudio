@@ -3403,14 +3403,15 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         deltaMs = qBound(minimumDelta, deltaMs, maximumDelta);
         qint64 proposedStart = m_dragSnapshot.timelineStartMs + deltaMs;
         const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
-        if (qAbs(snappedStart - proposedStart) <= snapToleranceMs) {
+        const bool snapApplied = snappedStart != proposedStart
+            && qAbs(snappedStart - proposedStart) <= snapToleranceMs;
+        if (snapApplied) {
             proposedStart = snappedStart;
         }
         deltaMs = qBound(minimumDelta,
             proposedStart - m_dragSnapshot.timelineStartMs, maximumDelta);
         clip.timelineStartMs = m_dragSnapshot.timelineStartMs + deltaMs;
-        setProperty("editSnapGuideValid",
-                    qAbs(snappedStart - proposedStart) <= snapToleranceMs);
+        setProperty("editSnapGuideValid", snapApplied);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(clip.timelineStartMs));
         clip.sourceInMs = m_dragSnapshot.sourceInMs
             + qRound64(deltaMs * m_dragSnapshot.playbackRate);
