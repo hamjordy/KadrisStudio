@@ -941,5 +941,42 @@ int main(int argc, char **argv)
     assert(!boundedRippleTimeline.rippleTrimClip(994, 1000));
     assert(boundedRippleTimeline.toJson() == boundedRippleBefore);
 
+    // Shift-dragging the right edge invokes Ripple Trim and moves following clips.
+    QJsonArray mouseRippleInput{
+        QJsonObject{{"id", 996}, {"path", replacementPath}, {"track", 0},
+            {"timelineStartMs", 0}, {"durationMs", 5000}},
+        QJsonObject{{"id", 997}, {"path", replacementPath}, {"track", 0},
+            {"timelineStartMs", 5000}, {"durationMs", 2000}}
+    };
+    TimelineWidget mouseRippleTimeline;
+    mouseRippleTimeline.resize(1600, 300);
+    mouseRippleTimeline.fromJson(mouseRippleInput);
+    dragTimeline(mouseRippleTimeline, QPoint(540, 50), QPoint(620, 50),
+        Qt::ShiftModifier);
+    const QJsonArray mouseRippleResult = mouseRippleTimeline.toJson();
+    assert(mouseRippleResult.at(0).toObject().value("durationMs").toInt() == 6000);
+    assert(mouseRippleResult.at(1).toObject().value("timelineStartMs").toInt() == 6000);
+
+    // A locked sync destination rejects a mouse Ripple Trim without partial edits.
+    QJsonArray mouseLockedRippleInput{
+        QJsonObject{{"id", 998}, {"path", replacementPath}, {"track", 0},
+            {"timelineStartMs", 0}, {"durationMs", 5000}},
+        QJsonObject{{"id", 999}, {"path", replacementPath}, {"track", 1},
+            {"timelineStartMs", 6000}, {"durationMs", 2000}}
+    };
+    TimelineWidget mouseLockedRippleTimeline;
+    mouseLockedRippleTimeline.resize(1600, 300);
+    mouseLockedRippleTimeline.fromJson(mouseLockedRippleInput);
+    QJsonArray mouseLockedRippleStates = mouseLockedRippleTimeline.trackStatesToJson();
+    QJsonObject mouseLockedSyncTrack = mouseLockedRippleStates.at(1).toObject();
+    mouseLockedSyncTrack.insert("syncLocked", true);
+    mouseLockedSyncTrack.insert("locked", true);
+    mouseLockedRippleStates[1] = mouseLockedSyncTrack;
+    mouseLockedRippleTimeline.trackStatesFromJson(mouseLockedRippleStates);
+    const QJsonArray mouseLockedRippleBefore = mouseLockedRippleTimeline.toJson();
+    dragTimeline(mouseLockedRippleTimeline, QPoint(540, 50), QPoint(620, 50),
+        Qt::ShiftModifier);
+    assert(mouseLockedRippleTimeline.toJson() == mouseLockedRippleBefore);
+
     return 0;
 }
