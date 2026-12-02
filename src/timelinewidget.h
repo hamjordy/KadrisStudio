@@ -174,6 +174,12 @@ public:
     {
         return !multicamSource || nestedTrack == qBound(0, activeAngle, 2);
     }
+    static bool isMulticamAudioAngleActive(bool multicamSource, int nestedTrack,
+        int activeAngle, bool clipMuted)
+    {
+        return multicamSource && !clipMuted
+            && nestedTrack == qBound(0, activeAngle, 2);
+    }
     static bool hasMultipleVideoAngles(const QVector<int> &selectedTracks)
     {
         int videoAngles = 0;
