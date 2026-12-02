@@ -93,6 +93,7 @@ public:
     int selectedClipId() const;
     bool selectClipById(int clipId);
     bool selectedClipInfo(ClipInfo *clip) const;
+    bool setClipTimingSettings(int clipId, qint64 timelineStartMs, qint64 sourceInMs, qint64 durationMs);
     bool setClipColorSettings(int clipId, int brightness, int contrast, int saturation,
                               int shadows, int midtones, int highlights,
                               int redCurve, int greenCurve, int blueCurve);
