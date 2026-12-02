@@ -4598,9 +4598,9 @@ void MainWindow::refreshPausedTimelinePreview()
             // Keep every angle's video decoder alive for the monitor, but only unmute
             // the selected camera's audio stream.
             const bool selectedMulticamAudio =
-                clip.multicamSource && clip.nestedTrack == m_multicamActiveAngle
-                && !clip.audioMuted && !m_timeline->isTrackMuted(parentTrack)
-                && !m_masterMuted;
+                TimelineWidget::isMulticamAudioAngleActive(clip.multicamSource,
+                    clip.nestedTrack, m_multicamActiveAngle, clip.audioMuted)
+                && !m_timeline->isTrackMuted(parentTrack) && !m_masterMuted;
             m_videoTrackAudioOutputs[slot]->setVolume(
                 faderToLinearGain(clip.audioVolume) * m_masterGain);
             m_videoTrackAudioOutputs[slot]->setMuted(!selectedMulticamAudio);
