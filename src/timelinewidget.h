@@ -71,6 +71,8 @@ public:
     void zoomIn();
     void zoomOut();
     void resetZoom();
+    void setSnappingEnabled(bool enabled);
+    bool isSnappingEnabled() const;
     void addMarker();
     void removeNearestMarker();
     bool removeMarkerAtTime(qint64 timeMs);
@@ -237,6 +239,7 @@ private:
     int m_nextClipId = 1;
     qint64 m_playheadMs = 0;
     int m_pixelsPerSecond = 80;
+    bool m_snappingEnabled = true;
     FrameTimebase m_timebase;
 
     DragMode m_dragMode = DragMode::None;
