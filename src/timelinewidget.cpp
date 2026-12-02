@@ -3551,7 +3551,22 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         maximumDelta = qMin(maximumDelta, qFloor(
             static_cast<double>(previousSourceRemaining)
             / m_slidePreviousSnapshot.playbackRate));
-        const qint64 safeDelta = qBound(minimumDelta, deltaMs, maximumDelta);
+        // Slide Edit keeps the selected clip's duration fixed while moving
+        // both neighbouring cuts. When snapping is enabled, align the moved
+        // clip start to nearby clip edges or sequence markers before applying
+        // the source-boundary limits.
+        qint64 proposedStart = m_dragSnapshot.timelineStartMs + deltaMs;
+        const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
+        const bool snapApplied = m_snappingEnabled
+            && snappedStart != proposedStart
+            && qAbs(snappedStart - proposedStart) <= snapToleranceMs;
+        if (snapApplied)
+            proposedStart = snappedStart;
+        const qint64 snappedDelta = proposedStart - m_dragSnapshot.timelineStartMs;
+        const qint64 safeDelta = qBound(minimumDelta, snappedDelta, maximumDelta);
+        setProperty("editSnapGuideValid", snapApplied && safeDelta == snappedDelta);
+        setProperty("editSnapGuideTimeMs",
+            QVariant::fromValue(m_dragSnapshot.timelineStartMs + safeDelta));
         m_clips[previousIndex].durationMs = m_slidePreviousSnapshot.durationMs + safeDelta;
         clip.timelineStartMs = m_dragSnapshot.timelineStartMs + safeDelta;
         m_clips[nextIndex].timelineStartMs = m_slideNextSnapshot.timelineStartMs + safeDelta;
