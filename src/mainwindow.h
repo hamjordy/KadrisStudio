@@ -150,6 +150,9 @@ private:
     QListWidget *m_appliedEffectsList = nullptr;
     QSlider *m_clipOpacitySlider = nullptr;
     QDoubleSpinBox *m_clipPlaybackRateSpin = nullptr;
+    QDoubleSpinBox *m_clipTimelineStartSpin = nullptr;
+    QDoubleSpinBox *m_clipSourceInSpin = nullptr;
+    QDoubleSpinBox *m_clipSourceOutSpin = nullptr;
     QComboBox *m_clipBlendModeCombo = nullptr;
     QComboBox *m_keyframeInterpolationCombo = nullptr;
     QSlider *m_clipAudioVolumeSlider = nullptr;
