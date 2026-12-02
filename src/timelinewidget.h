@@ -113,6 +113,9 @@ public:
     bool applyCrossDissolveToSelectedClips();
     bool setClipAudioMuted(int clipId, bool muted);
     bool addAudioVolumeKeyframe(int clipId, qint64 timelineTimeMs, int volume);
+    bool setAudioVolumeKeyframeInterpolation(int clipId, qint64 timelineTimeMs,
+        KeyframeInterpolation interpolation, double x1 = 0.25, double y1 = 0.1,
+        double x2 = 0.25, double y2 = 1.0);
     bool removeAudioVolumeKeyframeAt(int clipId, qint64 timelineTimeMs);
     int audioVolumeKeyframeCount(int clipId) const;
     int evaluatedAudioVolume(int clipId, qint64 timelineTimeMs) const;
