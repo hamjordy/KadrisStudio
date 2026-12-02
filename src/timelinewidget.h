@@ -211,7 +211,7 @@ private:
         QVector<TransformKeyframe> transformKeyframes;
     };
 
-    enum class DragMode { None, Move, TrimLeft, TrimRight, RippleTrimRight, RollTrimRight, Slip, Slide, RateStretchRight, MoveKeyframe };
+    enum class DragMode { None, Move, TrimLeft, RollTrimLeft, TrimRight, RippleTrimRight, RollTrimRight, Slip, Slide, RateStretchRight, MoveKeyframe };
     enum class KeyframeProperty { None, Brightness, Contrast, Saturation, Opacity, Transform };
 
     QRect clipRect(int index) const;
