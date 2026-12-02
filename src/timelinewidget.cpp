@@ -1268,6 +1268,29 @@ bool TimelineWidget::setTransformKeyframeInterpolation(int clipId, qint64 timeli
     return true;
 }
 
+bool TimelineWidget::transformKeyframeSettings(int clipId, qint64 timelineTimeMs,
+    int *interpolation, double *x1, double *y1, double *x2, double *y2) const
+{
+    const int index = indexForClipId(clipId);
+    if (index < 0) return false;
+    const Clip &clip = m_clips.at(index);
+    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    int nearest = -1;
+    qint64 distance = std::numeric_limits<qint64>::max();
+    for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
+        const qint64 candidate = qAbs(clip.transformKeyframes.at(i).timeMs - localTime);
+        if (candidate < distance) { distance = candidate; nearest = i; }
+    }
+    if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
+    const Clip::TransformKeyframe &keyframe = clip.transformKeyframes.at(nearest);
+    if (interpolation) *interpolation = static_cast<int>(keyframe.interpolation);
+    if (x1) *x1 = keyframe.bezierX1;
+    if (y1) *y1 = keyframe.bezierY1;
+    if (x2) *x2 = keyframe.bezierX2;
+    if (y2) *y2 = keyframe.bezierY2;
+    return true;
+}
+
 bool TimelineWidget::removeTransformKeyframeAt(int clipId, qint64 timelineTimeMs)
 {
     const int index = indexForClipId(clipId);
