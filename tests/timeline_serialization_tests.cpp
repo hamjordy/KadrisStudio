@@ -1065,6 +1065,27 @@ int main(int argc, char **argv)
     assert(savedOpacityFrame.value("interpolation").toInt() == 4);
     assert(qAbs(savedOpacityFrame.value("bezierX1").toDouble() - 0.42) < 0.0001);
 
+    // Audio volume keyframe easing is stored on the outgoing keyframe and survives project restore.
+    TimelineWidget easedAudio;
+    easedAudio.fromJson(QJsonArray{QJsonObject{
+        {"id", 612}, {"path", replacementPath}, {"track", 0},
+        {"timelineStartMs", 0}, {"durationMs", 5000},
+        {"audioVolumeKeyframes", QJsonArray{
+            QJsonObject{{"timeMs", 0}, {"value", 0}},
+            QJsonObject{{"timeMs", 4000}, {"value", 100}}
+        }}
+    }});
+    assert(easedAudio.setAudioVolumeKeyframeInterpolation(
+        612, 0, TimelineWidget::KeyframeInterpolation::EaseIn));
+    assert(easedAudio.evaluatedAudioVolume(612, 2000) == 25);
+    assert(easedAudio.setAudioVolumeKeyframeInterpolation(
+        612, 0, TimelineWidget::KeyframeInterpolation::Bezier, 0.42, 0.0, 0.58, 1.0));
+    const QJsonArray easedAudioSaved = easedAudio.toJson();
+    TimelineWidget easedAudioRestored;
+    easedAudioRestored.fromJson(easedAudioSaved);
+    assert(easedAudioRestored.evaluatedAudioVolume(612, 2000)
+        == easedAudio.evaluatedAudioVolume(612, 2000));
+
     // Inspector timing updates keep timeline position and source range coherent.
     QJsonObject inspectorTimingItem{{"id", 600}, {"path", replacementPath}, {"track", 0},
         {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 4000},
