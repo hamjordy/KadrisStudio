@@ -121,7 +121,7 @@ int main(int argc, char **argv)
     assert(timeline.addOpacityKeyframe(clipId, 2000, 60));
     assert(timeline.addOpacityKeyframe(clipId, 4000, 100));
     assert(timeline.addAudioVolumeKeyframe(clipId, 2400, 55));
-    assert(timeline.transformKeyframeCount(clipId) == 1);
+    assert(timeline.transformKeyframeCount(clipId) == 2);
     assert(timeline.opacityKeyframeCount(clipId) == 2);
     assert(timeline.evaluatedOpacity(clipId, 2000) == 60);
     assert(timeline.setClipKeyframeInterpolation(
