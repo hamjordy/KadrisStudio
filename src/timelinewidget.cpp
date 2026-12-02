@@ -3224,9 +3224,21 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                 const QString duration = clip.durationKnown
                     ? formatTime(clip.durationMs)
                     : QString("ongeveer %1").arg(formatTime(clip.durationMs));
-                setToolTip(QString("%1 — %2\\nDuur: %3\\nSleep om te verplaatsen; sleep een rand om te trimmen.\\nCtrl-klik: meer clips selecteren.")
-                    .arg(clipName, trackName, duration));
-                setCursor(Qt::OpenHandCursor);
+                const QRect clipBounds = clipRect(hoveredClip);
+                const bool nearLeftEdge = pos.x() - clipBounds.left() <= kTrimHandleWidth;
+                const bool nearRightEdge = clipBounds.right() - pos.x() <= kTrimHandleWidth;
+                if (nearLeftEdge || nearRightEdge) {
+                    const QString trimHint = nearLeftEdge
+                        ? "Linkerrand: beginpunt trimmen"
+                        : "Rechterrand: eindpunt trimmen";
+                    setToolTip(QString("%1 — %2\\nDuur: %3\\n%4\\nCtrl-klik: meer clips selecteren.")
+                        .arg(clipName, trackName, duration, trimHint));
+                    setCursor(Qt::SizeHorCursor);
+                } else {
+                    setToolTip(QString("%1 — %2\\nDuur: %3\\nSleep om te verplaatsen.\\nCtrl-klik: meer clips selecteren.")
+                        .arg(clipName, trackName, duration));
+                    setCursor(Qt::OpenHandCursor);
+                }
             } else {
                 setToolTip("Timeline: drag clips to move; drag clip edges to trim. "
                            "Ctrl-click selects multiple clips; Alt and Shift modify edit gestures.");
