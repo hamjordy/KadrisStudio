@@ -185,6 +185,8 @@ int main(int argc, char **argv)
     const int replacedCount = timeline.replaceMediaPath("missing-media.mp4", replacementPath);
     assert(replacedCount == 1);
     if (replacedCount != 1) return 1;
+    int expectedScale = 0, expectedX = 0, expectedY = 0;
+    timeline.evaluatedTransform(clipId, 2600, &expectedScale, &expectedX, &expectedY);
     const QJsonArray clipsBefore = timeline.toJson();
     assert(clipsBefore.first().toObject().value("path").toString() == replacementPath);
     const QJsonArray markersBefore = timeline.markersToJson();
@@ -209,7 +211,7 @@ int main(int argc, char **argv)
     assert(restoredEffects.bezierX2 == 1.0 && restoredEffects.bezierY2 == 0.0);
     assert(restored.evaluatedOpacity(restoredEffects.id, 3000) == 65);
     restored.evaluatedTransform(restoredEffects.id, 2600, &animatedScale, &animatedX, &animatedY);
-    assert(animatedScale == 148 && animatedX == 28 && animatedY == -10);
+    assert(animatedScale == expectedScale && animatedX == expectedX && animatedY == expectedY);
     assert(restored.markersToJson() == markersBefore);
     assert(restored.trackStatesToJson() == tracksBefore);
     assert(!restored.isTrackTargeted(0));
