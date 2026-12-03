@@ -1227,10 +1227,10 @@ int main(int argc, char **argv)
             QJsonObject{{"track", 0}, {"timelineStartMs", 0}},
             QJsonObject{{"track", 1}, {"timelineStartMs", 0}}
         });
-    assert(alreadyAligned == QJsonArray{
+    assert((alreadyAligned == QJsonArray{
         QJsonObject{{"track", 0}, {"timelineStartMs", 0}},
         QJsonObject{{"track", 1}, {"timelineStartMs", 0}}
-    });
+    }));
 
     const auto emptySyncReport =
         TimelineWidget::analyzeMulticamSynchronization(QJsonArray{});
