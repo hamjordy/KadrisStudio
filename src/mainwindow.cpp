@@ -4577,10 +4577,19 @@ void MainWindow::refreshPausedTimelinePreview()
                 : m_timeline->clipsAtTimeOnTrack(m_sequencePositionMs, parentTrack);
         const bool multicamActive = std::any_of(clips.cbegin(), clips.cend(),
             [](const TimelineWidget::ClipInfo &clip) { return clip.multicamSource; });
-        if (multicamActive)
+        if (multicamActive) {
             m_monitor->setMulticamView(true, parentTrack, m_multicamActiveAngle);
-        else if (parentTrack == 0)
+            const qint64 elapsed = m_multicamTransitionStartMs < 0 ? -1
+                : qMax<qint64>(0, m_sequencePositionMs - m_multicamTransitionStartMs);
+            constexpr qint64 transitionDurationMs = 180;
+            const qreal progress = elapsed < 0 ? 1.0
+                : qBound<qreal>(0.0, static_cast<qreal>(elapsed) / transitionDurationMs, 1.0);
+            m_monitor->setMulticamTransition(
+                progress < 1.0 ? m_multicamPreviousAngle : -1, progress);
+        } else if (parentTrack == 0) {
             m_monitor->setMulticamView(false, 0, m_multicamActiveAngle);
+            m_monitor->setMulticamTransition(-1, 1.0);
+        }
         for (int childLayer = 0; childLayer < 3; ++childLayer) {
             const int slot = parentTrack * 3 + childLayer;
             auto *player = m_videoTrackPlayers[slot];

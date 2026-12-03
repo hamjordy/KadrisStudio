@@ -1,5 +1,5 @@
 ## Unreleased
-- Multicam angle switching now crossfades embedded camera audio over 180 ms, with regression coverage for fade start, midpoint, completion, muted clips, and non-multicam sources.
+- Multicam angle switching now crossfades both the live Program Monitor picture and embedded camera audio over 180 ms; monitor rendering has midpoint blend regression coverage.
 
 ## Unreleased
 

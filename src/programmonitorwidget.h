@@ -22,6 +22,7 @@ public:
     void clearAllFrames();
     void setCaption(const QString &caption);
     void setMulticamView(bool enabled, int parentTrack, int activeAngle);
+    void setMulticamTransition(int previousAngle, qreal progress);
 
 signals:
     void multicamAngleSelected(int angle);
@@ -64,4 +65,6 @@ private:
     bool m_multicamView = false;
     int m_multicamParentTrack = 0;
     int m_multicamActiveAngle = 0;
+    int m_multicamPreviousAngle = -1;
+    qreal m_multicamTransitionProgress = 1.0;
 };

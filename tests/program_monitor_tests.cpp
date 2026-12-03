@@ -172,6 +172,15 @@ int main(int argc, char **argv)
     assert(rendered.pixelColor(360, 60).green() > 180);
     assert(rendered.pixelColor(100, 200).blue() > 200);
     assert(rendered.pixelColor(360, 200).green() > 180);
+    // The live program tile visually crossfades the previous camera into the new angle.
+    monitor.setMulticamTransition(0, 0.5);
+    rendered.fill(Qt::black);
+    monitor.render(&rendered);
+    const QColor blendedProgram = rendered.pixelColor(360, 200);
+    assert(blendedProgram.red() > 90 && blendedProgram.red() < 160);
+    assert(blendedProgram.blue() > 90 && blendedProgram.blue() < 160);
+    monitor.setMulticamTransition(-1, 1.0);
+
     QMouseEvent chooseCameraThree(QEvent::MouseButtonPress, QPointF(100, 200),
         Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(&monitor, &chooseCameraThree);

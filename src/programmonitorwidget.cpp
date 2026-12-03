@@ -62,6 +62,17 @@ void ProgramMonitorWidget::setMulticamView(bool enabled, int parentTrack, int ac
     update();
 }
 
+void ProgramMonitorWidget::setMulticamTransition(int previousAngle, qreal progress)
+{
+    const int nextPrevious = qBound(-1, previousAngle, 2);
+    const qreal nextProgress = qBound<qreal>(0.0, progress, 1.0);
+    if (m_multicamPreviousAngle == nextPrevious
+        && qFuzzyCompare(m_multicamTransitionProgress, nextProgress)) return;
+    m_multicamPreviousAngle = nextPrevious;
+    m_multicamTransitionProgress = nextProgress;
+    update();
+}
+
 void ProgramMonitorWidget::mousePressEvent(QMouseEvent *event)
 {
     if (m_multicamView && event->button() == Qt::LeftButton) {
@@ -313,12 +324,27 @@ void ProgramMonitorWidget::paintEvent(QPaintEvent *event)
             const QImage &frame = m_correctedFrames[static_cast<size_t>(
                 m_multicamParentTrack * 3 + angle)];
             painter.fillRect(tile, QColor("#10141c"));
-            if (!frame.isNull()) {
-                const QSize scaled = frame.size().scaled(tile.size().toSize(), Qt::KeepAspectRatio);
-                painter.drawImage(QRectF(tile.center().x() - scaled.width() / 2.0,
+            const auto drawCameraFrame = [&](const QImage &source, qreal opacity) {
+                if (source.isNull() || opacity <= 0.0) return;
+                const QSize scaled = source.size().scaled(tile.size().toSize(), Qt::KeepAspectRatio);
+                const QRectF destination(tile.center().x() - scaled.width() / 2.0,
                     tile.center().y() - scaled.height() / 2.0,
-                    scaled.width(), scaled.height()), frame);
-            } else {
+                    scaled.width(), scaled.height());
+                painter.save();
+                painter.setOpacity(opacity);
+                painter.drawImage(destination, source);
+                painter.restore();
+            };
+            if (program && m_multicamPreviousAngle >= 0
+                && m_multicamPreviousAngle != angle && m_multicamTransitionProgress < 1.0) {
+                const QImage &previousFrame = m_correctedFrames[static_cast<size_t>(
+                    m_multicamParentTrack * 3 + m_multicamPreviousAngle)];
+                drawCameraFrame(previousFrame, 1.0 - m_multicamTransitionProgress);
+                drawCameraFrame(frame, m_multicamTransitionProgress);
+            } else if (!frame.isNull()) {
+                drawCameraFrame(frame, 1.0);
+            }
+            if (frame.isNull()) {
                 painter.setPen(QColor("#aeb7c6"));
                 painter.drawText(tile, Qt::AlignCenter,
                     QString("CAMERA %1\\nWaiting for video").arg(angle + 1));
