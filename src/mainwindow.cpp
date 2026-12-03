@@ -4602,7 +4602,9 @@ void MainWindow::refreshPausedTimelinePreview()
                     clip.nestedTrack, m_multicamActiveAngle, clip.audioMuted)
                 && !m_timeline->isTrackMuted(parentTrack) && !m_masterMuted;
             m_videoTrackAudioOutputs[slot]->setVolume(
-                faderToLinearGain(clip.audioVolume) * m_masterGain);
+                faderToLinearGain(clip.nestedContent ? clip.audioVolume
+                    : m_timeline->evaluatedAudioVolume(clip.id, m_sequencePositionMs))
+                * m_masterGain);
             m_videoTrackAudioOutputs[slot]->setMuted(!selectedMulticamAudio);
 
             const int brightness = clip.nestedContent ? clip.brightness
@@ -4767,7 +4769,9 @@ void MainWindow::syncVideoTracks()
                     clip.nestedTrack, m_multicamActiveAngle, clip.audioMuted)
                 && !m_timeline->isTrackMuted(parentTrack) && !m_masterMuted;
             m_videoTrackAudioOutputs[slot]->setVolume(
-                faderToLinearGain(clip.audioVolume) * m_masterGain);
+                faderToLinearGain(clip.nestedContent ? clip.audioVolume
+                    : m_timeline->evaluatedAudioVolume(clip.id, m_sequencePositionMs))
+                * m_masterGain);
             m_videoTrackAudioOutputs[slot]->setMuted(!selectedMulticamAudio);
 
             const int brightness = clip.nestedContent ? clip.brightness
