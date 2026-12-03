@@ -1222,6 +1222,25 @@ int main(int argc, char **argv)
     assert(alignedMulticam.at(2).toObject().value("timelineStartMs").toInt() == 250);
     assert(alignedMulticam.at(3).toObject().value("timelineStartMs").toInt() == 1250);
     assert(alignedMulticam.at(4).toObject().value("timelineStartMs").toInt() == 250);
+    const QVector<qint64> audioOffsets{-100, 250, 0};
+    const QJsonArray audioAligned = TimelineWidget::alignMulticamClipsByAudioOffsets(
+        QJsonArray{
+            QJsonObject{{"id", 11}, {"track", 0}, {"timelineStartMs", 500}},
+            QJsonObject{{"id", 12}, {"track", 0}, {"timelineStartMs", 1500}},
+            QJsonObject{{"id", 13}, {"track", 1}, {"timelineStartMs", 500}},
+            QJsonObject{{"id", 14}, {"track", 1}, {"timelineStartMs", 1500}},
+            QJsonObject{{"id", 15}, {"track", 2}, {"timelineStartMs", 500}}
+        }, audioOffsets);
+    assert(audioAligned.at(0).toObject().value("timelineStartMs").toInt() == 400);
+    assert(audioAligned.at(1).toObject().value("timelineStartMs").toInt() == 1400);
+    assert(audioAligned.at(2).toObject().value("timelineStartMs").toInt() == 750);
+    assert(audioAligned.at(3).toObject().value("timelineStartMs").toInt() == 1750);
+    assert(audioAligned.at(4).toObject().value("timelineStartMs").toInt() == 500);
+    const QJsonArray audioClamped = TimelineWidget::alignMulticamClipsByAudioOffsets(
+        QJsonArray{QJsonObject{{"track", 0}, {"timelineStartMs", 50}}},
+        QVector<qint64>{-100, 0, 0});
+    assert(audioClamped.at(0).toObject().value("timelineStartMs").toInt() == 0);
+
     const QJsonArray alreadyAligned = TimelineWidget::alignMulticamClipsByFirstStart(
         QJsonArray{
             QJsonObject{{"track", 0}, {"timelineStartMs", 0}},

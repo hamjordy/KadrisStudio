@@ -2780,9 +2780,7 @@ void MainWindow::synchronizeMulticamByAudio()
             QMessageBox::warning(this, "Synchronize multicam by audio",
                 QString("Camera %1 has no usable audio in its first clip.%2")
                     .arg(track + 1)
-                    .arg(detail.isEmpty() ? QString() : "
-
-" + detail));
+                    .arg(detail.isEmpty() ? QString() : "\n\n" + detail));
             return;
         }
         const int count = pcm.size() / static_cast<int>(sizeof(float));
