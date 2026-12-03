@@ -178,7 +178,7 @@ int main(int argc, char **argv)
     monitor.render(&rendered);
     const QColor blendedProgram = rendered.pixelColor(360, 200);
     assert(blendedProgram.red() > 90 && blendedProgram.red() < 160);
-    assert(blendedProgram.blue() > 90 && blendedProgram.blue() < 160);
+    assert(blendedProgram.green() > 90 && blendedProgram.green() < 160);
     monitor.setMulticamTransition(-1, 1.0);
 
     QMouseEvent chooseCameraThree(QEvent::MouseButtonPress, QPointF(100, 200),
