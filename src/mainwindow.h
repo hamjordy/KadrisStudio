@@ -80,6 +80,7 @@ private:
     void selectMulticamAngle(int angle);
     void analyzeMulticamSynchronization();
     void alignMulticamAnglesByFirstClip();
+    void synchronizeMulticamByAudio();
     void addMediaPath(const QString &path);
     void loadPreview(const QString &path);
     bool writeProject(const QString &path);

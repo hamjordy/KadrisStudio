@@ -212,7 +212,10 @@ public:
     static QVector<MulticamAngleSyncInfo> analyzeMulticamSynchronization(
         const QJsonArray &nestedClips);
     static QJsonArray alignMulticamClipsByFirstStart(const QJsonArray &nestedClips);
+    static QJsonArray alignMulticamClipsByAudioOffsets(
+        const QJsonArray &nestedClips, const QVector<qint64> &trackOffsetsMs);
     bool alignSelectedMulticamByFirstClip();
+    bool alignSelectedMulticamByAudioOffsets(const QVector<qint64> &trackOffsetsMs);
     bool renameSelectedNestedSequence(const QString &name);
     bool unnestSelectedClip();
     bool rippleDeleteSelectedClip();
