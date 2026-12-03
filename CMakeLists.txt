@@ -50,6 +50,7 @@ if(BUILD_TESTING)
     target_include_directories(ffmpeg-tool-paths-tests PRIVATE src)
     target_link_libraries(ffmpeg-tool-paths-tests PRIVATE Qt6::Core)
     add_test(NAME ffmpeg-tool-paths-tests COMMAND ffmpeg-tool-paths-tests)
+    target_compile_options(ffmpeg-tool-paths-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 
     add_executable(audio-sync-tests tests/audio_sync_tests.cpp)
     target_include_directories(audio-sync-tests PRIVATE src)
