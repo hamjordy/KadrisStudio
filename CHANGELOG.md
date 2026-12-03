@@ -1,6 +1,6 @@
 ## Unreleased
 - Multicam angle switching now crossfades both the live Program Monitor picture and embedded camera audio over 180 ms; monitor rendering has midpoint blend regression coverage.
-- The Program Monitor blends the outgoing and incoming camera frames in the dedicated PROGRAM tile while keeping the three source-angle tiles unchanged.
+- The Program Monitor blends the outgoing and incoming camera frames in the dedicated PROGRAM tile while keeping the three source-angle tiles unchanged; the dissolve now composites the incoming frame over a fully drawn outgoing frame for a true midpoint blend.
 
 ## Unreleased
 
