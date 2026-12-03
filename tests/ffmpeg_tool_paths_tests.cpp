@@ -1,0 +1,51 @@
+#include <QFileInfo>
+#include "ffmpeg_tool_paths.h"
+
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+
+#include <cassert>
+
+static QString createFakeFfmpeg(const QString &root, const QString &relativePath)
+{
+    const QString path = QDir(root).filePath(relativePath);
+    if (!QDir().mkpath(QFileInfo(path).absolutePath()))
+        return {};
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return {};
+    file.write("portable-ffmpeg-test");
+    file.close();
+    return QFileInfo(path).absoluteFilePath();
+}
+
+int main()
+{
+    QTemporaryDir temporary;
+    assert(temporary.isValid());
+
+#ifdef Q_OS_WIN
+    const QString executable = QStringLiteral("ffmpeg.exe");
+#else
+    const QString executable = QStringLiteral("ffmpeg");
+#endif
+
+    const QString rootBinary = createFakeFfmpeg(temporary.path(), executable);
+    assert(!rootBinary.isEmpty());
+    assert(KadrisTools::findFfmpegExecutable(temporary.path()) == rootBinary);
+
+    QFile::remove(rootBinary);
+    const QString nestedBinary = createFakeFfmpeg(
+        temporary.path(), QStringLiteral("ffmpeg/bin/") + executable);
+    assert(!nestedBinary.isEmpty());
+    assert(KadrisTools::findFfmpegExecutable(temporary.path()) == nestedBinary);
+
+    QFile::remove(nestedBinary);
+    const QString toolsBinary = createFakeFfmpeg(
+        temporary.path(), QStringLiteral("tools/ffmpeg/bin/") + executable);
+    assert(!toolsBinary.isEmpty());
+    assert(KadrisTools::findFfmpegExecutable(temporary.path()) == toolsBinary);
+
+    return 0;
+}

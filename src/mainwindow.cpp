@@ -3,6 +3,7 @@
 #include "project_recovery.h"
 #include "audio_crossfade.h"
 #include "audio_sync.h"
+#include "ffmpeg_tool_paths.h"
 #include "timelinewidget.h"
 #include "programmonitorwidget.h"
 #include "frame_timebase.h"
@@ -2690,10 +2691,10 @@ void MainWindow::synchronizeMulticamByAudio()
         return;
     }
 
-    const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
+    const QString ffmpeg = KadrisTools::findFfmpegExecutable(QCoreApplication::applicationDirPath());
     if (ffmpeg.isEmpty()) {
         QMessageBox::warning(this, "Synchronize multicam by audio",
-            "FFmpeg was not found. Install FFmpeg and add its folder to PATH.");
+            "FFmpeg was not found. Place ffmpeg.exe beside the application, in ffmpeg\\bin or tools\\ffmpeg\\bin, or install it and add it to PATH.");
         return;
     }
 
