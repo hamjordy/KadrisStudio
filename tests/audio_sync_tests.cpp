@@ -1,0 +1,60 @@
+#include "audio_sync.h"
+
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <vector>
+
+int main()
+{
+    constexpr int sampleRate = 8000;
+    constexpr int delaySamples = 2000; // 250 ms
+    std::vector<float> reference(16000);
+    unsigned int state = 0x12345678u;
+    for (float &sample : reference) {
+        state = state * 1664525u + 1013904223u;
+        sample = static_cast<float>((state >> 8) & 0xffffu) / 32768.0f - 1.0f;
+    }
+
+    std::vector<float> delayed(reference.size(), 0.0f);
+    for (std::size_t i = 0; i + delaySamples < reference.size(); ++i)
+        delayed[i + delaySamples] = reference[i];
+
+    const auto positive = KadrisAudioSync::estimateOffset(
+        reference, delayed, sampleRate, 1000);
+    assert(positive.valid);
+    assert(std::abs(positive.offsetMs - 250) <= 1);
+    assert(positive.confidence > 0.99);
+    assert(positive.comparedSamples >= 1000);
+
+    std::vector<float> advanced(reference.size(), 0.0f);
+    for (std::size_t i = 0; i + delaySamples < reference.size(); ++i)
+        advanced[i] = reference[i + delaySamples];
+    const auto negative = KadrisAudioSync::estimateOffset(
+        reference, advanced, sampleRate, 1000);
+    assert(negative.valid);
+    assert(std::abs(negative.offsetMs + 250) <= 1);
+    assert(negative.confidence > 0.99);
+
+    std::vector<float> inverted = delayed;
+    for (float &sample : inverted) sample = -sample;
+    const auto phaseInverted = KadrisAudioSync::estimateOffset(
+        reference, inverted, sampleRate, 1000);
+    assert(phaseInverted.valid);
+    assert(std::abs(phaseInverted.offsetMs - 250) <= 1);
+    assert(phaseInverted.confidence > 0.99);
+
+    const std::vector<float> silence(4000, 0.0f);
+    assert(!KadrisAudioSync::estimateOffset(
+        silence, silence, sampleRate).valid);
+    assert(!KadrisAudioSync::estimateOffset(
+        reference, delayed, 0).valid);
+    assert(!KadrisAudioSync::estimateOffset(
+        std::vector<float>(100, 0.5f), std::vector<float>(100, 0.5f),
+        sampleRate).valid);
+
+    const auto outOfRange = KadrisAudioSync::estimateOffset(
+        reference, delayed, sampleRate, 100);
+    assert(!outOfRange.valid);
+    return 0;
+}

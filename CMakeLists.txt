@@ -18,6 +18,7 @@ qt_add_executable(kadris-studio WIN32
     src/timelinewidget.h
     src/frame_timebase.h
     src/audio_crossfade.h
+    src/audio_sync.h
     src/project_media_paths.h
     src/project_format.h
     src/project_media_collection.h
@@ -43,6 +44,11 @@ if(BUILD_TESTING)
     # setup calls inside assertions and must not silently skip them under NDEBUG.
     target_compile_options(ffmpeg-export-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     add_test(NAME ffmpeg-export-tests COMMAND ffmpeg-export-tests)
+
+    add_executable(audio-sync-tests tests/audio_sync_tests.cpp)
+    target_include_directories(audio-sync-tests PRIVATE src)
+    target_compile_options(audio-sync-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+    add_test(NAME audio-sync-tests COMMAND audio-sync-tests)
 
     add_executable(frame-timebase-tests tests/frame_timebase_tests.cpp)
     target_include_directories(frame-timebase-tests PRIVATE src)
