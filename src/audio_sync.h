@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <vector>
 
 namespace KadrisAudioSync {
@@ -17,7 +16,7 @@ struct CorrelationResult {
 
 // Finds the delay of candidate relative to reference. Positive offsets mean
 // the candidate audio starts later. Inputs must be mono float PCM at the same
-// sample rate. Correlation is evaluated at up to 1 kHz for predictable cost.
+// sample rate. Analysis is decimated to at most 1 kHz.
 inline CorrelationResult estimateOffset(
     const std::vector<float> &reference,
     const std::vector<float> &candidate,
@@ -55,43 +54,67 @@ inline CorrelationResult estimateOffset(
         std::max(100, analysisRate / 4));
     if (a.size() < minimumOverlap || b.size() < minimumOverlap) return result;
 
-    const long long maxLag = static_cast<long long>(
-        (static_cast<long long>(maxOffsetMs) * analysisRate) / 1000);
+    const long long maxLag = (static_cast<long long>(maxOffsetMs) * analysisRate) / 1000;
+    const long long coarseStep = std::max(1, analysisRate / 500); // about 2 ms
     double bestMagnitude = -1.0;
     long long bestLag = 0;
     std::size_t bestCount = 0;
 
-    for (long long lag = -maxLag; lag <= maxLag; ++lag) {
+    const auto evaluateLag = [&](long long lag, double *magnitude,
+                                 std::size_t *compared) {
         const std::size_t refStart = lag < 0 ? static_cast<std::size_t>(-lag) : 0;
         const std::size_t candidateStart = lag > 0 ? static_cast<std::size_t>(lag) : 0;
-        if (refStart >= a.size() || candidateStart >= b.size()) continue;
-        const std::size_t count = std::min(a.size() - refStart, b.size() - candidateStart);
-        if (count < minimumOverlap) continue;
+        if (refStart >= a.size() || candidateStart >= b.size()) return false;
+        const std::size_t overlap = std::min(a.size() - refStart, b.size() - candidateStart);
+        if (overlap < minimumOverlap) return false;
 
+        // Bound work for long recordings while spreading samples across the
+        // complete overlap, avoiding a duration-dependent quadratic cost.
+        const std::size_t sampleStep = std::max<std::size_t>(1, overlap / 4000);
         double sumA = 0.0, sumB = 0.0;
-        for (std::size_t i = 0; i < count; ++i) {
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < overlap; i += sampleStep) {
             sumA += a[refStart + i];
             sumB += b[candidateStart + i];
+            ++count;
         }
+        if (count < minimumOverlap / 2) return false;
         const double meanA = sumA / static_cast<double>(count);
         const double meanB = sumB / static_cast<double>(count);
         double covariance = 0.0, varianceA = 0.0, varianceB = 0.0;
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < overlap; i += sampleStep) {
             const double da = a[refStart + i] - meanA;
             const double db = b[candidateStart + i] - meanB;
             covariance += da * db;
             varianceA += da * da;
             varianceB += db * db;
         }
-        if (varianceA <= 1e-12 || varianceB <= 1e-12) continue;
-        const double correlation = covariance / std::sqrt(varianceA * varianceB);
-        const double magnitude = std::abs(correlation);
-        if (magnitude > bestMagnitude) {
+        if (varianceA <= 1e-12 || varianceB <= 1e-12) return false;
+        *magnitude = std::abs(covariance / std::sqrt(varianceA * varianceB));
+        *compared = count;
+        return true;
+    };
+
+    const auto considerLag = [&](long long lag) {
+        double magnitude = 0.0;
+        std::size_t compared = 0;
+        if (evaluateLag(lag, &magnitude, &compared) && magnitude > bestMagnitude) {
             bestMagnitude = magnitude;
             bestLag = lag;
-            bestCount = count;
+            bestCount = compared;
         }
-    }
+    };
+
+    for (long long lag = -maxLag; lag <= maxLag; lag += coarseStep)
+        considerLag(lag);
+    considerLag(maxLag);
+
+    if (bestMagnitude < 0.0) return result;
+    const long long coarseBest = bestLag;
+    const long long refineStart = std::max(-maxLag, coarseBest - coarseStep);
+    const long long refineEnd = std::min(maxLag, coarseBest + coarseStep);
+    for (long long lag = refineStart; lag <= refineEnd; ++lag)
+        considerLag(lag);
 
     if (bestMagnitude < minimumConfidence) return result;
     result.valid = true;
