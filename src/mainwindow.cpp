@@ -53,7 +53,6 @@
 #include <QMediaPlayer>
 #include <QMenu>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QKeySequence>
 #include <QMessageBox>
 #include <QPushButton>

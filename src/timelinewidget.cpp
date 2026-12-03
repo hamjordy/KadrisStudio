@@ -627,6 +627,7 @@ bool TimelineWidget::selectedClipInfo(ClipInfo *result) const
         result->playbackRate = clip.playbackRate;
         result->durationKnown = clip.durationKnown;
         result->nestedSequence = clip.nestedSequence;
+        result->multicamSource = clip.multicamSource;
         result->nestedName = clip.nestedName;
         result->nestedClips = clip.nestedClips;
         result->nestedTrackStates = clip.nestedTrackStates;
