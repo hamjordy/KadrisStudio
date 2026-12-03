@@ -1,4 +1,5 @@
 ## Unreleased
+- Added a confirmed Multicam > Align Angles by First Clip action that shifts each camera's clips by its measured first-clip offset; clearly warns that this is timeline-start alignment, not audio waveform or lip-sync analysis, with regression coverage for all tracks and unchanged aligned clips.
 - Added a Multicam > Analyze Synchronization report for the selected multicam source, showing each camera's earliest clip start, offset from the first detected angle, clip count, and missing angles; regression tests cover offsets and empty/missing-angle cases.
 - Unified Program Monitor clicks and Ctrl+Alt+1/2/3 menu shortcuts through the same multicam angle-switch handler, so keyboard cuts now trigger the same 180 ms picture/audio crossfade and paused-preview refresh.
 - Corrected the multicam dissolve regression assertion to verify the active green camera feed is blended with the outgoing red feed at the midpoint.

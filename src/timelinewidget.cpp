@@ -2397,6 +2397,53 @@ TimelineWidget::analyzeMulticamSynchronization(const QJsonArray &nestedClips)
     return result;
 }
 
+QJsonArray TimelineWidget::alignMulticamClipsByFirstStart(const QJsonArray &nestedClips)
+{
+    const auto analysis = analyzeMulticamSynchronization(nestedClips);
+    int presentAngles = 0;
+    for (const auto &angle : analysis)
+        if (angle.present) ++presentAngles;
+    if (presentAngles < 2) return nestedClips;
+
+    QJsonArray aligned;
+    for (const QJsonValue &value : nestedClips) {
+        if (!value.isObject()) {
+            aligned.append(value);
+            continue;
+        }
+        QJsonObject clip = value.toObject();
+        const int track = clip.value("track").toInt(-1);
+        if (track >= 0 && track < analysis.size() && analysis.at(track).present) {
+            const qint64 offset = analysis.at(track).offsetMs;
+            if (offset != 0) {
+                const qint64 start = qRound64(
+                    clip.value("timelineStartMs").toDouble()) - offset;
+                clip.insert("timelineStartMs", static_cast<double>(start));
+            }
+        }
+        aligned.append(clip);
+    }
+    return aligned;
+}
+
+bool TimelineWidget::alignSelectedMulticamByFirstClip()
+{
+    if (m_selectedClip < 0 || m_selectedClip >= m_clips.size())
+        return false;
+    Clip &clip = m_clips[m_selectedClip];
+    if (!clip.nestedSequence || !clip.multicamSource)
+        return false;
+
+    const QJsonArray aligned = alignMulticamClipsByFirstStart(clip.nestedClips);
+    if (aligned == clip.nestedClips)
+        return false;
+    clip.nestedClips = aligned;
+    update();
+    emit timelineEdited();
+    emit clipSelectionChanged(clip.id, clip.path, clip.track);
+    return true;
+}
+
 bool TimelineWidget::nestSelectedClips(const QString &name, bool multicamSource)
 {
     QSet<int> selectedIds = m_selectedClipIds;

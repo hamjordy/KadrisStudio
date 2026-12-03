@@ -211,6 +211,8 @@ public:
     };
     static QVector<MulticamAngleSyncInfo> analyzeMulticamSynchronization(
         const QJsonArray &nestedClips);
+    static QJsonArray alignMulticamClipsByFirstStart(const QJsonArray &nestedClips);
+    bool alignSelectedMulticamByFirstClip();
     bool renameSelectedNestedSequence(const QString &name);
     bool unnestSelectedClip();
     bool rippleDeleteSelectedClip();

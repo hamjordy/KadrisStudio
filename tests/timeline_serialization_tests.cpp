@@ -1209,6 +1209,29 @@ int main(int argc, char **argv)
     assert(!syncReport.at(2).present);
     assert(syncReport.at(2).clipCount == 0);
 
+    const QJsonArray alignedMulticam = TimelineWidget::alignMulticamClipsByFirstStart(
+        QJsonArray{
+            QJsonObject{{"id", 1}, {"track", 0}, {"timelineStartMs", 250}},
+            QJsonObject{{"id", 2}, {"track", 0}, {"timelineStartMs", 1250}},
+            QJsonObject{{"id", 3}, {"track", 1}, {"timelineStartMs", 500}},
+            QJsonObject{{"id", 4}, {"track", 1}, {"timelineStartMs", 1500}},
+            QJsonObject{{"id", 5}, {"track", 2}, {"timelineStartMs", 700}}
+        });
+    assert(alignedMulticam.at(0).toObject().value("timelineStartMs").toInt() == 250);
+    assert(alignedMulticam.at(1).toObject().value("timelineStartMs").toInt() == 1250);
+    assert(alignedMulticam.at(2).toObject().value("timelineStartMs").toInt() == 250);
+    assert(alignedMulticam.at(3).toObject().value("timelineStartMs").toInt() == 1250);
+    assert(alignedMulticam.at(4).toObject().value("timelineStartMs").toInt() == 250);
+    const QJsonArray alreadyAligned = TimelineWidget::alignMulticamClipsByFirstStart(
+        QJsonArray{
+            QJsonObject{{"track", 0}, {"timelineStartMs", 0}},
+            QJsonObject{{"track", 1}, {"timelineStartMs", 0}}
+        });
+    assert(alreadyAligned == QJsonArray{
+        QJsonObject{{"track", 0}, {"timelineStartMs", 0}},
+        QJsonObject{{"track", 1}, {"timelineStartMs", 0}}
+    });
+
     const auto emptySyncReport =
         TimelineWidget::analyzeMulticamSynchronization(QJsonArray{});
     assert(!emptySyncReport.at(0).present

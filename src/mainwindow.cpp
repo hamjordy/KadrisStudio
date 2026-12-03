@@ -2677,6 +2677,50 @@ void MainWindow::analyzeMulticamSynchronization()
         summary + "\n\n" + lines.join("\n"));
 }
 
+void MainWindow::alignMulticamAnglesByFirstClip()
+{
+    TimelineWidget::ClipInfo selected;
+    if (!m_timeline || !m_timeline->selectedClipInfo(&selected)
+        || !selected.nestedSequence || !selected.multicamSource) {
+        QMessageBox::information(this, "Align multicam angles",
+            "Select a multicam source in the timeline first.");
+        return;
+    }
+
+    const auto analysis = TimelineWidget::analyzeMulticamSynchronization(
+        selected.nestedClips);
+    qint64 largestOffset = 0;
+    int presentAngles = 0;
+    for (const auto &angle : analysis) {
+        if (!angle.present) continue;
+        ++presentAngles;
+        largestOffset = qMax(largestOffset, angle.offsetMs);
+    }
+    if (presentAngles < 2) {
+        QMessageBox::information(this, "Align multicam angles",
+            "At least two camera angles with clips are required.");
+        return;
+    }
+    if (largestOffset == 0) {
+        QMessageBox::information(this, "Align multicam angles",
+            "The first clips of all detected camera angles are already aligned.");
+        return;
+    }
+
+    const auto answer = QMessageBox::question(this, "Align multicam angles",
+        QString("Move each camera angle so its first clip starts with the earliest "
+                "camera angle?\n\nThe largest adjustment is %1 ms. "
+                "This uses clip start positions only; it does not analyze audio "
+                "waveforms or guarantee lip-sync.\n\nContinue?")
+            .arg(largestOffset),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) return;
+
+    if (m_timeline->alignSelectedMulticamByFirstClip())
+        statusBar()->showMessage(
+            "Multicam angles aligned by first clip start position", 4000);
+}
+
 void MainWindow::buildMenus()
 {
     QMenu *multicamMenu = menuBar()->addMenu("&Multicam");
@@ -2699,6 +2743,12 @@ void MainWindow::buildMenus()
         "Compare the start positions of clips in the selected multicam source");
     connect(syncAnalysisAction, &QAction::triggered,
             this, &MainWindow::analyzeMulticamSynchronization);
+    auto *alignAnglesAction = multicamMenu->addAction(
+        "Align Angles by First Clip...");
+    alignAnglesAction->setStatusTip(
+        "Shift camera angles so their earliest clips share the same start position");
+    connect(alignAnglesAction, &QAction::triggered,
+            this, &MainWindow::alignMulticamAnglesByFirstClip);
 
     QMenu *workspaceMenu = menuBar()->addMenu("&Window");
     auto *resetWorkspaceAction = workspaceMenu->addAction("Reset Workspace Layout");
