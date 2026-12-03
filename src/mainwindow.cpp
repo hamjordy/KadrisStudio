@@ -53,6 +53,7 @@
 #include <QMediaPlayer>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QKeySequence>
 #include <QMessageBox>
 #include <QPushButton>
@@ -2632,6 +2633,51 @@ void MainWindow::selectMulticamAngle(int angle)
         QString("Multicam preview switched to Camera %1").arg(selectedAngle + 1), 2500);
 }
 
+void MainWindow::analyzeMulticamSynchronization()
+{
+    TimelineWidget::ClipInfo selected;
+    if (!m_timeline || !m_timeline->selectedClipInfo(&selected)
+        || !selected.nestedSequence || !selected.multicamSource) {
+        QMessageBox::information(this, "Multicam synchronization",
+            "Select a multicam source in the timeline first.");
+        return;
+    }
+
+    const auto angles = TimelineWidget::analyzeMulticamSynchronization(
+        selected.nestedClips);
+    QStringList lines;
+    int presentAngles = 0;
+    for (int angle = 0; angle < angles.size(); ++angle) {
+        const auto &info = angles.at(angle);
+        if (!info.present) {
+            lines.append(QString("Camera %1: no clips found").arg(angle + 1));
+            continue;
+        }
+        ++presentAngles;
+        lines.append(QString("Camera %1: first clip at %2 ms | offset +%3 ms | %4 clip(s)")
+            .arg(angle + 1)
+            .arg(info.firstStartMs)
+            .arg(info.offsetMs)
+            .arg(info.clipCount));
+    }
+
+    QString summary;
+    if (presentAngles < 2) {
+        summary = "Not enough camera angles are available to compare synchronization.";
+    } else {
+        qint64 largestOffset = 0;
+        for (const auto &info : angles)
+            if (info.present) largestOffset = qMax(largestOffset, info.offsetMs);
+        summary = largestOffset == 0
+            ? "All detected camera angles start at the same timeline position."
+            : QString("The camera start positions differ by up to %1 ms. "
+                      "This is a timing comparison, not automatic audio waveform sync.")
+                  .arg(largestOffset);
+    }
+    QMessageBox::information(this, "Multicam synchronization",
+        summary + "\n\n" + lines.join("\n"));
+}
+
 void MainWindow::buildMenus()
 {
     QMenu *multicamMenu = menuBar()->addMenu("&Multicam");
@@ -2647,6 +2693,13 @@ void MainWindow::buildMenus()
             selectMulticamAngle(angle);
         });
     }
+
+    multicamMenu->addSeparator();
+    auto *syncAnalysisAction = multicamMenu->addAction("Analyze Synchronization...");
+    syncAnalysisAction->setStatusTip(
+        "Compare the start positions of clips in the selected multicam source");
+    connect(syncAnalysisAction, &QAction::triggered,
+            this, &MainWindow::analyzeMulticamSynchronization);
 
     QMenu *workspaceMenu = menuBar()->addMenu("&Window");
     auto *resetWorkspaceAction = workspaceMenu->addAction("Reset Workspace Layout");

@@ -1190,6 +1190,30 @@ int main(int argc, char **argv)
     assert(!TimelineWidget::isMulticamAudioAngleActive(true, 1, 0, false));
     assert(!TimelineWidget::isMulticamAudioAngleActive(true, 0, 0, true));
     assert(!TimelineWidget::isMulticamAudioAngleActive(false, 0, 0, false));
+
+    // Multicam synchronization analysis reports each angle's earliest clip,
+    // relative offset, clip count, and missing angles without modifying media.
+    const auto syncReport = TimelineWidget::analyzeMulticamSynchronization(
+        QJsonArray{
+            QJsonObject{{"track", 0}, {"timelineStartMs", 250}, {"durationMs", 3000}},
+            QJsonObject{{"track", 0}, {"timelineStartMs", 4000}, {"durationMs", 1000}},
+            QJsonObject{{"track", 1}, {"timelineStartMs", 500}, {"durationMs", 3000}}
+        });
+    assert(syncReport.size() == 3);
+    assert(syncReport.at(0).present && syncReport.at(0).clipCount == 2);
+    assert(syncReport.at(0).firstStartMs == 250);
+    assert(syncReport.at(0).offsetMs == 0);
+    assert(syncReport.at(1).present && syncReport.at(1).clipCount == 1);
+    assert(syncReport.at(1).firstStartMs == 500);
+    assert(syncReport.at(1).offsetMs == 250);
+    assert(!syncReport.at(2).present);
+    assert(syncReport.at(2).clipCount == 0);
+
+    const auto emptySyncReport =
+        TimelineWidget::analyzeMulticamSynchronization(QJsonArray{});
+    assert(!emptySyncReport.at(0).present
+        && !emptySyncReport.at(1).present
+        && !emptySyncReport.at(2).present);
     // Camera audio crossfades linearly over the angle-switch transition.
     assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
         true, 0, 0, 1, 0, 180, false) - 0.0) < 0.001);

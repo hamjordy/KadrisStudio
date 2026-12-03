@@ -1,4 +1,5 @@
 ## Unreleased
+- Added a Multicam > Analyze Synchronization report for the selected multicam source, showing each camera's earliest clip start, offset from the first detected angle, clip count, and missing angles; regression tests cover offsets and empty/missing-angle cases.
 - Unified Program Monitor clicks and Ctrl+Alt+1/2/3 menu shortcuts through the same multicam angle-switch handler, so keyboard cuts now trigger the same 180 ms picture/audio crossfade and paused-preview refresh.
 - Corrected the multicam dissolve regression assertion to verify the active green camera feed is blended with the outgoing red feed at the midpoint.
 - Multicam angle switching now crossfades both the live Program Monitor picture and embedded camera audio over 180 ms; monitor rendering has midpoint blend regression coverage.

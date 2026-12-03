@@ -2367,6 +2367,35 @@ bool TimelineWidget::createMulticamSource(const QString &name)
     return nestSelectedClips(sourceName, true);
 }
 
+QVector<TimelineWidget::MulticamAngleSyncInfo>
+TimelineWidget::analyzeMulticamSynchronization(const QJsonArray &nestedClips)
+{
+    QVector<MulticamAngleSyncInfo> result(3);
+    qint64 referenceStart = std::numeric_limits<qint64>::max();
+
+    for (const QJsonValue &value : nestedClips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        const int track = clip.value("track").toInt(-1);
+        if (track < 0 || track >= result.size()) continue;
+        const qint64 startMs = qRound64(clip.value("timelineStartMs").toDouble());
+        MulticamAngleSyncInfo &angle = result[track];
+        if (!angle.present || startMs < angle.firstStartMs)
+            angle.firstStartMs = startMs;
+        angle.present = true;
+        ++angle.clipCount;
+        referenceStart = qMin(referenceStart, startMs);
+    }
+
+    if (referenceStart != std::numeric_limits<qint64>::max()) {
+        for (MulticamAngleSyncInfo &angle : result) {
+            if (angle.present)
+                angle.offsetMs = angle.firstStartMs - referenceStart;
+        }
+    }
+    return result;
+}
+
 bool TimelineWidget::nestSelectedClips(const QString &name, bool multicamSource)
 {
     QSet<int> selectedIds = m_selectedClipIds;

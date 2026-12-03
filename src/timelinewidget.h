@@ -203,6 +203,14 @@ public:
             if (track >= 0 && track < 3) ++videoAngles;
         return videoAngles >= 2;
     }
+    struct MulticamAngleSyncInfo {
+        bool present = false;
+        qint64 firstStartMs = 0;
+        qint64 offsetMs = 0;
+        int clipCount = 0;
+    };
+    static QVector<MulticamAngleSyncInfo> analyzeMulticamSynchronization(
+        const QJsonArray &nestedClips);
     bool renameSelectedNestedSequence(const QString &name);
     bool unnestSelectedClip();
     bool rippleDeleteSelectedClip();
