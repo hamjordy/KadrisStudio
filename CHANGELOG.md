@@ -1,4 +1,7 @@
 ## Unreleased
+- Multicam angle switching now crossfades embedded camera audio over 180 ms, with regression coverage for fade start, midpoint, completion, muted clips, and non-multicam sources.
+
+## Unreleased
 
 ## Unreleased
 - Multicamera playback now routes embedded camera audio from the selected angle only, respects clip mute/volume, parent video-track mute, and master mute/gain; inactive camera audio outputs stay muted while all camera video feeds remain available in the multicamera monitor.
