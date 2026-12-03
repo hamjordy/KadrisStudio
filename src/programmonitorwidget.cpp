@@ -339,8 +339,15 @@ void ProgramMonitorWidget::paintEvent(QPaintEvent *event)
                 && m_multicamPreviousAngle != angle && m_multicamTransitionProgress < 1.0) {
                 const QImage &previousFrame = m_correctedFrames[static_cast<size_t>(
                     m_multicamParentTrack * 3 + m_multicamPreviousAngle)];
-                drawCameraFrame(previousFrame, 1.0 - m_multicamTransitionProgress);
-                drawCameraFrame(frame, m_multicamTransitionProgress);
+                if (previousFrame.isNull()) {
+                    drawCameraFrame(frame, 1.0);
+                } else {
+                    // Draw the outgoing frame fully, then blend the incoming frame
+                    // over it. This produces a true 50/50 dissolve at the midpoint
+                    // instead of attenuating both frames against the background.
+                    drawCameraFrame(previousFrame, 1.0);
+                    drawCameraFrame(frame, m_multicamTransitionProgress);
+                }
             } else if (!frame.isNull()) {
                 drawCameraFrame(frame, 1.0);
             }
