@@ -813,19 +813,7 @@ void MainWindow::buildInterface()
 
     m_monitor = new ProgramMonitorWidget(central);
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
-        [this](int angle) {
-            if (angle != m_multicamActiveAngle && m_sequencePlaying) {
-                m_multicamPreviousAngle = m_multicamActiveAngle;
-                m_multicamTransitionStartMs = m_sequencePositionMs;
-            } else {
-                m_multicamPreviousAngle = -1;
-                m_multicamTransitionStartMs = -1;
-            }
-            m_multicamActiveAngle = angle;
-            if (m_sequencePlaying) syncVideoTracks();
-            else refreshPausedTimelinePreview();
-            statusBar()->showMessage(QString("Program switched to Camera %1").arg(angle + 1), 2500);
-        });
+        [this](int angle) { selectMulticamAngle(angle); });
     m_monitor->setMinimumSize(360, 220);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
@@ -2625,6 +2613,25 @@ void MainWindow::buildInterface()
     m_defaultWorkspaceState = saveState();
 }
 
+void MainWindow::selectMulticamAngle(int angle)
+{
+    const int selectedAngle = qBound(0, angle, 2);
+    if (selectedAngle != m_multicamActiveAngle && m_sequencePlaying) {
+        m_multicamPreviousAngle = m_multicamActiveAngle;
+        m_multicamTransitionStartMs = m_sequencePositionMs;
+    } else {
+        m_multicamPreviousAngle = -1;
+        m_multicamTransitionStartMs = -1;
+    }
+
+    m_multicamActiveAngle = selectedAngle;
+    if (m_sequencePlaying) syncVideoTracks();
+    else refreshPausedTimelinePreview();
+
+    statusBar()->showMessage(
+        QString("Multicam preview switched to Camera %1").arg(selectedAngle + 1), 2500);
+}
+
 void MainWindow::buildMenus()
 {
     QMenu *multicamMenu = menuBar()->addMenu("&Multicam");
@@ -2637,11 +2644,7 @@ void MainWindow::buildMenus()
         angleAction->setStatusTip(
             QString("Use camera angle %1 for active multicamera sources").arg(angle + 1));
         connect(angleAction, &QAction::triggered, this, [this, angle]() {
-            m_multicamActiveAngle = angle;
-            if (m_sequencePlaying) syncVideoTracks();
-            else refreshPausedTimelinePreview();
-            statusBar()->showMessage(
-                QString("Multicam preview switched to Camera %1").arg(angle + 1), 2500);
+            selectMulticamAngle(angle);
         });
     }
 

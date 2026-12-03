@@ -1,4 +1,5 @@
 ## Unreleased
+- Unified Program Monitor clicks and Ctrl+Alt+1/2/3 menu shortcuts through the same multicam angle-switch handler, so keyboard cuts now trigger the same 180 ms picture/audio crossfade and paused-preview refresh.
 - Corrected the multicam dissolve regression assertion to verify the active green camera feed is blended with the outgoing red feed at the midpoint.
 - Multicam angle switching now crossfades both the live Program Monitor picture and embedded camera audio over 180 ms; monitor rendering has midpoint blend regression coverage.
 - The Program Monitor blends the outgoing and incoming camera frames in the dedicated PROGRAM tile while keeping the three source-angle tiles unchanged; the dissolve now composites the incoming frame over a fully drawn outgoing frame for a true midpoint blend.

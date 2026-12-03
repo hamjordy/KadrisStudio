@@ -77,6 +77,7 @@ private slots:
 private:
     void buildInterface();
     void buildMenus();
+    void selectMulticamAngle(int angle);
     void addMediaPath(const QString &path);
     void loadPreview(const QString &path);
     bool writeProject(const QString &path);
