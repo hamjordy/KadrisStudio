@@ -4760,6 +4760,16 @@ void MainWindow::syncVideoTracks()
                 continue;
             }
 
+            // Route embedded camera audio during active playback as well as paused preview.
+            // Only the selected multicam angle may feed the program audio output.
+            const bool selectedMulticamAudio =
+                TimelineWidget::isMulticamAudioAngleActive(clip.multicamSource,
+                    clip.nestedTrack, m_multicamActiveAngle, clip.audioMuted)
+                && !m_timeline->isTrackMuted(parentTrack) && !m_masterMuted;
+            m_videoTrackAudioOutputs[slot]->setVolume(
+                faderToLinearGain(clip.audioVolume) * m_masterGain);
+            m_videoTrackAudioOutputs[slot]->setMuted(!selectedMulticamAudio);
+
             const int brightness = clip.nestedContent ? clip.brightness
                 : m_timeline->evaluatedBrightness(clip.id, m_sequencePositionMs);
             const int contrast = clip.nestedContent ? clip.contrast
@@ -4814,6 +4824,7 @@ void MainWindow::syncVideoTracks()
             m_failedVideoTrack[slot] = false;
             if (!QFileInfo::exists(clip.path)) {
                 m_failedVideoTrack[slot] = true;
+                m_videoTrackAudioOutputs[slot]->setMuted(true);
                 statusBar()->showMessage(QString("Missing media on VIDEO %1: %2")
                     .arg(parentTrack + 1).arg(QFileInfo(clip.path).fileName()), 6000);
                 continue;
