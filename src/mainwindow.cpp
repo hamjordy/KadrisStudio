@@ -2699,13 +2699,12 @@ void MainWindow::synchronizeMulticamByAudio()
     }
 
     struct AudioReference {
-        bool present = false;
         qint64 timelineStartMs = 0;
         QString path;
         qint64 sourceInMs = 0;
         qint64 durationMs = 0;
     };
-    std::array<AudioReference, 3> references;
+    std::array<QVector<AudioReference>, 3> candidates;
     for (const QJsonValue &value : selected.nestedClips) {
         if (!value.isObject()) continue;
         const QJsonObject clip = value.toObject();
@@ -2716,22 +2715,20 @@ void MainWindow::synchronizeMulticamByAudio()
         if (track < 0 || track >= 3 || path.isEmpty()
             || !QFileInfo::exists(path) || duration < 1000)
             continue;
-        if (!references[track].present || start < references[track].timelineStartMs) {
-            references[track].present = true;
-            references[track].timelineStartMs = start;
-            references[track].path = path;
-            references[track].sourceInMs = qMax<qint64>(
-                0, qRound64(clip.value("sourceInMs").toDouble(0)));
-            references[track].durationMs = duration;
-        }
+        candidates[track].append({
+            start, path,
+            qMax<qint64>(0, qRound64(clip.value("sourceInMs").toDouble(0))),
+            duration
+        });
     }
 
-    int referenceTrack = -1;
     int angleCount = 0;
-    for (int track = 0; track < 3; ++track) {
-        if (!references[track].present) continue;
-        if (referenceTrack < 0) referenceTrack = track;
-        ++angleCount;
+    for (auto &angleCandidates : candidates) {
+        std::stable_sort(angleCandidates.begin(), angleCandidates.end(),
+            [](const AudioReference &a, const AudioReference &b) {
+                return a.timelineStartMs < b.timelineStartMs;
+            });
+        if (!angleCandidates.isEmpty()) ++angleCount;
     }
     if (angleCount < 2) {
         QMessageBox::information(this, "Synchronize multicam by audio",
@@ -2739,7 +2736,7 @@ void MainWindow::synchronizeMulticamByAudio()
         return;
     }
 
-    QProgressDialog progress("Decoding camera audio for synchronization…",
+    QProgressDialog progress("Searching camera clips for usable audio…",
         "Cancel", 0, angleCount, this);
     progress.setWindowTitle("Multicam Audio Synchronization");
     progress.setWindowModality(Qt::WindowModal);
@@ -2747,58 +2744,73 @@ void MainWindow::synchronizeMulticamByAudio()
     progress.setValue(0);
 
     std::array<std::vector<float>, 3> samples;
+    std::array<bool, 3> usableAudio = {false, false, false};
     constexpr int analysisSampleRate = 1000;
+    int referenceTrack = -1;
     for (int track = 0; track < 3; ++track) {
-        if (!references[track].present) continue;
+        if (candidates[track].isEmpty()) continue;
         if (progress.wasCanceled()) return;
-        const AudioReference &ref = references[track];
-        const qint64 decodeDuration = qMin<qint64>(12000, ref.durationMs);
-        QProcess decoder;
-        QStringList args = {
-            "-v", "error", "-ss",
-            QString::number(static_cast<double>(ref.sourceInMs) / 1000.0, 'f', 3),
-            "-i", ref.path, "-t",
-            QString::number(static_cast<double>(decodeDuration) / 1000.0, 'f', 3),
-            "-vn", "-ac", "1", "-ar", QString::number(analysisSampleRate),
-            "-f", "f32le", "pipe:1"
-        };
-        decoder.start(ffmpeg, args);
-        if (!decoder.waitForStarted(5000) || !decoder.waitForFinished(30000)) {
-            decoder.kill();
-            decoder.waitForFinished(1000);
-            progress.close();
-            QMessageBox::warning(this, "Synchronize multicam by audio",
-                QString("FFmpeg could not decode Camera %1 audio.").arg(track + 1));
-            return;
+
+        QString lastDecodeError;
+        for (const AudioReference &ref : candidates[track]) {
+            if (progress.wasCanceled()) return;
+            const qint64 decodeDuration = qMin<qint64>(12000, ref.durationMs);
+            QProcess decoder;
+            const QStringList args = {
+                "-v", "error", "-ss",
+                QString::number(static_cast<double>(ref.sourceInMs) / 1000.0, 'f', 3),
+                "-i", ref.path, "-t",
+                QString::number(static_cast<double>(decodeDuration) / 1000.0, 'f', 3),
+                "-vn", "-ac", "1", "-ar", QString::number(analysisSampleRate),
+                "-f", "f32le", "pipe:1"
+            };
+            decoder.start(ffmpeg, args);
+            if (!decoder.waitForStarted(5000) || !decoder.waitForFinished(30000)) {
+                decoder.kill();
+                decoder.waitForFinished(1000);
+                lastDecodeError = QString("FFmpeg could not decode %1").arg(QFileInfo(ref.path).fileName());
+                continue;
+            }
+
+            const QByteArray pcm = decoder.readAllStandardOutput();
+            if (decoder.exitStatus() != QProcess::NormalExit || decoder.exitCode() != 0
+                || pcm.size() < 1000 * static_cast<int>(sizeof(float))
+                || (pcm.size() % static_cast<int>(sizeof(float))) != 0) {
+                lastDecodeError = QString::fromLocal8Bit(
+                    decoder.readAllStandardError()).trimmed();
+                continue;
+            }
+
+            const int count = pcm.size() / static_cast<int>(sizeof(float));
+            samples[track].resize(static_cast<std::size_t>(count));
+            std::memcpy(samples[track].data(), pcm.constData(),
+                        static_cast<std::size_t>(pcm.size()));
+            usableAudio[track] = true;
+            if (referenceTrack < 0) referenceTrack = track;
+            break;
         }
-        const QByteArray pcm = decoder.readAllStandardOutput();
-        if (decoder.exitStatus() != QProcess::NormalExit || decoder.exitCode() != 0
-            || pcm.size() < 1000 * static_cast<int>(sizeof(float))
-            || (pcm.size() % static_cast<int>(sizeof(float))) != 0) {
-            const QString detail = QString::fromLocal8Bit(
-                decoder.readAllStandardError()).trimmed();
+
+        if (!usableAudio[track]) {
             progress.close();
             QMessageBox::warning(this, "Synchronize multicam by audio",
-                QString("Camera %1 has no usable audio in its first clip.%2")
+                QString("No usable audio was found in any eligible clip on Camera %1.%2")
                     .arg(track + 1)
-                    .arg(detail.isEmpty() ? QString() : "\n\n" + detail));
+                    .arg(lastDecodeError.isEmpty() ? QString()
+                        : "\n\nLast FFmpeg message: " + lastDecodeError));
             return;
         }
-        const int count = pcm.size() / static_cast<int>(sizeof(float));
-        samples[track].resize(static_cast<std::size_t>(count));
-        std::memcpy(samples[track].data(), pcm.constData(),
-                    static_cast<std::size_t>(pcm.size()));
         progress.setValue(progress.value() + 1);
         QApplication::processEvents();
     }
     progress.close();
 
+    if (referenceTrack < 0) return;
     const auto &reference = samples[referenceTrack];
     QVector<qint64> offsets(3, 0);
     QStringList report;
     report.append(QString("Reference: Camera %1").arg(referenceTrack + 1));
     for (int track = 0; track < 3; ++track) {
-        if (track == referenceTrack || !references[track].present) continue;
+        if (track == referenceTrack || !usableAudio[track]) continue;
         const auto correlation = KadrisAudioSync::estimateOffset(
             reference, samples[track], analysisSampleRate, 5000, 0.30);
         if (!correlation.valid) {
@@ -2820,8 +2832,9 @@ void MainWindow::synchronizeMulticamByAudio()
 
     const auto answer = QMessageBox::question(this, "Apply audio synchronization",
         "Audio correlation found these adjustments:\n\n" + report.join("\n")
-        + "\n\nAll clips on each camera angle will move together. "
-          "Existing spacing within each angle is preserved. Continue?",
+        + "\n\nThe first clip with usable audio on each angle is analyzed. "
+          "All clips on each camera angle will move together, preserving their spacing. "
+          "Continue?",
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) return;
     if (m_timeline->alignSelectedMulticamByAudioOffsets(offsets)) {
