@@ -814,6 +814,13 @@ void MainWindow::buildInterface()
     m_monitor = new ProgramMonitorWidget(central);
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) {
+            if (angle != m_multicamActiveAngle && m_sequencePlaying) {
+                m_multicamPreviousAngle = m_multicamActiveAngle;
+                m_multicamTransitionStartMs = m_sequencePositionMs;
+            } else {
+                m_multicamPreviousAngle = -1;
+                m_multicamTransitionStartMs = -1;
+            }
             m_multicamActiveAngle = angle;
             if (m_sequencePlaying) syncVideoTracks();
             else refreshPausedTimelinePreview();
@@ -4495,6 +4502,8 @@ void MainWindow::toggleSequencePlayback()
 void MainWindow::stopSequencePlayback(bool resetToStart)
 {
     m_sequencePlaying = false;
+    m_multicamPreviousAngle = -1;
+    m_multicamTransitionStartMs = -1;
     if (m_sequenceTimer) m_sequenceTimer->stop();
     m_sequenceClock.invalidate();
 
@@ -4597,14 +4606,23 @@ void MainWindow::refreshPausedTimelinePreview()
             // In a multicam source, embedded camera audio follows the active angle.
             // Keep every angle's video decoder alive for the monitor, but only unmute
             // the selected camera's audio stream.
-            const bool selectedMulticamAudio =
-                TimelineWidget::isMulticamAudioAngleActive(clip.multicamSource,
-                    clip.nestedTrack, m_multicamActiveAngle, clip.audioMuted)
+            const qint64 multicamFadeElapsed = m_multicamTransitionStartMs < 0 ? -1
+                : qMax<qint64>(0, m_sequencePositionMs - m_multicamTransitionStartMs);
+            constexpr qint64 kMulticamAudioCrossfadeMs = 180;
+            if (multicamFadeElapsed >= kMulticamAudioCrossfadeMs) {
+                m_multicamPreviousAngle = -1;
+                m_multicamTransitionStartMs = -1;
+            }
+            const double multicamAngleGain = TimelineWidget::multicamAudioCrossfadeGain(
+                clip.multicamSource, clip.nestedTrack, m_multicamActiveAngle,
+                m_multicamPreviousAngle, multicamFadeElapsed,
+                kMulticamAudioCrossfadeMs, clip.audioMuted);
+            const bool selectedMulticamAudio = multicamAngleGain > 0.0
                 && !m_timeline->isTrackMuted(parentTrack) && !m_masterMuted;
             m_videoTrackAudioOutputs[slot]->setVolume(
                 faderToLinearGain(clip.nestedContent ? clip.audioVolume
                     : m_timeline->evaluatedAudioVolume(clip.id, m_sequencePositionMs))
-                * m_masterGain);
+                * m_masterGain * static_cast<float>(multicamAngleGain));
             m_videoTrackAudioOutputs[slot]->setMuted(!selectedMulticamAudio);
 
             const int brightness = clip.nestedContent ? clip.brightness

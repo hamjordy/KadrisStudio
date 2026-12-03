@@ -117,6 +117,8 @@ private:
     bool m_sequencePlaying = false;
     qint64 m_sequencePositionMs = 0;
     int m_multicamActiveAngle = 0;
+    int m_multicamPreviousAngle = -1;
+    qint64 m_multicamTransitionStartMs = -1;
     std::array<QMediaPlayer *, 9> m_videoTrackPlayers{};
     std::array<QAudioOutput *, 9> m_videoTrackAudioOutputs{};
     std::array<QVideoSink *, 9> m_videoTrackSinks{};

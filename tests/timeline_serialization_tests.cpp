@@ -1190,6 +1190,21 @@ int main(int argc, char **argv)
     assert(!TimelineWidget::isMulticamAudioAngleActive(true, 1, 0, false));
     assert(!TimelineWidget::isMulticamAudioAngleActive(true, 0, 0, true));
     assert(!TimelineWidget::isMulticamAudioAngleActive(false, 0, 0, false));
+    // Camera audio crossfades linearly over the angle-switch transition.
+    assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
+        true, 0, 0, 1, 0, 180, false) - 0.0) < 0.001);
+    assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
+        true, 1, 0, 1, 0, 180, false) - 1.0) < 0.001);
+    assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
+        true, 0, 0, 1, 90, 180, false) - 0.5) < 0.001);
+    assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
+        true, 1, 0, 1, 90, 180, false) - 0.5) < 0.001);
+    assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
+        true, 0, 0, 1, 180, 180, false) - 1.0) < 0.001);
+    assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
+        true, 1, 0, 1, 180, 180, false) - 0.0) < 0.001);
+    assert(qAbs(TimelineWidget::multicamAudioCrossfadeGain(
+        false, 0, 0, 1, 90, 180, false)) < 0.001);
 
     // Explicit clip-ID selection restores the exact clip and emits one selection update.
     TimelineWidget explicitSelectionTimeline;

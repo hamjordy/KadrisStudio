@@ -180,6 +180,22 @@ public:
         return multicamSource && !clipMuted
             && nestedTrack == qBound(0, activeAngle, 2);
     }
+    static double multicamAudioCrossfadeGain(bool multicamSource, int nestedTrack,
+        int activeAngle, int previousAngle, qint64 elapsedMs, qint64 durationMs,
+        bool clipMuted)
+    {
+        if (!multicamSource || clipMuted || nestedTrack < 0 || nestedTrack > 2)
+            return 0.0;
+        const int active = qBound(0, activeAngle, 2);
+        if (previousAngle < 0 || previousAngle > 2 || previousAngle == active
+            || durationMs <= 0 || elapsedMs >= durationMs)
+            return nestedTrack == active ? 1.0 : 0.0;
+        const double progress = qBound(0.0,
+            static_cast<double>(elapsedMs) / static_cast<double>(durationMs), 1.0);
+        if (nestedTrack == active) return progress;
+        if (nestedTrack == previousAngle) return 1.0 - progress;
+        return 0.0;
+    }
     static bool hasMultipleVideoAngles(const QVector<int> &selectedTracks)
     {
         int videoAngles = 0;
