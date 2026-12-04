@@ -3523,7 +3523,7 @@ void MainWindow::buildMenus()
             : "Workspace could not be deleted", 4000);
     });
 
-    connect(savedWorkspaceMenu, &QMenu::aboutToShow, this, [this, savedWorkspaceMenu]() {
+    connect(savedWorkspaceMenu, &QMenu::aboutToShow, this, [this, savedWorkspaceMenu, uiText]() {
         savedWorkspaceMenu->clear();
         QSettings settings;
         const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
