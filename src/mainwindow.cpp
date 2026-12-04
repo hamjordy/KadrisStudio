@@ -2766,10 +2766,37 @@ void MainWindow::synchronizeMulticamByAudio()
                 "-f", "f32le", "pipe:1"
             };
             decoder.start(ffmpeg, args);
-            if (!decoder.waitForStarted(5000) || !decoder.waitForFinished(30000)) {
+            if (!decoder.waitForStarted(5000)) {
                 decoder.kill();
                 decoder.waitForFinished(1000);
-                lastDecodeError = QString("FFmpeg could not decode %1").arg(QFileInfo(ref.path).fileName());
+                lastDecodeError = QString("FFmpeg could not start for %1").arg(QFileInfo(ref.path).fileName());
+                continue;
+            }
+
+            // Keep the modal progress dialog responsive while FFmpeg decodes.
+            // A cancel request terminates the current decoder immediately rather
+            // than waiting for the full 30-second decode timeout.
+            QElapsedTimer decodeTimer;
+            decodeTimer.start();
+            bool decodeTimedOut = false;
+            while (decoder.state() != QProcess::NotRunning) {
+                if (progress.wasCanceled()) {
+                    decoder.kill();
+                    decoder.waitForFinished(1000);
+                    return;
+                }
+                if (decodeTimer.elapsed() >= 30000) {
+                    decodeTimedOut = true;
+                    decoder.kill();
+                    decoder.waitForFinished(1000);
+                    break;
+                }
+                decoder.waitForFinished(100);
+                QApplication::processEvents();
+            }
+            if (decodeTimedOut) {
+                lastDecodeError = QString("FFmpeg timed out while decoding %1")
+                    .arg(QFileInfo(ref.path).fileName());
                 continue;
             }
 
