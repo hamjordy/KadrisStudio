@@ -212,6 +212,10 @@ void applyLanguageToWidgetTree(QWidget *root, const QString &language)
                     tree->headerItem()->setText(i, translate(tree->headerItem()->text(i)));
             }
         }
+        if (auto *list = qobject_cast<QListWidget *>(widget)) {
+            for (int i = 0; i < list->count(); ++i)
+                list->item(i)->setText(translate(list->item(i)->text()));
+        }
         if (auto *edit = qobject_cast<QLineEdit *>(widget))
             edit->setPlaceholderText(translate(edit->placeholderText()));
         widget->setToolTip(translate(widget->toolTip()));

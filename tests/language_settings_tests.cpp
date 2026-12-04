@@ -32,5 +32,10 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Play Timeline")) == QStringLiteral("Tijdlijn afspelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("All media")) == QStringLiteral("Alle media"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Import")) == QStringLiteral("Import"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("SOURCE INFORMATION")) == QStringLiteral("BRONINFORMATIE"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("EFFECTS BROWSER")) == QStringLiteral("EFFECTENBROWSER"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("KEYFRAME INTERPOLATION")) == QStringLiteral("KEYFRAME-INTERPOLATIE"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Warm Cinematic")) == QStringLiteral("Warm filmisch"));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Opacity: 100%")) == QStringLiteral("Opacity: 100%"));
     return 0;
 }
