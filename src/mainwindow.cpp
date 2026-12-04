@@ -2827,8 +2827,9 @@ void MainWindow::synchronizeMulticamByAudio()
         // later audio-bearing fallback clips are aligned correctly as well.
         // Positive correlation means the candidate event occurs later in decoded
         // audio, so compensate by moving that camera angle earlier.
-        offsets[track] = selectedAudioTimelineStarts[referenceTrack]
-            - selectedAudioTimelineStarts[track] - correlation.offsetMs;
+        offsets[track] = KadrisAudioSync::timelineAdjustment(
+            selectedAudioTimelineStarts[referenceTrack],
+            selectedAudioTimelineStarts[track], correlation.offsetMs);
         report.append(QString("Camera %1: %2 ms adjustment (confidence %3%)")
             .arg(track + 1)
             .arg(offsets[track] > 0

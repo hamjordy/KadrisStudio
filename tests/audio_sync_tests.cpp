@@ -44,6 +44,12 @@ int main()
     assert(std::abs(phaseInverted.offsetMs - 250) <= 1);
     assert(phaseInverted.confidence > 0.99);
 
+    // Timeline placement matters when audio is found in a later fallback clip.
+    assert(KadrisAudioSync::timelineAdjustment(0, 0, 250) == -250);
+    assert(KadrisAudioSync::timelineAdjustment(0, 5000, 250) == -5250);
+    assert(KadrisAudioSync::timelineAdjustment(3000, 1000, -125) == 2125);
+    assert(KadrisAudioSync::timelineAdjustment(1000, 1000, 0) == 0);
+
     const std::vector<float> silence(4000, 0.0f);
     assert(!KadrisAudioSync::estimateOffset(
         silence, silence, sampleRate).valid);
