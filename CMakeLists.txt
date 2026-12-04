@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.6 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets Svg)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets Svg Core)
 qt_standard_project_setup()
 
 qt_add_executable(kadris-studio WIN32
@@ -109,6 +109,13 @@ if(BUILD_TESTING)
     target_compile_options(frame-timebase-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     target_compile_options(timeline-serialization-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 endif()
+
+
+    add_executable(language-settings-tests tests/language_settings_tests.cpp)
+    target_include_directories(language-settings-tests PRIVATE src)
+    target_link_libraries(language-settings-tests PRIVATE Qt6::Core)
+    add_test(NAME language-settings-tests COMMAND language-settings-tests)
+    target_compile_options(language-settings-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 
 if(MSVC)
     target_compile_options(kadris-studio PRIVATE /W4 /permissive-)

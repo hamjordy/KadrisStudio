@@ -1,5 +1,7 @@
 #include "mainwindow.h"
 #include <QApplication>
+#include <QSettings>
+#include "language_settings.h"
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QFile>
@@ -85,6 +87,12 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("Kadris Studio");
     QCoreApplication::setApplicationName("Kadris Studio");
     QCoreApplication::setApplicationVersion("0.1.0");
+    QSettings languageSettings;
+    const QString language = KadrisLanguage::resolveLanguage(
+        languageSettings.value("Preferences/Language").toString(),
+        KadrisLanguage::systemLanguage());
+    app.setProperty("kadrisLanguage", language);
+
     app.setStyle("Fusion");
     app.setWindowIcon(QIcon(":/assets/kadris-studio.svg"));
 
