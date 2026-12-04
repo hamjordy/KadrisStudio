@@ -4347,6 +4347,7 @@ bool MainWindow::writeProject(const QString &path)
     root.insert("timelineClips", timelineClips);
     root.insert("timelineMarkers", timelineMarkers);
     root.insert("timelineTrackStates", timelineTrackStates);
+    root.insert("lastMulticamAudioSyncReport", m_lastMulticamAudioSyncReport);
 
     QString saveError;
     if (!KadrisProject::writeDocumentAtomically(path, root, &saveError)) {
@@ -4367,6 +4368,7 @@ bool MainWindow::readProject(const QString &path)
     QJsonObject root;
     if (!KadrisProject::parseDocument(file.readAll(), &root)) return false;
 
+    m_lastMulticamAudioSyncReport = root.value("lastMulticamAudioSyncReport").toString();
     m_nestedEditStack.clear();
     m_mediaPaths.clear();
     m_mediaList->clear();
