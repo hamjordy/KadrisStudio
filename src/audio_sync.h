@@ -14,6 +14,16 @@ struct CorrelationResult {
     std::size_t comparedSamples = 0;
 };
 
+// Convert a source-audio correlation delay into a timeline adjustment.
+// The adjustment is applied to every clip on the candidate camera angle.
+inline long long timelineAdjustment(
+    long long referenceTimelineStartMs,
+    long long candidateTimelineStartMs,
+    long long correlationOffsetMs)
+{
+    return referenceTimelineStartMs - candidateTimelineStartMs - correlationOffsetMs;
+}
+
 // Finds the delay of candidate relative to reference. Positive offsets mean
 // the candidate audio starts later. Inputs must be mono float PCM at the same
 // sample rate. Analysis is decimated to at most 1 kHz.
