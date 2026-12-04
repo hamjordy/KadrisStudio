@@ -2872,11 +2872,27 @@ void MainWindow::synchronizeMulticamByAudio()
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) return;
     if (m_timeline->alignSelectedMulticamByAudioOffsets(offsets)) {
+        m_lastMulticamAudioSyncReport =
+            QString("Last successful audio synchronization\n\n%1")
+                .arg(report.join("\n"));
         statusBar()->showMessage("Multicam angles synchronized using audio correlation", 5000);
     } else {
         QMessageBox::information(this, "Synchronize multicam by audio",
             "No timeline changes were needed.");
     }
+}
+
+void MainWindow::showLastMulticamAudioSyncReport()
+{
+    if (m_lastMulticamAudioSyncReport.isEmpty()) {
+        QMessageBox::information(this, "Multicam audio sync report",
+            "No successful audio synchronization has been recorded in this session yet.");
+        return;
+    }
+    QMessageBox::information(this, "Multicam audio sync report",
+        m_lastMulticamAudioSyncReport
+        + "\n\nThese values describe the last successful synchronization in this session. "
+          "They are not recalculated automatically after manual timeline edits.");
 }
 
 void MainWindow::alignMulticamAnglesByFirstClip()
@@ -2956,6 +2972,11 @@ void MainWindow::buildMenus()
         "Analyze audio from the first clip on each camera angle and align the waveforms");
     connect(audioSyncAction, &QAction::triggered,
             this, &MainWindow::synchronizeMulticamByAudio);
+    auto *syncReportAction = multicamMenu->addAction("Last Audio Sync Report...");
+    syncReportAction->setStatusTip(
+        "Show the adjustments and confidence values from the last successful audio sync");
+    connect(syncReportAction, &QAction::triggered,
+            this, &MainWindow::showLastMulticamAudioSyncReport);
 
     QMenu *workspaceMenu = menuBar()->addMenu("&Window");
     auto *resetWorkspaceAction = workspaceMenu->addAction("Reset Workspace Layout");

@@ -81,6 +81,7 @@ private:
     void analyzeMulticamSynchronization();
     void alignMulticamAnglesByFirstClip();
     void synchronizeMulticamByAudio();
+    void showLastMulticamAudioSyncReport();
     void addMediaPath(const QString &path);
     void loadPreview(const QString &path);
     bool writeProject(const QString &path);
@@ -120,6 +121,7 @@ private:
     qint64 m_sequenceClockOriginMs = 0;
     bool m_sequencePlaying = false;
     qint64 m_sequencePositionMs = 0;
+    QString m_lastMulticamAudioSyncReport;
     int m_multicamActiveAngle = 0;
     int m_multicamPreviousAngle = -1;
     qint64 m_multicamTransitionStartMs = -1;
