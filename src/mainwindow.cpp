@@ -12,6 +12,7 @@
 #include "ffmpeg_export.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QAbstractItemView>
 #include <QCheckBox>
 #include <QClipboard>
@@ -2943,6 +2944,43 @@ void MainWindow::alignMulticamAnglesByFirstClip()
 
 void MainWindow::buildMenus()
 {
+    QMenu *settingsMenu = menuBar()->addMenu("&Settings");
+    QMenu *languageMenu = settingsMenu->addMenu("Language");
+    auto *languageGroup = new QActionGroup(this);
+    languageGroup->setExclusive(true);
+
+    QSettings languageSettings;
+    const QString savedLanguage = languageSettings.value(
+        "Preferences/Language", QStringLiteral("auto")).toString();
+    const QString activeLanguage = KadrisLanguage::resolveLanguage(
+        savedLanguage, KadrisLanguage::systemLanguage());
+
+    const auto addLanguageAction = [this, languageMenu, languageGroup,
+                                    activeLanguage](const QString &label,
+                                                    const QString &value) {
+        auto *action = languageMenu->addAction(label);
+        action->setCheckable(true);
+        action->setChecked(value == activeLanguage
+            && (value != QStringLiteral("auto")
+                || KadrisLanguage::systemLanguage() == activeLanguage));
+        languageGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, value]() {
+            QSettings settings;
+            settings.setValue("Preferences/Language", value);
+            const QString resolved = KadrisLanguage::resolveLanguage(
+                value, KadrisLanguage::systemLanguage());
+            qApp->setProperty("kadrisLanguage", resolved);
+            statusBar()->showMessage(
+                value == QStringLiteral("auto")
+                    ? QStringLiteral("Language preference saved: follow Windows language. Translation coverage is being expanded.")
+                    : QStringLiteral("Language preference saved. Translation coverage is being expanded; restart KadrisStudio to apply startup language detection."),
+                7000);
+        });
+    };
+    addLanguageAction("Follow Windows language", "auto");
+    addLanguageAction("Nederlands", "nl");
+    addLanguageAction("English", "en");
+
     QMenu *multicamMenu = menuBar()->addMenu("&Multicam");
     for (int angle = 0; angle < 3; ++angle) {
         auto *angleAction = multicamMenu->addAction(

@@ -89,7 +89,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationVersion("0.1.0");
     QSettings languageSettings;
     const QString language = KadrisLanguage::resolveLanguage(
-        languageSettings.value("Preferences/Language").toString(),
+        languageSettings.value("Preferences/Language", QStringLiteral("auto")).toString(),
         KadrisLanguage::systemLanguage());
     app.setProperty("kadrisLanguage", language);
 

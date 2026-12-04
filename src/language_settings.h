@@ -16,7 +16,8 @@ inline QString normalizeLanguage(const QString &language)
 
 inline QString resolveLanguage(const QString &savedPreference, const QString &systemLocale)
 {
-    if (!savedPreference.trimmed().isEmpty())
+    if (!savedPreference.trimmed().isEmpty()
+        && savedPreference.trimmed().compare(QStringLiteral("auto"), Qt::CaseInsensitive) != 0)
         return normalizeLanguage(savedPreference);
     return normalizeLanguage(systemLocale);
 }

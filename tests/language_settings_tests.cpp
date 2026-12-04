@@ -18,5 +18,7 @@ int main()
     assert(resolveLanguage(QString(), QStringLiteral("nl_NL")) == QStringLiteral("nl"));
     assert(resolveLanguage(QString(), QStringLiteral("en_US")) == QStringLiteral("en"));
     assert(resolveLanguage(QString(), QStringLiteral("de_DE")) == QStringLiteral("en"));
+    assert(resolveLanguage(QStringLiteral("auto"), QStringLiteral("nl_NL")) == QStringLiteral("nl"));
+    assert(resolveLanguage(QStringLiteral("auto"), QStringLiteral("en_US")) == QStringLiteral("en"));
     return 0;
 }
