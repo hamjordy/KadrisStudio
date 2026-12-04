@@ -2945,8 +2945,12 @@ void MainWindow::alignMulticamAnglesByFirstClip()
 
 void MainWindow::buildMenus()
 {
-    QMenu *settingsMenu = menuBar()->addMenu("&Settings");
-    QMenu *languageMenu = settingsMenu->addMenu("Language");
+    const QString uiLanguage = qApp->property("kadrisLanguage").toString();
+    const auto uiText = [&uiLanguage](const QString &source) {
+        return KadrisLanguage::uiText(uiLanguage, source);
+    };
+    QMenu *settingsMenu = menuBar()->addMenu(uiText("&Settings"));
+    QMenu *languageMenu = settingsMenu->addMenu(uiText("Language"));
     auto *languageGroup = new QActionGroup(this);
     languageGroup->setExclusive(true);
 
@@ -2978,11 +2982,11 @@ void MainWindow::buildMenus()
                 7000);
         });
     };
-    addLanguageAction("Follow Windows language", "auto");
-    addLanguageAction("Nederlands", "nl");
-    addLanguageAction("English", "en");
+    addLanguageAction(uiText("Follow Windows language"), "auto");
+    addLanguageAction(uiText("Nederlands"), "nl");
+    addLanguageAction(uiText("English"), "en");
 
-    QMenu *multicamMenu = menuBar()->addMenu("&Multicam");
+    QMenu *multicamMenu = menuBar()->addMenu(uiText("&Multicam"));
     for (int angle = 0; angle < 3; ++angle) {
         auto *angleAction = multicamMenu->addAction(
             QString("Switch to Camera %1").arg(angle + 1));
@@ -3019,7 +3023,7 @@ void MainWindow::buildMenus()
     connect(syncReportAction, &QAction::triggered,
             this, &MainWindow::showLastMulticamAudioSyncReport);
 
-    QMenu *workspaceMenu = menuBar()->addMenu("&Window");
+    QMenu *workspaceMenu = menuBar()->addMenu(uiText("&Window"));
     auto *resetWorkspaceAction = workspaceMenu->addAction("Reset Workspace Layout");
     resetWorkspaceAction->setShortcut(QKeySequence("Ctrl+Alt+0"));
     resetWorkspaceAction->setStatusTip("Restore the default Media, Monitor, Inspector and Timeline panel layout");
@@ -3031,7 +3035,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Workspace layout restored", 3000);
     });
 
-    QMenu *file = menuBar()->addMenu("&File");
+    QMenu *file = menuBar()->addMenu(uiText("&File"));
     auto *newAction = file->addAction("&New Project");
     newAction->setShortcut(QKeySequence::New);
     connect(newAction, &QAction::triggered, this, &MainWindow::newProject);
@@ -3059,7 +3063,7 @@ void MainWindow::buildMenus()
     exitAction->setShortcut(QKeySequence::Quit);
     connect(exitAction, &QAction::triggered, this, [this]() { close(); });
 
-    QMenu *edit = menuBar()->addMenu("&Edit");
+    QMenu *edit = menuBar()->addMenu(uiText("&Edit"));
     auto *undoAction = edit->addAction("Undo");
     undoAction->setShortcut(QKeySequence::Undo);
     undoAction->setShortcutContext(Qt::ApplicationShortcut);
@@ -3082,7 +3086,7 @@ void MainWindow::buildMenus()
 
     // Dedicated Clip menu: keep common clip-level operations separate from
     // sequence-wide commands, as expected in a professional NLE workflow.
-    QMenu *clip = menuBar()->addMenu("&Clip");
+    QMenu *clip = menuBar()->addMenu(uiText("&Clip"));
     auto *splitClipAction = clip->addAction("Split Selected Clip at Playhead");
     splitClipAction->setStatusTip("Split the selected clip at the current playhead position");
     connect(splitClipAction, &QAction::triggered, this, [this]() {
@@ -3282,7 +3286,7 @@ void MainWindow::buildMenus()
     });
 
 
-    QMenu *view = menuBar()->addMenu("&View");
+    QMenu *view = menuBar()->addMenu(uiText("&View"));
     auto *zoomInAction = view->addAction("Zoom Timeline In");
     zoomInAction->setShortcut(QKeySequence("Ctrl++"));
     connect(zoomInAction, &QAction::triggered, m_timeline, &TimelineWidget::zoomIn);
@@ -3326,7 +3330,7 @@ void MainWindow::buildMenus()
         });
 
     view->addSeparator();
-    QMenu *workspace = view->addMenu("Workspaces");
+    QMenu *workspace = view->addMenu(uiText("Workspaces"));
     auto *editingWorkspace = workspace->addAction("Editing");
     editingWorkspace->setShortcut(QKeySequence("Ctrl+Alt+1"));
     editingWorkspace->setShortcutContext(Qt::ApplicationShortcut);
@@ -3342,7 +3346,7 @@ void MainWindow::buildMenus()
     auto *resetWorkspace = workspace->addAction("Reset Panels");
     workspace->addSeparator();
     auto *saveCustomWorkspace = workspace->addAction("Save Current Workspace...");
-    auto *savedWorkspaceMenu = workspace->addMenu("Saved Workspaces");
+    auto *savedWorkspaceMenu = workspace->addMenu(uiText("Saved Workspaces"));
 
     connect(saveCustomWorkspace, &QAction::triggered, this, [this]() {
         bool accepted = false;
@@ -3623,14 +3627,14 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("All editing panels restored", 2500);
     });
 
-    QMenu *windowMenu = menuBar()->addMenu("&Window");
+    QMenu *windowMenu = menuBar()->addMenu(uiText("&Window"));
     for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
             windowMenu->addAction(dock->toggleViewAction());
     }
 
-    QMenu *sequence = menuBar()->addMenu("&Sequence");
+    QMenu *sequence = menuBar()->addMenu(uiText("&Sequence"));
     auto *settingsAction = sequence->addAction("Sequence Settings...");
     connect(settingsAction, &QAction::triggered, this, &MainWindow::setSequenceFrameRate);
     sequence->addSeparator();
@@ -3840,7 +3844,7 @@ void MainWindow::buildMenus()
     connect(nextMarkerAction, &QAction::triggered,
             m_timeline, &TimelineWidget::goToNextMarker);
 
-    QMenu *media = menuBar()->addMenu("&Media");
+    QMenu *media = menuBar()->addMenu(uiText("&Media"));
     auto *importAction = media->addAction("&Import Media...");
     importAction->setShortcut(QKeySequence("Ctrl+I"));
     connect(importAction, &QAction::triggered, this, &MainWindow::importMedia);
