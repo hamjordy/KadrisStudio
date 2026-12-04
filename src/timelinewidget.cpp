@@ -2430,6 +2430,34 @@ QJsonArray TimelineWidget::alignMulticamClipsByAudioOffsets(
     const QJsonArray &nestedClips, const QVector<qint64> &trackOffsetsMs)
 {
     if (trackOffsetsMs.size() < 3) return nestedClips;
+
+    // Clamp each camera adjustment once, based on its earliest clip. This
+    // prevents negative positions without compressing gaps within an angle.
+    std::array<qint64, 3> earliestStarts = {
+        std::numeric_limits<qint64>::max(),
+        std::numeric_limits<qint64>::max(),
+        std::numeric_limits<qint64>::max()
+    };
+    for (const QJsonValue &value : nestedClips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        const int track = clip.value("track").toInt(-1);
+        if (track < 0 || track >= 3) continue;
+        const qint64 start = qRound64(clip.value("timelineStartMs").toDouble());
+        auto &earliest = earliestStarts[static_cast<std::size_t>(track)];
+        earliest = qMin(earliest, start);
+    }
+
+    std::array<qint64, 3> safeOffsets = {
+        trackOffsetsMs.at(0), trackOffsetsMs.at(1), trackOffsetsMs.at(2)
+    };
+    for (int track = 0; track < 3; ++track) {
+        const qint64 earliest = earliestStarts[static_cast<std::size_t>(track)];
+        if (earliest != std::numeric_limits<qint64>::max())
+            safeOffsets[static_cast<std::size_t>(track)] =
+                qMax(safeOffsets[static_cast<std::size_t>(track)], -earliest);
+    }
+
     QJsonArray aligned;
     for (const QJsonValue &value : nestedClips) {
         if (!value.isObject()) {
@@ -2440,7 +2468,7 @@ QJsonArray TimelineWidget::alignMulticamClipsByAudioOffsets(
         const int track = clip.value("track").toInt(-1);
         if (track >= 0 && track < 3) {
             const qint64 start = qRound64(clip.value("timelineStartMs").toDouble());
-            const qint64 shifted = qMax<qint64>(0, start + trackOffsetsMs.at(track));
+            const qint64 shifted = start + safeOffsets[static_cast<std::size_t>(track)];
             clip.insert("timelineStartMs", static_cast<double>(shifted));
         }
         aligned.append(clip);

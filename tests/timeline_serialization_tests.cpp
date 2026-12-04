@@ -1240,6 +1240,15 @@ int main(int argc, char **argv)
         QJsonArray{QJsonObject{{"track", 0}, {"timelineStartMs", 50}}},
         QVector<qint64>{-100, 0, 0});
     assert(audioClamped.at(0).toObject().value("timelineStartMs").toInt() == 0);
+    // When a requested negative shift crosses zero, clamp the whole angle
+    // equally so the gap between its clips is preserved.
+    const QJsonArray spacingPreserved = TimelineWidget::alignMulticamClipsByAudioOffsets(
+        QJsonArray{
+            QJsonObject{{"track", 0}, {"timelineStartMs", 50}},
+            QJsonObject{{"track", 0}, {"timelineStartMs", 1050}}
+        }, QVector<qint64>{-100, 0, 0});
+    assert(spacingPreserved.at(0).toObject().value("timelineStartMs").toInt() == 0);
+    assert(spacingPreserved.at(1).toObject().value("timelineStartMs").toInt() == 1000);
 
     const QJsonArray alreadyAligned = TimelineWidget::alignMulticamClipsByFirstStart(
         QJsonArray{
