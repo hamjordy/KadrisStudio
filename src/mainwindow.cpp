@@ -3087,7 +3087,7 @@ void MainWindow::buildMenus()
     // Dedicated Clip menu: keep common clip-level operations separate from
     // sequence-wide commands, as expected in a professional NLE workflow.
     QMenu *clip = menuBar()->addMenu(uiText("&Clip"));
-    auto *splitClipAction = clip->addAction(uiText("Split Selected Clip at Playhead"Split Selected Clip at Playhead"Split Selected Clip at Playhead"));
+    auto *splitClipAction = clip->addAction(uiText("Split Selected Clip at Playhead"));
     splitClipAction->setStatusTip("Split the selected clip at the current playhead position");
     connect(splitClipAction, &QAction::triggered, this, [this]() {
         if (!m_timeline->splitSelectedClipAtPlayhead())
@@ -3095,7 +3095,7 @@ void MainWindow::buildMenus()
         else
             statusBar()->showMessage("Selected clip split at the playhead", 3000);
     });
-    auto *deleteClipAction = clip->addAction(uiText("Delete Selected Clip"Delete Selected Clip"Delete Selected Clip"));
+    auto *deleteClipAction = clip->addAction(uiText("Delete Selected Clip"));
     deleteClipAction->setStatusTip("Remove the selected clip without moving other clips");
     connect(deleteClipAction, &QAction::triggered, this, [this]() {
         if (!m_timeline->deleteSelectedClip())
@@ -3104,7 +3104,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Selected clip deleted", 3000);
     });
     clip->addSeparator();
-    auto *nudgeLeftAction = clip->addAction(uiText("Nudge Clip Left by One Frame"Nudge Clip Left by One Frame"Nudge Clip Left by One Frame"));
+    auto *nudgeLeftAction = clip->addAction(uiText("Nudge Clip Left by One Frame"));
     nudgeLeftAction->setShortcut(QKeySequence("Alt+Left"));
     nudgeLeftAction->setShortcutContext(Qt::ApplicationShortcut);
     nudgeLeftAction->setStatusTip("Move the selected clip one frame earlier without changing its duration");
@@ -3114,7 +3114,7 @@ void MainWindow::buildMenus()
         else
             statusBar()->showMessage("Clip moved left by one frame", 2500);
     });
-    auto *nudgeRightAction = clip->addAction(uiText("Nudge Clip Right by One Frame"Nudge Clip Right by One Frame"Nudge Clip Right by One Frame"));
+    auto *nudgeRightAction = clip->addAction(uiText("Nudge Clip Right by One Frame"));
     nudgeRightAction->setShortcut(QKeySequence("Alt+Right"));
     nudgeRightAction->setShortcutContext(Qt::ApplicationShortcut);
     nudgeRightAction->setStatusTip("Move the selected clip one frame later without changing its duration");
@@ -3125,7 +3125,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip moved right by one frame", 2500);
     });
     clip->addSeparator();
-    auto *slipAction = clip->addAction(uiText("Slip Selected Clip..."Slip Selected Clip..."Slip Selected Clip..."));
+    auto *slipAction = clip->addAction(uiText("Slip Selected Clip..."));
     slipAction->setStatusTip("Change the source in-point while keeping the clip in the same timeline position");
     connect(slipAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3146,7 +3146,7 @@ void MainWindow::buildMenus()
         else
             statusBar()->showMessage("Clip source position adjusted; timeline position unchanged", 3500);
     });
-    auto *slideAction = clip->addAction(uiText("Slide Selected Clip..."Slide Selected Clip..."Slide Selected Clip..."));
+    auto *slideAction = clip->addAction(uiText("Slide Selected Clip..."));
     slideAction->setStatusTip("Move a clip between its adjacent clips while preserving the surrounding edit points");
     connect(slideAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3169,7 +3169,7 @@ void MainWindow::buildMenus()
     });
 
 
-    auto *rateStretchAction = clip->addAction(uiText("Rate Stretch Selected Clip..."Rate Stretch Selected Clip..."Rate Stretch Selected Clip..."));
+    auto *rateStretchAction = clip->addAction(uiText("Rate Stretch Selected Clip..."));
     rateStretchAction->setStatusTip("Change clip duration by adjusting playback speed while preserving its source range");
     connect(rateStretchAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3199,7 +3199,7 @@ void MainWindow::buildMenus()
     });
 
 
-    auto *rollEditAction = clip->addAction(uiText("Roll Edit Selected Cut..."Roll Edit Selected Cut..."Roll Edit Selected Cut..."));
+    auto *rollEditAction = clip->addAction(uiText("Roll Edit Selected Cut..."));
     rollEditAction->setStatusTip("Move the edit point between two adjacent clips without changing the total sequence duration");
     connect(rollEditAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3223,7 +3223,7 @@ void MainWindow::buildMenus()
 
 
 
-    auto *trimInAction = clip->addAction(uiText("Trim In Point..."Trim In Point..."Trim In Point..."));
+    auto *trimInAction = clip->addAction(uiText("Trim In Point..."));
     trimInAction->setStatusTip("Move the selected clip's in point while keeping its out point fixed");
     connect(trimInAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3242,7 +3242,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Trim In unavailable: check source handles, minimum clip length, and track lock", 4500);
         else statusBar()->showMessage("Clip in point updated; out point preserved", 3000);
     });
-    auto *trimOutAction = clip->addAction(uiText("Trim Out Point..."Trim Out Point..."Trim Out Point..."));
+    auto *trimOutAction = clip->addAction(uiText("Trim Out Point..."));
     trimOutAction->setStatusTip("Move the selected clip's out point while keeping its in point fixed");
     connect(trimOutAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3262,7 +3262,7 @@ void MainWindow::buildMenus()
         else statusBar()->showMessage("Clip out point updated; in point preserved", 3000);
     });
 
-    auto *rippleTrimAction = clip->addAction(uiText("Ripple Trim Selected Clip..."Ripple Trim Selected Clip..."Ripple Trim Selected Clip..."));
+    auto *rippleTrimAction = clip->addAction(uiText("Ripple Trim Selected Clip..."));
     rippleTrimAction->setStatusTip("Change the selected clip duration and move following clips on the edited and sync-locked tracks");
     connect(rippleTrimAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3287,17 +3287,17 @@ void MainWindow::buildMenus()
 
 
     QMenu *view = menuBar()->addMenu(uiText("&View"));
-    auto *zoomInAction = view->addAction(uiText("Zoom Timeline In"Zoom Timeline In"Zoom Timeline In"));
+    auto *zoomInAction = view->addAction(uiText("Zoom Timeline In"));
     zoomInAction->setShortcut(QKeySequence("Ctrl++"));
     connect(zoomInAction, &QAction::triggered, m_timeline, &TimelineWidget::zoomIn);
-    auto *zoomOutAction = view->addAction(uiText("Zoom Timeline Out"Zoom Timeline Out"Zoom Timeline Out"));
+    auto *zoomOutAction = view->addAction(uiText("Zoom Timeline Out"));
     zoomOutAction->setShortcut(QKeySequence("Ctrl+-"));
     connect(zoomOutAction, &QAction::triggered, m_timeline, &TimelineWidget::zoomOut);
-    auto *zoomResetAction = view->addAction(uiText("Reset Timeline Zoom"Reset Timeline Zoom"Reset Timeline Zoom"));
+    auto *zoomResetAction = view->addAction(uiText("Reset Timeline Zoom"));
     zoomResetAction->setShortcut(QKeySequence("Ctrl+0"));
     connect(zoomResetAction, &QAction::triggered, m_timeline, &TimelineWidget::resetZoom);
 
-    auto *focusTimelineAction = view->addAction(uiText("Focus Timeline"Focus Timeline"Focus Timeline"));
+    auto *focusTimelineAction = view->addAction(uiText("Focus Timeline"));
     focusTimelineAction->setCheckable(true);
     focusTimelineAction->setShortcut(QKeySequence("Ctrl+Shift+T"));
     focusTimelineAction->setShortcutContext(Qt::ApplicationShortcut);
@@ -3331,21 +3331,21 @@ void MainWindow::buildMenus()
 
     view->addSeparator();
     QMenu *workspace = view->addMenu(uiText("Workspaces"));
-    auto *editingWorkspace = workspace->addAction(uiText("Editing"Editing"Editing"));
+    auto *editingWorkspace = workspace->addAction(uiText("Editing"));
     editingWorkspace->setShortcut(QKeySequence("Ctrl+Alt+1"));
     editingWorkspace->setShortcutContext(Qt::ApplicationShortcut);
-    auto *effectsWorkspace = workspace->addAction(uiText("Effects"Effects"Effects"));
+    auto *effectsWorkspace = workspace->addAction(uiText("Effects"));
     effectsWorkspace->setShortcut(QKeySequence("Ctrl+Alt+2"));
     effectsWorkspace->setShortcutContext(Qt::ApplicationShortcut);
-    auto *colorWorkspace = workspace->addAction(uiText("Color"Color"Color"));
+    auto *colorWorkspace = workspace->addAction(uiText("Color"));
     colorWorkspace->setShortcut(QKeySequence("Ctrl+Alt+3"));
     colorWorkspace->setShortcutContext(Qt::ApplicationShortcut);
-    auto *audioWorkspace = workspace->addAction(uiText("Audio"Audio"Audio"));
+    auto *audioWorkspace = workspace->addAction(uiText("Audio"));
     audioWorkspace->setShortcut(QKeySequence("Ctrl+Alt+4"));
     audioWorkspace->setShortcutContext(Qt::ApplicationShortcut);
-    auto *resetWorkspace = workspace->addAction(uiText("Reset Panels"Reset Panels"Reset Panels"));
+    auto *resetWorkspace = workspace->addAction(uiText("Reset Panels"));
     workspace->addSeparator();
-    auto *saveCustomWorkspace = workspace->addAction(uiText("Save Current Workspace..."Save Current Workspace..."Save Current Workspace..."));
+    auto *saveCustomWorkspace = workspace->addAction(uiText("Save Current Workspace..."));
     auto *savedWorkspaceMenu = workspace->addMenu(uiText("Saved Workspaces"));
 
     connect(saveCustomWorkspace, &QAction::triggered, this, [this]() {
@@ -3370,7 +3370,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Workspace could not be saved", 5000);
     });
 
-    auto *exportSavedWorkspace = workspace->addAction(uiText("Export Saved Workspace..."Export Saved Workspace..."Export Saved Workspace..."));
+    auto *exportSavedWorkspace = workspace->addAction(uiText("Export Saved Workspace..."));
     connect(exportSavedWorkspace, &QAction::triggered, this, [this]() {
         QSettings settings;
         const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
@@ -3409,7 +3409,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage(QString("Workspace '%1' exported").arg(name), 3500);
     });
 
-    auto *importSavedWorkspace = workspace->addAction(uiText("Import Workspace..."Import Workspace..."Import Workspace..."));
+    auto *importSavedWorkspace = workspace->addAction(uiText("Import Workspace..."));
     connect(importSavedWorkspace, &QAction::triggered, this, [this]() {
         const QString path = QFileDialog::getOpenFileName(
             this, "Import Workspace", QString(),
@@ -3464,7 +3464,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage(QString("Workspace '%1' imported").arg(name), 3500);
     });
 
-    auto *renameSavedWorkspace = workspace->addAction(uiText("Rename Saved Workspace..."Rename Saved Workspace..."Rename Saved Workspace..."));
+    auto *renameSavedWorkspace = workspace->addAction(uiText("Rename Saved Workspace..."));
     connect(renameSavedWorkspace, &QAction::triggered, this, [this]() {
         QSettings settings;
         QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
@@ -3497,7 +3497,7 @@ void MainWindow::buildMenus()
             : "Workspace could not be renamed", 4000);
     });
 
-    auto *deleteSavedWorkspace = workspace->addAction(uiText("Delete Saved Workspace..."Delete Saved Workspace..."Delete Saved Workspace..."));
+    auto *deleteSavedWorkspace = workspace->addAction(uiText("Delete Saved Workspace..."));
     connect(deleteSavedWorkspace, &QAction::triggered, this, [this]() {
         QSettings settings;
         QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
@@ -3528,7 +3528,7 @@ void MainWindow::buildMenus()
         QSettings settings;
         const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
         if (layouts.isEmpty()) {
-            auto *empty = savedWorkspaceMenu->addAction(uiText("No saved workspaces"No saved workspaces"No saved workspaces"));
+            auto *empty = savedWorkspaceMenu->addAction(uiText("No saved workspaces"));
             empty->setEnabled(false);
             return;
         }
@@ -3635,19 +3635,19 @@ void MainWindow::buildMenus()
     }
 
     QMenu *sequence = menuBar()->addMenu(uiText("&Sequence"));
-    auto *settingsAction = sequence->addAction(uiText("Sequence Settings..."Sequence Settings..."Sequence Settings..."));
+    auto *settingsAction = sequence->addAction(uiText("Sequence Settings..."));
     connect(settingsAction, &QAction::triggered, this, &MainWindow::setSequenceFrameRate);
     sequence->addSeparator();
-    auto *previousFrameAction = sequence->addAction(uiText("Previous Frame"Previous Frame"Previous Frame"));
+    auto *previousFrameAction = sequence->addAction(uiText("Previous Frame"));
     previousFrameAction->setShortcut(QKeySequence("Left"));
     connect(previousFrameAction, &QAction::triggered, this,
             [this]() { stepSequenceFrame(-1); });
-    auto *nextFrameAction = sequence->addAction(uiText("Next Frame"Next Frame"Next Frame"));
+    auto *nextFrameAction = sequence->addAction(uiText("Next Frame"));
     nextFrameAction->setShortcut(QKeySequence("Right"));
     connect(nextFrameAction, &QAction::triggered, this,
             [this]() { stepSequenceFrame(1); });
 
-    auto *reverseStepAction = sequence->addAction(uiText("J - Previous Frame"J - Previous Frame"J - Previous Frame"));
+    auto *reverseStepAction = sequence->addAction(uiText("J - Previous Frame"));
     reverseStepAction->setShortcut(QKeySequence("J"));
     reverseStepAction->setShortcutContext(Qt::ApplicationShortcut);
     connect(reverseStepAction, &QAction::triggered, this, [this]() {
@@ -3655,21 +3655,21 @@ void MainWindow::buildMenus()
             toggleSequencePlayback();
         stepSequenceFrame(-1);
     });
-    auto *pauseAction = sequence->addAction(uiText("K - Pause Timeline"K - Pause Timeline"K - Pause Timeline"));
+    auto *pauseAction = sequence->addAction(uiText("K - Pause Timeline"));
     pauseAction->setShortcut(QKeySequence("K"));
     pauseAction->setShortcutContext(Qt::ApplicationShortcut);
     connect(pauseAction, &QAction::triggered, this, [this]() {
         if (m_sequencePlaying)
             toggleSequencePlayback();
     });
-    auto *playAction = sequence->addAction(uiText("L - Play Timeline"L - Play Timeline"L - Play Timeline"));
+    auto *playAction = sequence->addAction(uiText("L - Play Timeline"));
     playAction->setShortcut(QKeySequence("L"));
     playAction->setShortcutContext(Qt::ApplicationShortcut);
     connect(playAction, &QAction::triggered, this, [this]() {
         if (!m_sequencePlaying)
             toggleSequencePlayback();
     });
-    auto *crossDissolveAction = sequence->addAction(uiText("Apply Cross Dissolve to Selected Clips"Apply Cross Dissolve to Selected Clips"Apply Cross Dissolve to Selected Clips"));
+    auto *crossDissolveAction = sequence->addAction(uiText("Apply Cross Dissolve to Selected Clips"));
     crossDissolveAction->setShortcut(QKeySequence("Ctrl+Alt+D"));
     crossDissolveAction->setStatusTip(
         "Apply a real-time opacity dissolve to two overlapping clips on separate video tracks");
@@ -3682,7 +3682,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Cross Dissolve applied to the selected clip overlap", 3500);
     });
 
-    auto *splitAllAction = sequence->addAction(uiText("Add Edit to All Tracks"Add Edit to All Tracks"Add Edit to All Tracks"));
+    auto *splitAllAction = sequence->addAction(uiText("Add Edit to All Tracks"));
     splitAllAction->setShortcut(QKeySequence("Ctrl+Shift+K"));
     connect(splitAllAction, &QAction::triggered, this, [this]() {
         const int count = m_timeline->splitAllClipsAtPlayhead();
@@ -3694,7 +3694,7 @@ void MainWindow::buildMenus()
                 QString("Added an edit to %1 clip(s) across unlocked tracks").arg(count),
                 3500);
     });
-    auto *rippleDeleteAction = sequence->addAction(uiText("Ripple Delete Selected Clip"Ripple Delete Selected Clip"Ripple Delete Selected Clip"));
+    auto *rippleDeleteAction = sequence->addAction(uiText("Ripple Delete Selected Clip"));
     rippleDeleteAction->setShortcut(QKeySequence("Shift+Delete"));
     connect(rippleDeleteAction, &QAction::triggered, this, [this]() {
         if (!m_timeline->rippleDeleteSelectedClip())
@@ -3703,7 +3703,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip removed and following unlocked clips rippled left", 3500);
     });
 
-    auto *multicamAction = sequence->addAction(uiText("Create Multicam Source..."Create Multicam Source..."Create Multicam Source..."));
+    auto *multicamAction = sequence->addAction(uiText("Create Multicam Source..."));
     multicamAction->setShortcut(QKeySequence("Ctrl+Alt+M"));
     multicamAction->setStatusTip(
         "Group two or more selected video angles into a synchronized nested source");
@@ -3722,7 +3722,7 @@ void MainWindow::buildMenus()
         }
     });
 
-    auto *nestAction = sequence->addAction(uiText("Nest Selected Clips..."Nest Selected Clips..."Nest Selected Clips..."));
+    auto *nestAction = sequence->addAction(uiText("Nest Selected Clips..."));
     nestAction->setShortcut(QKeySequence("Ctrl+Shift+N"));
     connect(nestAction, &QAction::triggered, this, [this]() {
         bool accepted = false;
@@ -3735,7 +3735,7 @@ void MainWindow::buildMenus()
         else
             statusBar()->showMessage("Nested sequence created. Its contents are preserved in the project.", 5000);
     });
-    auto *renameNestedAction = sequence->addAction(uiText("Rename Selected Nested Sequence..."Rename Selected Nested Sequence..."Rename Selected Nested Sequence..."));
+    auto *renameNestedAction = sequence->addAction(uiText("Rename Selected Nested Sequence..."));
     renameNestedAction->setShortcut(QKeySequence("Ctrl+Alt+R"));
     connect(renameNestedAction, &QAction::triggered, this, [this]() {
         TimelineWidget::ClipInfo selected;
@@ -3753,20 +3753,20 @@ void MainWindow::buildMenus()
         else
             statusBar()->showMessage("Nested sequence renamed", 3000);
     });
-    auto *openNestedAction = sequence->addAction(uiText("Open Selected Nested Sequence"Open Selected Nested Sequence"Open Selected Nested Sequence"));
+    auto *openNestedAction = sequence->addAction(uiText("Open Selected Nested Sequence"));
     openNestedAction->setShortcut(QKeySequence("Ctrl+Return"));
     connect(openNestedAction, &QAction::triggered, this, [this]() {
         if (!openSelectedNestedSequence())
             statusBar()->showMessage("Select a nested sequence to open", 3500);
     });
-    auto *backToParentAction = sequence->addAction(uiText("Back to Parent Sequence"Back to Parent Sequence"Back to Parent Sequence"));
+    auto *backToParentAction = sequence->addAction(uiText("Back to Parent Sequence"));
     backToParentAction->setShortcut(QKeySequence("Shift+Enter"));
     connect(backToParentAction, &QAction::triggered, this, [this]() {
         if (!returnToParentSequence())
             statusBar()->showMessage("You are already in the root sequence", 3000);
     });
 
-    auto *backToRootAction = sequence->addAction(uiText("Return to Root Sequence"Return to Root Sequence"Return to Root Sequence"));
+    auto *backToRootAction = sequence->addAction(uiText("Return to Root Sequence"));
     backToRootAction->setShortcut(QKeySequence("Ctrl+Shift+Home"));
     backToRootAction->setStatusTip(
         "Return to the root timeline while keeping edits made in every nested sequence");
@@ -3785,7 +3785,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Returned to root sequence", 3500);
     });
 
-    auto *unnestAction = sequence->addAction(uiText("Unnest Selected Sequence"Unnest Selected Sequence"Unnest Selected Sequence"));
+    auto *unnestAction = sequence->addAction(uiText("Unnest Selected Sequence"));
     unnestAction->setShortcut(QKeySequence("Ctrl+Shift+U"));
     connect(unnestAction, &QAction::triggered, this, [this]() {
         if (!m_timeline->unnestSelectedClip())
@@ -3794,7 +3794,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Nested sequence unpacked", 3500);
     });
 
-    auto *copyAttributesAction = sequence->addAction(uiText("Copy Clip Attributes"Copy Clip Attributes"Copy Clip Attributes"));
+    auto *copyAttributesAction = sequence->addAction(uiText("Copy Clip Attributes"));
     copyAttributesAction->setShortcut(QKeySequence("Ctrl+Alt+C"));
     copyAttributesAction->setShortcutContext(Qt::WindowShortcut);
     copyAttributesAction->setStatusTip(
@@ -3806,7 +3806,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip attributes copied", 2500);
     });
 
-    auto *pasteAttributesAction = sequence->addAction(uiText("Paste Clip Attributes"Paste Clip Attributes"Paste Clip Attributes"));
+    auto *pasteAttributesAction = sequence->addAction(uiText("Paste Clip Attributes"));
     pasteAttributesAction->setShortcut(QKeySequence("Ctrl+Alt+V"));
     pasteAttributesAction->setShortcutContext(Qt::WindowShortcut);
     pasteAttributesAction->setStatusTip(
@@ -3819,7 +3819,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip attributes pasted to the selected clip(s)", 3000);
     });
 
-    auto *duplicateClipAction = sequence->addAction(uiText("Duplicate Selected Clip"Duplicate Selected Clip"Duplicate Selected Clip"));
+    auto *duplicateClipAction = sequence->addAction(uiText("Duplicate Selected Clip"));
     duplicateClipAction->setShortcut(QKeySequence("Ctrl+D"));
     connect(duplicateClipAction, &QAction::triggered, this, [this]() {
         if (!m_timeline->duplicateSelectedClip())
@@ -3828,31 +3828,31 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Clip duplicated after the original", 3000);
     });
 
-    auto *addMarkerAction = sequence->addAction(uiText("Add Timeline Marker"Add Timeline Marker"Add Timeline Marker"));
+    auto *addMarkerAction = sequence->addAction(uiText("Add Timeline Marker"));
     addMarkerAction->setShortcut(QKeySequence("M"));
     connect(addMarkerAction, &QAction::triggered, m_timeline, &TimelineWidget::addMarker);
-    auto *removeMarkerAction = sequence->addAction(uiText("Remove Nearest Marker"Remove Nearest Marker"Remove Nearest Marker"));
+    auto *removeMarkerAction = sequence->addAction(uiText("Remove Nearest Marker"));
     removeMarkerAction->setShortcut(QKeySequence("Shift+M"));
     connect(removeMarkerAction, &QAction::triggered, m_timeline, &TimelineWidget::removeNearestMarker);
 
-    auto *previousMarkerAction = sequence->addAction(uiText("Previous Marker"Previous Marker"Previous Marker"));
+    auto *previousMarkerAction = sequence->addAction(uiText("Previous Marker"));
     previousMarkerAction->setShortcut(QKeySequence("Ctrl+Alt+Left"));
     connect(previousMarkerAction, &QAction::triggered,
             m_timeline, &TimelineWidget::goToPreviousMarker);
-    auto *nextMarkerAction = sequence->addAction(uiText("Next Marker"Next Marker"Next Marker"));
+    auto *nextMarkerAction = sequence->addAction(uiText("Next Marker"));
     nextMarkerAction->setShortcut(QKeySequence("Ctrl+Alt+Right"));
     connect(nextMarkerAction, &QAction::triggered,
             m_timeline, &TimelineWidget::goToNextMarker);
 
     QMenu *media = menuBar()->addMenu(uiText("&Media"));
-    auto *importAction = media->addAction(uiText("&Import Media..."&Import Media..."&Import Media..."));
+    auto *importAction = media->addAction(uiText("&Import Media..."));
     importAction->setShortcut(QKeySequence("Ctrl+I"));
     connect(importAction, &QAction::triggered, this, &MainWindow::importMedia);
-    auto *relinkAction = media->addAction(uiText("&Relink Selected Media..."&Relink Selected Media..."&Relink Selected Media..."));
+    auto *relinkAction = media->addAction(uiText("&Relink Selected Media..."));
     relinkAction->setShortcut(QKeySequence("Ctrl+Shift+R"));
     connect(relinkAction, &QAction::triggered, this, &MainWindow::relinkSelectedMedia);
     media->addSeparator();
-    auto *collectMediaAction = media->addAction(uiText("&Collect Project Media..."&Collect Project Media..."&Collect Project Media..."));
+    auto *collectMediaAction = media->addAction(uiText("&Collect Project Media..."));
     collectMediaAction->setToolTip("Copy all referenced media into a Media folder beside the project");
     connect(collectMediaAction, &QAction::triggered, this, &MainWindow::collectProjectMedia);
 
