@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "language_settings.h"
 #include "project_format.h"
 #include "project_recovery.h"
 #include "audio_crossfade.h"
