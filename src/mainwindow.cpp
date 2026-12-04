@@ -2745,6 +2745,7 @@ void MainWindow::synchronizeMulticamByAudio()
 
     std::array<std::vector<float>, 3> samples;
     std::array<bool, 3> usableAudio = {false, false, false};
+    std::array<qint64, 3> selectedAudioTimelineStarts = {0, 0, 0};
     constexpr int analysisSampleRate = 1000;
     int referenceTrack = -1;
     for (int track = 0; track < 3; ++track) {
@@ -2786,6 +2787,7 @@ void MainWindow::synchronizeMulticamByAudio()
             std::memcpy(samples[track].data(), pcm.constData(),
                         static_cast<std::size_t>(pcm.size()));
             usableAudio[track] = true;
+            selectedAudioTimelineStarts[track] = ref.timelineStartMs;
             if (referenceTrack < 0) referenceTrack = track;
             break;
         }
@@ -2820,9 +2822,13 @@ void MainWindow::synchronizeMulticamByAudio()
                     .arg(track + 1));
             return;
         }
-        // Positive correlation offset means this camera's matching sound occurs
-        // later in its decoded source, so move its timeline clips earlier.
-        offsets[track] = -correlation.offsetMs;
+        // Correlation compares decoded source segments, not their positions
+        // in the nested timeline. Include selected clips' timeline starts so
+        // later audio-bearing fallback clips are aligned correctly as well.
+        // Positive correlation means the candidate event occurs later in decoded
+        // audio, so compensate by moving that camera angle earlier.
+        offsets[track] = selectedAudioTimelineStarts[referenceTrack]
+            - selectedAudioTimelineStarts[track] - correlation.offsetMs;
         report.append(QString("Camera %1: %2 ms adjustment (confidence %3%)")
             .arg(track + 1)
             .arg(offsets[track] > 0
