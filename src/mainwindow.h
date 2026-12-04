@@ -122,6 +122,7 @@ private:
     bool m_sequencePlaying = false;
     qint64 m_sequencePositionMs = 0;
     QString m_lastMulticamAudioSyncReport;
+    QString m_lastMulticamAudioSyncAt;
     int m_multicamActiveAngle = 0;
     int m_multicamPreviousAngle = -1;
     qint64 m_multicamTransitionStartMs = -1;

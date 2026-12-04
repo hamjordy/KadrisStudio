@@ -2875,6 +2875,7 @@ void MainWindow::synchronizeMulticamByAudio()
         m_lastMulticamAudioSyncReport =
             QString("Last successful audio synchronization\n\n%1")
                 .arg(report.join("\n"));
+        m_lastMulticamAudioSyncAt = QDateTime::currentDateTime().toString(Qt::ISODateWithMs);
         statusBar()->showMessage("Multicam angles synchronized using audio correlation", 5000);
     } else {
         QMessageBox::information(this, "Synchronize multicam by audio",
@@ -2891,7 +2892,8 @@ void MainWindow::showLastMulticamAudioSyncReport()
     }
     QMessageBox::information(this, "Multicam audio sync report",
         m_lastMulticamAudioSyncReport
-        + "\n\nThese values describe the last successful synchronization in this session. "
+        + (m_lastMulticamAudioSyncAt.isEmpty() ? QString() : "\n\nRecorded: " + QDateTime::fromString(m_lastMulticamAudioSyncAt, Qt::ISODateWithMs).toLocalTime().toString("yyyy-MM-dd HH:mm"))
+        + "\n\nThese values describe the last successful synchronization. "
           "They are not recalculated automatically after manual timeline edits.");
 }
 
@@ -3856,6 +3858,8 @@ void MainWindow::newProject()
             != QMessageBox::Yes) return;
     QFile::remove(untitledRecoveryPath());
     m_projectPath.clear();
+    m_lastMulticamAudioSyncReport.clear();
+    m_lastMulticamAudioSyncAt.clear();
     m_nestedEditStack.clear();
     updateSequenceBreadcrumb();
     m_sequenceFpsNumerator = 25;
@@ -4348,6 +4352,7 @@ bool MainWindow::writeProject(const QString &path)
     root.insert("timelineMarkers", timelineMarkers);
     root.insert("timelineTrackStates", timelineTrackStates);
     root.insert("lastMulticamAudioSyncReport", m_lastMulticamAudioSyncReport);
+    root.insert("lastMulticamAudioSyncAt", m_lastMulticamAudioSyncAt);
 
     QString saveError;
     if (!KadrisProject::writeDocumentAtomically(path, root, &saveError)) {
@@ -4369,6 +4374,7 @@ bool MainWindow::readProject(const QString &path)
     if (!KadrisProject::parseDocument(file.readAll(), &root)) return false;
 
     m_lastMulticamAudioSyncReport = root.value("lastMulticamAudioSyncReport").toString();
+    m_lastMulticamAudioSyncAt = root.value("lastMulticamAudioSyncAt").toString();
     m_nestedEditStack.clear();
     m_mediaPaths.clear();
     m_mediaList->clear();
