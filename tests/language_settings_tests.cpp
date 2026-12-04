@@ -25,5 +25,8 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Undo")) == QStringLiteral("Ongedaan maken"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("&New Project")) == QStringLiteral("&New Project"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Unknown action")) == QStringLiteral("Unknown action"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Zoom Timeline In")) == QStringLiteral("Tijdlijn inzoomen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Sequence Settings...")) == QStringLiteral("Sequentie-instellingen..."));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Nest Selected Clips...")) == QStringLiteral("Nest Selected Clips..."));
     return 0;
 }
