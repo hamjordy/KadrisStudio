@@ -2989,44 +2989,44 @@ void MainWindow::buildMenus()
     QMenu *multicamMenu = menuBar()->addMenu(uiText("&Multicam"));
     for (int angle = 0; angle < 3; ++angle) {
         auto *angleAction = multicamMenu->addAction(
-            QString("Switch to Camera %1").arg(angle + 1));
+            uiText("Switch to Camera %1").arg(angle + 1));
         angleAction->setShortcut(QKeySequence(
             QString("Ctrl+Alt+%1").arg(angle + 1)));
         angleAction->setShortcutContext(Qt::ApplicationShortcut);
         angleAction->setStatusTip(
-            QString("Use camera angle %1 for active multicamera sources").arg(angle + 1));
+            uiText("Use camera angle %1 for active multicamera sources").arg(angle + 1));
         connect(angleAction, &QAction::triggered, this, [this, angle]() {
             selectMulticamAngle(angle);
         });
     }
 
     multicamMenu->addSeparator();
-    auto *syncAnalysisAction = multicamMenu->addAction("Analyze Synchronization...");
+    auto *syncAnalysisAction = multicamMenu->addAction(uiText("Analyze Synchronization..."));
     syncAnalysisAction->setStatusTip(
         "Compare the start positions of clips in the selected multicam source");
     connect(syncAnalysisAction, &QAction::triggered,
             this, &MainWindow::analyzeMulticamSynchronization);
     auto *alignAnglesAction = multicamMenu->addAction(
-        "Align Angles by First Clip...");
+        uiText("Align Angles by First Clip..."));
     alignAnglesAction->setStatusTip(
         "Shift camera angles so their earliest clips share the same start position");
     connect(alignAnglesAction, &QAction::triggered,
             this, &MainWindow::alignMulticamAnglesByFirstClip);
-    auto *audioSyncAction = multicamMenu->addAction("Synchronize by Audio...");
+    auto *audioSyncAction = multicamMenu->addAction(uiText("Synchronize by Audio..."));
     audioSyncAction->setStatusTip(
         "Analyze audio from the first clip on each camera angle and align the waveforms");
     connect(audioSyncAction, &QAction::triggered,
             this, &MainWindow::synchronizeMulticamByAudio);
-    auto *syncReportAction = multicamMenu->addAction("Last Audio Sync Report...");
+    auto *syncReportAction = multicamMenu->addAction(uiText("Last Audio Sync Report..."));
     syncReportAction->setStatusTip(
         "Show the adjustments and confidence values from the last successful audio sync");
     connect(syncReportAction, &QAction::triggered,
             this, &MainWindow::showLastMulticamAudioSyncReport);
 
     QMenu *workspaceMenu = menuBar()->addMenu(uiText("&Window"));
-    auto *resetWorkspaceAction = workspaceMenu->addAction("Reset Workspace Layout");
+    auto *resetWorkspaceAction = workspaceMenu->addAction(uiText("Reset Workspace Layout"));
     resetWorkspaceAction->setShortcut(QKeySequence("Ctrl+Alt+0"));
-    resetWorkspaceAction->setStatusTip("Restore the default Media, Monitor, Inspector and Timeline panel layout");
+    resetWorkspaceAction->setStatusTip(uiText("Restore the default Media, Monitor, Inspector and Timeline panel layout"));
     connect(resetWorkspaceAction, &QAction::triggered, this, [this]() {
         if (m_defaultWorkspaceState.isEmpty() || !restoreState(m_defaultWorkspaceState)) {
             statusBar()->showMessage("The default workspace layout could not be restored", 5000);
@@ -3036,46 +3036,46 @@ void MainWindow::buildMenus()
     });
 
     QMenu *file = menuBar()->addMenu(uiText("&File"));
-    auto *newAction = file->addAction("&New Project");
+    auto *newAction = file->addAction(uiText("&New Project"));
     newAction->setShortcut(QKeySequence::New);
     connect(newAction, &QAction::triggered, this, &MainWindow::newProject);
-    auto *openAction = file->addAction("&Open Project...");
+    auto *openAction = file->addAction(uiText("&Open Project..."));
     openAction->setShortcut(QKeySequence::Open);
     connect(openAction, &QAction::triggered, this, &MainWindow::openProject);
-    auto *welcomeAction = file->addAction("Welcome Screen...");
+    auto *welcomeAction = file->addAction(uiText("Welcome Screen..."));
     connect(welcomeAction, &QAction::triggered, this, &MainWindow::showWelcomeScreen);
     file->addSeparator();
-    auto *saveAction = file->addAction("&Save Project");
+    auto *saveAction = file->addAction(uiText("&Save Project"));
     saveAction->setShortcut(QKeySequence::Save);
     connect(saveAction, &QAction::triggered, this, &MainWindow::saveProject);
-    auto *saveAsAction = file->addAction("Save Project &As...");
+    auto *saveAsAction = file->addAction(uiText("Save Project &As..."));
     saveAsAction->setShortcut(QKeySequence::SaveAs);
     connect(saveAsAction, &QAction::triggered, this, &MainWindow::saveProjectAs);
-    auto *recoveryAction = file->addAction("Recovery Center...");
+    auto *recoveryAction = file->addAction(uiText("Recovery Center..."));
     connect(recoveryAction, &QAction::triggered, this, &MainWindow::openRecoveryCenter);
     file->addSeparator();
-    auto *exportAction = file->addAction("Export Video...");
+    auto *exportAction = file->addAction(uiText("Export Video..."));
     exportAction->setShortcut(QKeySequence("Ctrl+Shift+E"));
     exportAction->setStatusTip("Render the current timeline to an MP4 video");
     connect(exportAction, &QAction::triggered, this, &MainWindow::exportVideo);
     file->addSeparator();
-    auto *exitAction = file->addAction("E&xit");
+    auto *exitAction = file->addAction(uiText("E&xit"));
     exitAction->setShortcut(QKeySequence::Quit);
     connect(exitAction, &QAction::triggered, this, [this]() { close(); });
 
     QMenu *edit = menuBar()->addMenu(uiText("&Edit"));
-    auto *undoAction = edit->addAction("Undo");
+    auto *undoAction = edit->addAction(uiText("Undo"));
     undoAction->setShortcut(QKeySequence::Undo);
     undoAction->setShortcutContext(Qt::ApplicationShortcut);
     undoAction->setStatusTip("Undo the last timeline or Inspector change");
     connect(undoAction, &QAction::triggered, this, &MainWindow::undoTimelineEdit);
-    auto *redoAction = edit->addAction("Redo");
+    auto *redoAction = edit->addAction(uiText("Redo"));
     redoAction->setShortcuts({QKeySequence("Ctrl+Shift+Z"), QKeySequence("Ctrl+Y")});
     redoAction->setShortcutContext(Qt::ApplicationShortcut);
     redoAction->setStatusTip("Redo the last undone timeline or Inspector change");
     connect(redoAction, &QAction::triggered, this, &MainWindow::redoTimelineEdit);
     edit->addSeparator();
-    auto *snappingAction = edit->addAction("Timeline Snapping");
+    auto *snappingAction = edit->addAction(uiText("Timeline Snapping"));
     snappingAction->setCheckable(true);
     snappingAction->setChecked(m_timeline->isSnappingEnabled());
     snappingAction->setShortcut(QKeySequence("S"));

@@ -20,5 +20,10 @@ int main()
     assert(resolveLanguage(QString(), QStringLiteral("de_DE")) == QStringLiteral("en"));
     assert(resolveLanguage(QStringLiteral("auto"), QStringLiteral("nl_NL")) == QStringLiteral("nl"));
     assert(resolveLanguage(QStringLiteral("auto"), QStringLiteral("en_US")) == QStringLiteral("en"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("&New Project")) == QStringLiteral("&Nieuw project"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Export Video...")) == QStringLiteral("Video exporteren..."));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Undo")) == QStringLiteral("Ongedaan maken"));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("&New Project")) == QStringLiteral("&New Project"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Unknown action")) == QStringLiteral("Unknown action"));
     return 0;
 }
