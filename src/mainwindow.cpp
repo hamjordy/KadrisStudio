@@ -185,6 +185,46 @@ QString peakToLabel(float peak)
     return QStringLiteral("%1 dBFS").arg(db, 0, 'f', 1);
 }
 #endif
+
+void applyLanguageToWidgetTree(QWidget *root, const QString &language)
+{
+    if (!root || language == QStringLiteral("en")) return;
+    const auto translate = [&language](const QString &value) {
+        return KadrisLanguage::uiText(language, value);
+    };
+    const auto widgets = root->findChildren<QWidget *>();
+    for (QWidget *widget : widgets) {
+        if (auto *button = qobject_cast<QAbstractButton *>(widget))
+            button->setText(translate(button->text()));
+        if (auto *label = qobject_cast<QLabel *>(widget))
+            label->setText(translate(label->text()));
+        if (auto *group = qobject_cast<QGroupBox *>(widget))
+            group->setTitle(translate(group->title()));
+        if (auto *dock = qobject_cast<QDockWidget *>(widget))
+            dock->setWindowTitle(translate(dock->windowTitle()));
+        if (auto *combo = qobject_cast<QComboBox *>(widget)) {
+            for (int i = 0; i < combo->count(); ++i)
+                combo->setItemText(i, translate(combo->itemText(i)));
+        }
+        if (auto *tree = qobject_cast<QTreeWidget *>(widget)) {
+            if (tree->headerItem()) {
+                for (int i = 0; i < tree->columnCount(); ++i)
+                    tree->headerItem()->setText(i, translate(tree->headerItem()->text(i)));
+            }
+        }
+        if (auto *edit = qobject_cast<QLineEdit *>(widget))
+            edit->setPlaceholderText(translate(edit->placeholderText()));
+        widget->setToolTip(translate(widget->toolTip()));
+    }
+    for (QMenu *menu : root->findChildren<QMenu *>()) {
+        menu->setTitle(translate(menu->title()));
+        for (QAction *action : menu->actions()) {
+            action->setText(translate(action->text()));
+            action->setToolTip(translate(action->toolTip()));
+        }
+    }
+}
+
 }
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
@@ -259,6 +299,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     }
 
     buildInterface();
+    applyLanguageToWidgetTree(this, qApp->property("kadrisLanguage").toString());
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     m_audioMeterTimer = new QTimer(this);
     m_audioMeterTimer->setInterval(50);

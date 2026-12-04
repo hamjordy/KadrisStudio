@@ -28,5 +28,9 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Zoom Timeline In")) == QStringLiteral("Tijdlijn inzoomen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Sequence Settings...")) == QStringLiteral("Sequentie-instellingen..."));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Nest Selected Clips...")) == QStringLiteral("Nest Selected Clips..."));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Import")) == QStringLiteral("Importeren"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Play Timeline")) == QStringLiteral("Tijdlijn afspelen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("All media")) == QStringLiteral("Alle media"));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Import")) == QStringLiteral("Import"));
     return 0;
 }
