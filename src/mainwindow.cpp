@@ -3022,7 +3022,7 @@ void MainWindow::alignMulticamAnglesByFirstClip()
 void MainWindow::buildMenus()
 {
     const QString uiLanguage = qApp->property("kadrisLanguage").toString();
-    const auto uiText = [&uiLanguage](const QString &source) {
+    const auto uiText = [uiLanguage](const QString &source) {
         return KadrisLanguage::uiText(uiLanguage, source);
     };
     QMenu *settingsMenu = menuBar()->addMenu(uiText("&Settings"));
@@ -3936,7 +3936,7 @@ void MainWindow::buildMenus()
     auto *relinkMissingAction = media->addAction(uiText("Relink All Missing Media..."));
     connect(relinkMissingAction, &QAction::triggered, this, &MainWindow::relinkMissingMedia);
     auto *mediaStatusAction = media->addAction(uiText("Media Health Report..."));
-    connect(mediaStatusAction, &QAction::triggered, this, [this]() {
+    connect(mediaStatusAction, &QAction::triggered, this, [this, uiText]() {
         QStringList available;
         QStringList missing;
         for (const QString &path : m_mediaPaths) {
