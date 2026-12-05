@@ -4260,6 +4260,7 @@ void MainWindow::openRecoveryCenter()
                 : "Unsaved session recovery restored", 6000);
         dialog.accept();
     });
+    applyLanguageToWidgetTree(&dialog, qApp->property("kadrisLanguage").toString());
     dialog.exec();
 }
 

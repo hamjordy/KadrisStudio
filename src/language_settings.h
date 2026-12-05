@@ -323,6 +323,23 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Clip split at playhead")) return QStringLiteral("Clip gesplitst bij afspeelkop");
     if (source == QStringLiteral("Select a timeline clip first")) return QStringLiteral("Selecteer eerst een clip op de tijdlijn");
     if (source == QStringLiteral("Timeline clip deleted")) return QStringLiteral("Tijdlijnclip verwijderd");
+    if (source == QStringLiteral("KadrisStudio Recovery Center")) return QStringLiteral("KadrisStudio-herstelcentrum");
+    if (source == QStringLiteral("Browse available crash-recovery snapshots. Restore a snapshot or discard one you no longer need.")) return QStringLiteral("Bekijk beschikbare herstelmomenten na een crash. Zet een moment terug of verwijder het als je het niet meer nodig hebt.");
+    if (source == QStringLiteral("No recovery snapshots are currently available.")) return QStringLiteral("Er zijn momenteel geen herstelmomenten beschikbaar.");
+    if (source == QStringLiteral("Restore Selected")) return QStringLiteral("Selectie herstellen");
+    if (source == QStringLiteral("Discard Selected")) return QStringLiteral("Selectie verwijderen");
+    if (source == QStringLiteral("Close")) return QStringLiteral("Sluiten");
+    if (source == QStringLiteral("Discard Recovery")) return QStringLiteral("Herstelmoment verwijderen");
+    if (source == QStringLiteral("Permanently discard this recovery snapshot?")) return QStringLiteral("Dit herstelmoment definitief verwijderen?");
+    if (source == QStringLiteral("The recovery file could not be removed.")) return QStringLiteral("Het herstelbestand kon niet worden verwijderd.");
+    if (source == QStringLiteral("Replace Current Session")) return QStringLiteral("Huidige sessie vervangen");
+    if (source == QStringLiteral("The current project has unsaved changes. Replace it with this recovery snapshot?")) return QStringLiteral("Het huidige project bevat niet-opgeslagen wijzigingen. Vervangen door dit herstelmoment?");
+    if (source == QStringLiteral("Restore Recovery")) return QStringLiteral("Herstelmoment terugzetten");
+    if (source == QStringLiteral("This recovery snapshot is invalid or could not be opened.")) return QStringLiteral("Dit herstelmoment is ongeldig of kon niet worden geopend.");
+    if (source == QStringLiteral("Unsaved session")) return QStringLiteral("Niet-opgeslagen sessie");
+    if (source == QStringLiteral("Project recovery restored from autosave")) return QStringLiteral("Project hersteld vanuit automatische opslag");
+    if (source == QStringLiteral("Project restored from a dated backup")) return QStringLiteral("Project hersteld vanuit een gedateerde back-up");
+    if (source == QStringLiteral("Unsaved session recovery restored")) return QStringLiteral("Niet-opgeslagen sessie hersteld");
     if (source == QStringLiteral("Multicam preview switched to Camera %1")) return QStringLiteral("Multicam-voorbeeld gewisseld naar camera %1");
     return source;
 }
