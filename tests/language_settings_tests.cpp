@@ -46,5 +46,11 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Zoom timeline in")) == QStringLiteral("Tijdlijn inzoomen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Master output muted")) == QStringLiteral("Masteruitgang gedempt"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Timeline Markers")) == QStringLiteral("Timeline Markers"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Export Settings")) == QStringLiteral("Exportinstellingen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Resolution:")) == QStringLiteral("Resolutie:"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel Export")) == QStringLiteral("Export annuleren"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Export Complete")) == QStringLiteral("Export voltooid"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("MP4 export started")) == QStringLiteral("MP4-export gestart"));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Export Settings")) == QStringLiteral("Export Settings"));
     return 0;
 }

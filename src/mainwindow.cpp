@@ -5646,16 +5646,19 @@ void MainWindow::updateWindowTitle()
 
 void MainWindow::exportVideo()
 {
+    const QString language = qApp->property("kadrisLanguage").toString();
+    const auto tr = [&language](const QString &source) {
+        return KadrisLanguage::uiText(language, source);
+    };
     if (m_exportProcess) {
-        statusBar()->showMessage("An export is already running", 3500);
+        statusBar()->showMessage(tr("An export is already running"), 3500);
         return;
     }
 
     const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
     if (ffmpeg.isEmpty()) {
-        QMessageBox::warning(this, "Export Video",
-            "FFmpeg was not found. Install FFmpeg and add its folder to PATH, "
-            "then restart KadrisStudio.");
+        QMessageBox::warning(this, tr("Export Video"),
+            tr("FFmpeg was not found. Install FFmpeg and add its folder to PATH, then restart KadrisStudio."));
         return;
     }
 
@@ -5671,7 +5674,7 @@ void MainWindow::exportVideo()
 
     bool accepted = false;
     const QString selectedProfile = QInputDialog::getItem(
-        this, "Export Profiles", "Load an export profile:", profileNames, 0, false, &accepted);
+        this, tr("Export Profiles"), tr("Load an export profile:"), profileNames, 0, false, &accepted);
     if (!accepted) return;
 
     int profileWidth = 1920;
@@ -5704,7 +5707,7 @@ void MainWindow::exportVideo()
     };
     int resolutionIndex = profileWidth == 1280 ? 1 : (profileWidth == 3840 ? 2 : 0);
     const QString resolution = QInputDialog::getItem(
-        this, "Export Settings", "Resolution:", resolutions, resolutionIndex, false, &accepted);
+        this, tr("Export Settings"), tr("Resolution:"), resolutions, resolutionIndex, false, &accepted);
     if (!accepted) return;
 
     int width = 1920;
@@ -5723,7 +5726,7 @@ void MainWindow::exportVideo()
     };
     const int qualityIndex = profileCrf <= 20 ? 0 : (profileCrf >= 27 ? 2 : 1);
     const QString quality = QInputDialog::getItem(
-        this, "Export Settings", "Encoding quality:", qualityOptions, qualityIndex, false, &accepted);
+        this, tr("Export Settings"), tr("Encoding quality:"), qualityOptions, qualityIndex, false, &accepted);
     if (!accepted) return;
     int qualityCrf = profileCrf;
     QString encodingPreset = profilePreset;
@@ -5740,20 +5743,20 @@ void MainWindow::exportVideo()
     };
     const int bitrateIndex = audioBitrateOptions.indexOf(QString("%1 kbps").arg(profileAudioBitrate));
     const QString audioBitrate = QInputDialog::getItem(
-        this, "Export Audio Settings", "AAC audio bitrate:", audioBitrateOptions,
+        this, tr("Export Audio Settings"), tr("AAC audio bitrate:"), audioBitrateOptions,
         qMax(0, bitrateIndex), false, &accepted);
     if (!accepted) return;
     const int audioBitrateKbps = audioBitrate.section(' ', 0, 0).toInt();
 
     const QStringList audioSampleRateOptions = {"44.1 kHz", "48 kHz"};
     const QString audioSampleRate = QInputDialog::getItem(
-        this, "Export Audio Settings", "Audio sample rate:", audioSampleRateOptions,
+        this, tr("Export Audio Settings"), tr("Audio sample rate:"), audioSampleRateOptions,
         profileAudioSampleRate == 44100 ? 0 : 1, false, &accepted);
     if (!accepted) return;
     const int audioSampleRateHz = audioSampleRate.startsWith("44.1") ? 44100 : 48000;
 
     const QString newProfileName = QInputDialog::getText(
-        this, "Save Export Profile", "Save these settings as a profile? Enter a name (leave blank to skip):");
+        this, tr("Save Export Profile"), tr("Save these settings as a profile? Enter a name (leave blank to skip):"));
     if (!newProfileName.trimmed().isEmpty()) {
         settings.beginGroup(profileRoot + "/" + newProfileName.trimmed());
         settings.setValue("width", width);
@@ -5765,13 +5768,13 @@ void MainWindow::exportVideo()
         settings.endGroup();
         settings.sync();
         if (settings.status() != QSettings::NoError) {
-            QMessageBox::warning(this, "Export Profiles",
-                "The profile could not be saved to your user settings.");
+            QMessageBox::warning(this, tr("Export Profiles"),
+                tr("The profile could not be saved to your user settings."));
         }
     }
 
     QString outputPath = QFileDialog::getSaveFileName(
-        this, "Export Video", "KadrisStudio-Export.mp4",
+        this, tr("Export Video"), "KadrisStudio-Export.mp4",
         "MP4 Video (*.mp4)");
     if (outputPath.isEmpty()) return;
     if (QFileInfo(outputPath).suffix().compare("mp4", Qt::CaseInsensitive) != 0)
@@ -5784,8 +5787,8 @@ void MainWindow::exportVideo()
             m_sequenceFpsNumerator, m_sequenceFpsDenominator,
             outputPath, &arguments, &error, qualityCrf, encodingPreset,
             audioBitrateKbps, audioSampleRateHz)) {
-        QMessageBox::warning(this, "Export Video",
-            "The timeline cannot be exported yet:\n\n" + error);
+        QMessageBox::warning(this, tr("Export Video"),
+            tr("The timeline cannot be exported yet:") + "\n\n" + error);
         return;
     }
 
@@ -5808,16 +5811,16 @@ void MainWindow::exportVideo()
     m_exportProcess = process;
     m_exportCancelled = false;
     auto *progress = new QProgressDialog(
-        "Rendering your timeline to MP4… 0%", "Cancel Export", 0, 1000, this);
+        tr("Rendering your timeline to MP4… 0%"), tr("Cancel Export"), 0, 1000, this);
     m_exportProgress = progress;
-    progress->setWindowTitle("KadrisStudio Export");
+    progress->setWindowTitle(tr("KadrisStudio Export"));
     progress->setWindowModality(Qt::WindowModal);
     progress->setMinimumDuration(0);
     progress->setAutoClose(false);
     progress->setAutoReset(false);
     connect(progress, &QProgressDialog::canceled, this, [this, process]() {
         m_exportCancelled = true;
-        statusBar()->showMessage("Cancelling export…", 3000);
+        statusBar()->showMessage(tr("Cancelling export…"), 3000);
         process->kill();
     });
 
@@ -5850,7 +5853,7 @@ void MainWindow::exportVideo()
                     }
                 } else if (line == "progress=end") {
                     progress->setValue(1000);
-                    progress->setLabelText("Rendering your timeline to MP4… 100%");
+                    progress->setLabelText(tr("Rendering your timeline to MP4… 100%"));
                 }
 
                 if (renderedUs >= 0) {
@@ -5859,7 +5862,7 @@ void MainWindow::exportVideo()
                         (renderedUs * 1000) / qMax<qint64>(1, totalUs)), 999);
                     progress->setValue(value);
                     progress->setLabelText(
-                        QString("Rendering your timeline to MP4… %1%").arg(value / 10.0, 0, 'f', 1));
+                        tr("Rendering your timeline to MP4… %1%").arg(value / 10.0, 0, 'f', 1));
                 }
             }
         });
@@ -5915,11 +5918,11 @@ void MainWindow::exportVideo()
             if (cancelled) {
                 QFile::remove(outputPath);
                 statusBar()->showMessage(
-                    "Export cancelled — incomplete output file removed", 6000);
+                    tr("Export cancelled — incomplete output file removed"), 6000);
             } else if (succeeded) {
-                QMessageBox::information(this, "Export Complete",
-                    "Your video was exported successfully:\n\n" + outputPath);
-                statusBar()->showMessage("MP4 export completed", 5000);
+                QMessageBox::information(this, tr("Export Complete"),
+                    tr("Your video was exported successfully:") + "\n\n" + outputPath);
+                statusBar()->showMessage(tr("MP4 export completed"), 5000);
             } else {
                 QFile::remove(outputPath);
                 const QString detail = !verificationError.isEmpty()
@@ -5927,8 +5930,8 @@ void MainWindow::exportVideo()
                     : (diagnostics.isEmpty()
                         ? QString("FFmpeg exited with code %1.").arg(exitCode)
                         : diagnostics.right(2500));
-                QMessageBox::warning(this, "Export Failed",
-                    "The video could not be exported. Any incomplete output file was removed.\n\n"
+                QMessageBox::warning(this, tr("Export Failed"),
+                    tr("The video could not be exported. Any incomplete output file was removed.") + "\n\n"
                     + detail);
             }
         });
@@ -5942,8 +5945,8 @@ void MainWindow::exportVideo()
             m_exportProcess = nullptr;
             process->deleteLater();
             progress->deleteLater();
-            QMessageBox::warning(this, "Export Failed",
-                "FFmpeg could not be started:\n\n" + detail);
+            QMessageBox::warning(this, tr("Export Failed"),
+                tr("FFmpeg could not be started:") + "\n\n" + detail);
         });
 
     process->setProgram(ffmpeg);
@@ -5952,5 +5955,5 @@ void MainWindow::exportVideo()
     if (!process->waitForStarted(1500)) {
         if (process->error() == QProcess::FailedToStart) return;
     }
-    statusBar()->showMessage("MP4 export started", 4000);
+    statusBar()->showMessage(tr("MP4 export started"), 4000);
 }
