@@ -3049,8 +3049,6 @@ void MainWindow::buildMenus()
                 menuBar()->clear();
                 buildMenus();
             });
-            for (QAction *languageAction : languageMenu->actions())
-                languageAction->setChecked(languageAction->data().toString() == value);
             statusBar()->showMessage(
                 resolved == QStringLiteral("nl")
                     ? QStringLiteral("Taalvoorkeur opgeslagen. De taal is direct gewijzigd.")
