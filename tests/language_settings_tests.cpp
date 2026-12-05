@@ -58,5 +58,8 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Collect Project Media")) == QStringLiteral("Projectmedia verzamelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Autosave failed — the original project is unchanged")) == QStringLiteral("Automatisch opslaan mislukt — het oorspronkelijke project is ongewijzigd"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Collect Project Media")) == QStringLiteral("Collect Project Media"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Relink All Missing Media...")) == QStringLiteral("Alle ontbrekende media opnieuw koppelen..."));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("No missing media files were found")) == QStringLiteral("Er zijn geen ontbrekende mediabestanden gevonden"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Automatically relinked %1 missing media file(s); %2 ambiguous match(es) skipped. Save the project to keep changes.")).arg(3).arg(1) == QStringLiteral("3 ontbrekende mediabestand(en) automatisch opnieuw gekoppeld; 1 onduidelijke overeenkomst(en) overgeslagen. Sla het project op om wijzigingen te bewaren."));
     return 0;
 }

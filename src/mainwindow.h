@@ -52,6 +52,7 @@ private slots:
     void openRecoveryCenter();
     void importMedia();
     void relinkSelectedMedia();
+    void relinkMissingMedia();
     void collectProjectMedia();
     void exportVideo();
     void setSequenceFrameRate();

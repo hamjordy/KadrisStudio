@@ -3932,6 +3932,8 @@ void MainWindow::buildMenus()
     auto *relinkAction = media->addAction(uiText("&Relink Selected Media..."));
     relinkAction->setShortcut(QKeySequence("Ctrl+Shift+R"));
     connect(relinkAction, &QAction::triggered, this, &MainWindow::relinkSelectedMedia);
+    auto *relinkMissingAction = media->addAction(uiText("Relink All Missing Media..."));
+    connect(relinkMissingAction, &QAction::triggered, this, &MainWindow::relinkMissingMedia);
     media->addSeparator();
     auto *collectMediaAction = media->addAction(uiText("&Collect Project Media..."));
     collectMediaAction->setToolTip("Copy all referenced media into a Media folder beside the project");
@@ -4785,6 +4787,68 @@ void MainWindow::relinkSelectedMedia()
     statusBar()->showMessage(
         uiText("Media relinked. Updated %1 timeline clip(s). Save the project to keep this change.")
             .arg(updatedClips), 7000);
+}
+
+
+void MainWindow::relinkMissingMedia()
+{
+    QStringList missingPaths;
+    for (const QString &path : m_mediaPaths) {
+        if (!QFileInfo::exists(path))
+            missingPaths.append(path);
+    }
+    if (missingPaths.isEmpty()) {
+        statusBar()->showMessage(uiText("No missing media files were found"), 4000);
+        return;
+    }
+
+    const QString folder = QFileDialog::getExistingDirectory(
+        this, uiText("Find Missing Media"), m_projectPath.isEmpty()
+            ? QString() : QFileInfo(m_projectPath).absolutePath());
+    if (folder.isEmpty()) return;
+
+    QHash<QString, QStringList> candidates;
+    QDirIterator iterator(folder, QDir::Files, QDirIterator::Subdirectories);
+    while (iterator.hasNext()) {
+        const QString candidate = iterator.next();
+        candidates[QFileInfo(candidate).fileName().toCaseFolded()].append(candidate);
+    }
+
+    int relinked = 0;
+    int ambiguous = 0;
+    for (const QString &oldPath : missingPaths) {
+        const QString key = QFileInfo(oldPath).fileName().toCaseFolded();
+        const QStringList matches = candidates.value(key);
+        if (matches.size() != 1) {
+            if (matches.size() > 1) ++ambiguous;
+            continue;
+        }
+
+        const QString newPath = matches.constFirst();
+        if (m_sequencePlaying) stopSequencePlayback(false);
+        m_timeline->replaceMediaPath(oldPath, newPath);
+        for (int i = 0; i < m_mediaPaths.size(); ++i) {
+            if (m_mediaPaths.at(i) == oldPath) m_mediaPaths[i] = newPath;
+        }
+        for (int row = 0; row < m_mediaList->topLevelItemCount(); ++row) {
+            QTreeWidgetItem *folderItem = m_mediaList->topLevelItem(row);
+            for (int child = 0; child < folderItem->childCount(); ++child) {
+                QTreeWidgetItem *mediaItem = folderItem->child(child);
+                if (mediaItem->data(0, Qt::UserRole).toString() != oldPath) continue;
+                const QFileInfo info(newPath);
+                mediaItem->setText(0, info.fileName());
+                mediaItem->setText(1, info.suffix().toUpper());
+                mediaItem->setData(0, Qt::UserRole, newPath);
+                mediaItem->setToolTip(0, newPath);
+            }
+        }
+        ++relinked;
+    }
+
+    if (relinked > 0) m_projectDirty = true;
+    statusBar()->showMessage(
+        uiText("Automatically relinked %1 missing media file(s); %2 ambiguous match(es) skipped. Save the project to keep changes.")
+            .arg(relinked).arg(ambiguous), 8000);
 }
 
 void MainWindow::addMediaPath(const QString &path)

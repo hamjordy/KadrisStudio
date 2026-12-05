@@ -360,6 +360,10 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("The recovery file could not be opened and will be discarded.")) return QStringLiteral("Het herstelbestand kon niet worden geopend en wordt verwijderd.");
     if (source == QStringLiteral("Project saved")) return QStringLiteral("Project opgeslagen");
     if (source == QStringLiteral("Unsaved session recovery restored")) return QStringLiteral("Niet-opgeslagen sessie hersteld");
+    if (source == QStringLiteral("Relink All Missing Media...")) return QStringLiteral("Alle ontbrekende media opnieuw koppelen...");
+    if (source == QStringLiteral("No missing media files were found")) return QStringLiteral("Er zijn geen ontbrekende mediabestanden gevonden");
+    if (source == QStringLiteral("Find Missing Media")) return QStringLiteral("Ontbrekende media zoeken");
+    if (source == QStringLiteral("Automatically relinked %1 missing media file(s); %2 ambiguous match(es) skipped. Save the project to keep changes.")) return QStringLiteral("%1 ontbrekende mediabestand(en) automatisch opnieuw gekoppeld; %2 onduidelijke overeenkomst(en) overgeslagen. Sla het project op om wijzigingen te bewaren.");
     if (source == QStringLiteral("Import Media")) return QStringLiteral("Media importeren");
     if (source == QStringLiteral("Imported %1 media item(s)")) return QStringLiteral("%1 media-item(s) geïmporteerd");
     if (source == QStringLiteral("Select a media item to relink first")) return QStringLiteral("Selecteer eerst een media-item om opnieuw te koppelen");
