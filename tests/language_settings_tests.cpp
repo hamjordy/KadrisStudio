@@ -40,5 +40,11 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("KEYFRAME INTERPOLATION")) == QStringLiteral("KEYFRAME-INTERPOLATIE"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Warm Cinematic")) == QStringLiteral("Warm filmisch"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Opacity: 100%")) == QStringLiteral("Opacity: 100%"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Split at playhead")) == QStringLiteral("Splitsen bij afspeelkop"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Timeline Markers")) == QStringLiteral("Tijdlijnmarkeringen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("RESET PEAKS")) == QStringLiteral("PIEKEN RESETTEN"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Zoom timeline in")) == QStringLiteral("Tijdlijn inzoomen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Master output muted")) == QStringLiteral("Masteruitgang gedempt"));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Timeline Markers")) == QStringLiteral("Timeline Markers"));
     return 0;
 }

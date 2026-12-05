@@ -270,6 +270,31 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Control 2 X")) return QStringLiteral("Controlepunt 2 X");
     if (source == QStringLiteral("Control 2 Y")) return QStringLiteral("Controlepunt 2 Y");
     if (source == QStringLiteral("Adjust the cubic Bezier curve control point. X is normalized 0–1; Y allows overshoot.")) return QStringLiteral("Pas het controlepunt van de kubische Bézier-curve aan. X loopt van 0–1; Y mag buiten het bereik vallen.");
+    if (source == QStringLiteral("Split at playhead")) return QStringLiteral("Splitsen bij afspeelkop");
+    if (source == QStringLiteral("Delete clip")) return QStringLiteral("Clip verwijderen");
+    if (source == QStringLiteral("Drag to move  •  trim edges  •  click to seek")) return QStringLiteral("Sleep om te verplaatsen  •  randen om bij te snijden  •  klik om te zoeken");
+    if (source == QStringLiteral("ZOOM")) return QStringLiteral("ZOOM");
+    if (source == QStringLiteral("Timeline Markers")) return QStringLiteral("Tijdlijnmarkeringen");
+    if (source == QStringLiteral("Remove Marker")) return QStringLiteral("Markering verwijderen");
+    if (source == QStringLiteral("MASTER")) return QStringLiteral("MASTER");
+    if (source == QStringLiteral("RESET PEAKS")) return QStringLiteral("PIEKEN RESETTEN");
+    if (source == QStringLiteral("Master level: -60 dB to 0 dB")) return QStringLiteral("Masterniveau: -60 dB tot 0 dB");
+    if (source == QStringLiteral("Mute the complete master output")) return QStringLiteral("Demp de volledige masteruitgang");
+    if (source == QStringLiteral("Clear Peak Hold and clipping warnings on all audio tracks")) return QStringLiteral("Wis piekvasthouding en clippingwaarschuwingen op alle audiosporen");
+    if (source == QStringLiteral("Master output muted")) return QStringLiteral("Masteruitgang gedempt");
+    if (source == QStringLiteral("Master output unmuted")) return QStringLiteral("Masteruitgang niet gedempt");
+    if (source == QStringLiteral("All audio peak meters reset")) return QStringLiteral("Alle audiopiekmeters gereset");
+    if (source == QStringLiteral("Zoom timeline out")) return QStringLiteral("Tijdlijn uitzoomen");
+    if (source == QStringLiteral("Reset timeline zoom")) return QStringLiteral("Tijdlijnzoom herstellen");
+    if (source == QStringLiteral("Zoom timeline in")) return QStringLiteral("Tijdlijn inzoomen");
+    if (source == QStringLiteral("Drag a clip to move it, drag either edge to trim, or click the ruler to position the playhead.")) return QStringLiteral("Sleep een clip om deze te verplaatsen, sleep een rand om bij te snijden of klik op de liniaal om de afspeelkop te plaatsen.");
+    if (source == QStringLiteral("Double-click a marker to move the playhead to it; right-click to remove it")) return QStringLiteral("Dubbelklik op een markering om de afspeelkop ernaartoe te verplaatsen; klik met rechts om deze te verwijderen");
+    if (source == QStringLiteral("Timeline marker removed")) return QStringLiteral("Tijdlijnmarkering verwijderd");
+    if (source == QStringLiteral("Place the playhead inside the selected clip to split it")) return QStringLiteral("Plaats de afspeelkop in de geselecteerde clip om deze te splitsen");
+    if (source == QStringLiteral("Clip split at playhead")) return QStringLiteral("Clip gesplitst bij afspeelkop");
+    if (source == QStringLiteral("Select a timeline clip first")) return QStringLiteral("Selecteer eerst een clip op de tijdlijn");
+    if (source == QStringLiteral("Timeline clip deleted")) return QStringLiteral("Tijdlijnclip verwijderd");
+    if (source == QStringLiteral("Multicam preview switched to Camera %1")) return QStringLiteral("Multicam-voorbeeld gewisseld naar camera %1");
     return source;
 }
 
