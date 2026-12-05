@@ -5818,7 +5818,7 @@ void MainWindow::exportVideo()
     progress->setMinimumDuration(0);
     progress->setAutoClose(false);
     progress->setAutoReset(false);
-    connect(progress, &QProgressDialog::canceled, this, [this, process]() {
+    connect(progress, &QProgressDialog::canceled, this, [this, process, tr]() {
         m_exportCancelled = true;
         statusBar()->showMessage(tr("Cancelling export…"), 3000);
         process->kill();
