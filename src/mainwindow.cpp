@@ -252,6 +252,13 @@ void applyLanguageToWidgetTree(QWidget *root, const QString &language)
     }
 }
 
+
+QString uiText(const QString &source)
+{
+    return KadrisLanguage::uiText(
+        qApp->property("kadrisLanguage").toString(), source);
+}
+
 }
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
@@ -4007,7 +4014,7 @@ void MainWindow::openProject()
         recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
     if (recoveryAvailable) {
         const auto choice = QMessageBox::question(this, uiText("Recover Project"),
-            uiText("A newer autosave was found for this project?"),
+            uiText("A newer autosave was found for this project. Recover it?"),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
         if (choice == QMessageBox::Yes) {
             if (readProject(recoveryPath)) {
