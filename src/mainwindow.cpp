@@ -63,6 +63,7 @@
 #include <QProcess>
 #include <QProgressDialog>
 #include <QProgressBar>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -3955,9 +3956,7 @@ void MainWindow::buildMenus()
             ? uiText("None") : m_recentlyRelinkedMedia.join(QStringLiteral("\\n")));
         const QString summary = uiText("Media health: %1 available, %2 missing, %3 relinked this session.")
             .arg(available.size()).arg(missing.size()).arg(m_recentlyRelinkedMedia.size());
-        QMessageBox::information(this, uiText("Media Health Report"), summary,
-            QMessageBox::Ok, QMessageBox::Ok);
-        // Keep the full inventory available in a dedicated details dialog.
+        // Show the complete inventory in a scrollable report dialog.
         QDialog report(this);
         report.setWindowTitle(uiText("Media Health Report"));
         report.resize(760, 520);
