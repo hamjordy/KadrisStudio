@@ -3971,7 +3971,7 @@ void MainWindow::newProject()
 {
     stopSequencePlayback(true);
     if (!m_mediaPaths.isEmpty()
-        && QMessageBox::question(this, "New Project", "Discard the current project state?")
+        && QMessageBox::question(this, uiText("New Project"), uiText("Discard the current project state?"))
             != QMessageBox::Yes) return;
     QFile::remove(untitledRecoveryPath());
     m_projectPath.clear();
@@ -3989,16 +3989,16 @@ void MainWindow::newProject()
     m_projectDirty = false;
     m_player->stop();
     m_player->setSource(QUrl());
-    m_sourceLabel->setText("No source loaded");
-    m_inspectorLabel->setText("New empty project. Import media to begin.");
+    m_sourceLabel->setText(uiText("No source loaded"));
+    m_inspectorLabel->setText(uiText("New empty project. Import media to begin."));
     updateWindowTitle();
-    statusBar()->showMessage("New project created", 4000);
+    statusBar()->showMessage(uiText("New project created"), 4000);
 }
 
 void MainWindow::openProject()
 {
     const QString path = QFileDialog::getOpenFileName(
-        this, "Open Kadris Project", {}, "Kadris Projects (*.kadris);;JSON Files (*.json)");
+        this, uiText("Open Kadris Project"), {}, "Kadris Projects (*.kadris);;JSON Files (*.json)");
     if (path.isEmpty()) return;
     const QString recoveryPath = path + ".autosave";
     const QFileInfo originalInfo(path);
@@ -4006,8 +4006,8 @@ void MainWindow::openProject()
     const bool recoveryAvailable = KadrisProject::isRecoveryNewer(
         recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
     if (recoveryAvailable) {
-        const auto choice = QMessageBox::question(this, "Recover Project",
-            "A newer autosave was found for this project. Recover it?",
+        const auto choice = QMessageBox::question(this, uiText("Recover Project"),
+            uiText("A newer autosave was found for this project?"),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
         if (choice == QMessageBox::Yes) {
             if (readProject(recoveryPath)) {
@@ -4020,12 +4020,12 @@ void MainWindow::openProject()
                     "Recovered the latest autosave — save the project to keep these changes", 7000);
                 return;
             }
-            QMessageBox::warning(this, "Recover Project",
-                "The autosave could not be opened. The original project will be opened instead.");
+            QMessageBox::warning(this, uiText("Recover Project"),
+                uiText("The autosave could not be opened. The original project will be opened instead."));
         }
     }
     if (!readProject(path))
-        QMessageBox::warning(this, "Open Project", "This file is not a valid Kadris project.");
+        QMessageBox::warning(this, uiText("Open Project"), uiText("This file is not a valid Kadris project."));
 }
 
 void MainWindow::openRecentProject(const QString &path)
@@ -4035,8 +4035,8 @@ void MainWindow::openRecentProject(const QString &path)
         QStringList recent = settings.value("RecentProjects").toStringList();
         recent.removeAll(path);
         settings.setValue("RecentProjects", recent);
-        QMessageBox::information(this, "Recent Project",
-            "This project could not be found. It has been removed from the recent list.");
+        QMessageBox::information(this, uiText("Recent Project"),
+            uiText("This project could not be found. It has been removed from the recent list."));
         showWelcomeScreen();
         return;
     }
@@ -4073,7 +4073,7 @@ void MainWindow::saveProject()
 {
     if (m_projectPath.isEmpty()) { saveProjectAs(); return; }
     if (!writeProject(m_projectPath)) {
-        QMessageBox::warning(this, "Save Project", "The project could not be saved.");
+        QMessageBox::warning(this, uiText("Save Project"), uiText("The project could not be saved."));
         return;
     }
     QFile::remove(m_projectPath + ".autosave");
@@ -4114,8 +4114,8 @@ void MainWindow::recoverUntitledProject()
     const QString recoveryPath = untitledRecoveryPath();
     if (!QFileInfo::exists(recoveryPath)) return;
 
-    const auto choice = QMessageBox::question(this, "Recover Unsaved Session",
-        "KadrisStudio found an autosaved session that was never saved as a project. Recover it?",
+    const auto choice = QMessageBox::question(this, uiText("Recover Unsaved Session"),
+        uiText("KadrisStudio found an autosaved session that was never saved as a project. Recover it?"),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
     if (choice == QMessageBox::No) {
         QFile::remove(recoveryPath);
@@ -4129,10 +4129,10 @@ void MainWindow::recoverUntitledProject()
         m_projectDirty = true;
         updateWindowTitle();
         statusBar()->showMessage(
-            "Recovered unsaved session — use Save As to keep this project", 7000);
+            uiText("Recovered unsaved session — use Save As to keep this project"), 7000);
     } else {
-        QMessageBox::warning(this, "Recover Unsaved Session",
-            "The recovery file could not be opened and will be discarded.");
+        QMessageBox::warning(this, uiText("Recover Unsaved Session"),
+            uiText("The recovery file could not be opened and will be discarded."));
         QFile::remove(recoveryPath);
     }
 }
