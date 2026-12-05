@@ -3045,6 +3045,10 @@ void MainWindow::buildMenus()
                 value, KadrisLanguage::systemLanguage());
             qApp->setProperty("kadrisLanguage", resolved);
             applyLanguageToWidgetTree(this, resolved);
+            QTimer::singleShot(0, this, [this]() {
+                menuBar()->clear();
+                buildMenus();
+            });
             for (QAction *languageAction : languageMenu->actions())
                 languageAction->setChecked(languageAction->data().toString() == value);
             statusBar()->showMessage(
