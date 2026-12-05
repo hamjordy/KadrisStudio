@@ -4275,8 +4275,8 @@ void MainWindow::openRecoveryCenter()
 void MainWindow::collectProjectMedia()
 {
     if (m_projectPath.isEmpty()) {
-        const auto choice = QMessageBox::question(this, "Collect Project Media",
-            "Save this project before collecting its media?",
+        const auto choice = QMessageBox::question(this, uiText("Collect Project Media"),
+            uiText("Save this project before collecting its media?"),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
         if (choice != QMessageBox::Yes) return;
         saveProjectAs();
@@ -4286,8 +4286,7 @@ void MainWindow::collectProjectMedia()
     const QString projectFolder = QFileInfo(m_projectPath).absolutePath();
     const QString mediaFolder = QDir(projectFolder).filePath("Media");
     if (QMessageBox::question(this, "Collect Project Media",
-            QString("Copy every available media file used by this project into:\n%1\n\n"
-                    "The project references will then be updated and the project saved.")
+            uiText("Copy every available media file used by this project into:\n%1\n\nThe project references will then be updated and the project saved.")
                 .arg(QDir::toNativeSeparators(mediaFolder)),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
         return;
@@ -4306,11 +4305,11 @@ void MainWindow::collectProjectMedia()
             referencedPaths, mediaFolder, &pathMap, &missingFiles, &error)) {
         QString details = error;
         if (!missingFiles.isEmpty()) {
-            details += "\n\nMissing files:";
+            details += "\n\n" + uiText("Missing files") + ":";
             for (const QString &missing : missingFiles)
                 details += "\n• " + missing;
         }
-        QMessageBox::warning(this, "Collect Project Media", details);
+        QMessageBox::warning(this, uiText("Collect Project Media"), details);
         return;
     }
 
@@ -4334,12 +4333,12 @@ void MainWindow::collectProjectMedia()
     saveProject();
     if (m_projectDirty) {
         statusBar()->showMessage(
-            "Media was copied, but the project could not be saved. Save the project to keep the new references.",
+            uiText("Media was copied, but the project could not be saved. Save the project to keep the new references."),
             8000);
         return;
     }
     statusBar()->showMessage(
-        QString("Collected %1 unique media file(s) into the project Media folder")
+        uiText("Collected %1 unique media file(s) into the project Media folder")
             .arg(pathMap.size()), 6000);
 }
 
@@ -4352,7 +4351,7 @@ void MainWindow::autosaveProject()
     if (originalPath.isEmpty()) {
         const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         if (!QDir().mkpath(appData)) {
-            statusBar()->showMessage("Autosave failed — could not create the recovery folder", 6000);
+            statusBar()->showMessage(uiText("Autosave failed — could not create the recovery folder"), 6000);
             return;
         }
         recoveryPath = untitledRecoveryPath();
@@ -4363,7 +4362,7 @@ void MainWindow::autosaveProject()
     if (!writeProject(recoveryPath)) {
         m_projectPath = originalPath;
         updateWindowTitle();
-        statusBar()->showMessage("Autosave failed — the original project is unchanged", 6000);
+        statusBar()->showMessage(uiText("Autosave failed — the original project is unchanged"), 6000);
         return;
     }
 
@@ -4372,7 +4371,7 @@ void MainWindow::autosaveProject()
     // not a user save and must never make the window appear fully saved.
     m_projectPath = originalPath;
     updateWindowTitle();
-    statusBar()->showMessage("Crash-recovery autosave created — project still has unsaved changes", 3500);
+    statusBar()->showMessage(uiText("Crash-recovery autosave created — project still has unsaved changes"), 3500);
 }
 
 bool MainWindow::createProjectBackup(const QString &path)
@@ -4387,7 +4386,7 @@ bool MainWindow::createProjectBackup(const QString &path)
     const QString backupPath = QDir(projectInfo.absolutePath()).filePath(
         projectInfo.completeBaseName() + ".backup-" + timestamp + ".kadris");
     if (!QFile::copy(path, backupPath)) {
-        statusBar()->showMessage("Could not create a backup of the existing project — save cancelled", 8000);
+        statusBar()->showMessage(uiText("Could not create a backup of the existing project — save cancelled"), 8000);
         return false;
     }
 
@@ -4400,7 +4399,7 @@ bool MainWindow::createProjectBackup(const QString &path)
         backupPaths.append(file.absoluteFilePath());
     for (const QString &oldestPath : KadrisProject::backupPathsToPrune(backupPaths, 10)) {
         if (!QFile::remove(oldestPath)) {
-            statusBar()->showMessage("Project backup created, but an old backup could not be pruned", 6000);
+            statusBar()->showMessage(uiText("Project backup created, but an old backup could not be pruned"), 6000);
             break;
         }
     }
@@ -4746,28 +4745,28 @@ void MainWindow::redoTimelineEdit()
 void MainWindow::importMedia()
 {
     const QStringList paths = QFileDialog::getOpenFileNames(
-        this, "Import Media", {},
+        this, uiText("Import Media"), {},
         "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.png *.jpg *.jpeg *.tif *.tiff *.bmp);;All Files (*.*)");
     for (const QString &path : paths) addMediaPath(path);
     if (!paths.isEmpty())
-        statusBar()->showMessage(QString("Imported %1 media item(s)").arg(paths.size()), 5000);
+        statusBar()->showMessage(uiText("Imported %1 media item(s)").arg(paths.size()), 5000);
 }
 
 void MainWindow::relinkSelectedMedia()
 {
     QTreeWidgetItem *item = m_mediaList->currentItem();
     if (!item) {
-        statusBar()->showMessage("Select a media item to relink first", 3500);
+        statusBar()->showMessage(uiText("Select a media item to relink first"), 3500);
         return;
     }
 
     const QString oldPath = item->data(0, Qt::UserRole).toString();
     const QString selectedPath = QFileDialog::getOpenFileName(
-        this, "Relink Media", QFileInfo(oldPath).absolutePath(),
+        this, uiText("Relink Media"), QFileInfo(oldPath).absolutePath(),
         "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.png *.jpg *.jpeg *.tif *.tiff *.bmp);;All Files (*.*)");
     if (selectedPath.isEmpty()) return;
     if (!QFileInfo::exists(selectedPath)) {
-        QMessageBox::warning(this, "Relink Media", "The selected file does not exist.");
+        QMessageBox::warning(this, uiText("Relink Media"), uiText("The selected file does not exist."));
         return;
     }
 
@@ -4784,7 +4783,7 @@ void MainWindow::relinkSelectedMedia()
     item->setToolTip(0, selectedPath);
 
     statusBar()->showMessage(
-        QString("Media relinked. Updated %1 timeline clip(s). Save the project to keep this change.")
+        uiText("Media relinked. Updated %1 timeline clip(s). Save the project to keep this change.")
             .arg(updatedClips), 7000);
 }
 

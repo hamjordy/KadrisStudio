@@ -360,6 +360,23 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("The recovery file could not be opened and will be discarded.")) return QStringLiteral("Het herstelbestand kon niet worden geopend en wordt verwijderd.");
     if (source == QStringLiteral("Project saved")) return QStringLiteral("Project opgeslagen");
     if (source == QStringLiteral("Unsaved session recovery restored")) return QStringLiteral("Niet-opgeslagen sessie hersteld");
+    if (source == QStringLiteral("Import Media")) return QStringLiteral("Media importeren");
+    if (source == QStringLiteral("Imported %1 media item(s)")) return QStringLiteral("%1 media-item(s) geïmporteerd");
+    if (source == QStringLiteral("Select a media item to relink first")) return QStringLiteral("Selecteer eerst een media-item om opnieuw te koppelen");
+    if (source == QStringLiteral("Relink Media")) return QStringLiteral("Media opnieuw koppelen");
+    if (source == QStringLiteral("The selected file does not exist.")) return QStringLiteral("Het geselecteerde bestand bestaat niet.");
+    if (source == QStringLiteral("Media relinked. Updated %1 timeline clip(s). Save the project to keep this change.")) return QStringLiteral("Media opnieuw gekoppeld. %1 tijdlijnclip(s) bijgewerkt. Sla het project op om deze wijziging te bewaren.");
+    if (source == QStringLiteral("Collect Project Media")) return QStringLiteral("Projectmedia verzamelen");
+    if (source == QStringLiteral("Save this project before collecting its media?")) return QStringLiteral("Sla dit project op voordat je de media verzamelt?");
+    if (source == QStringLiteral("Copy every available media file used by this project into:\\n%1\\n\\nThe project references will then be updated and the project saved.")) return QStringLiteral("Kopieer alle beschikbare mediabestanden van dit project naar:\\n%1\\n\\nDe projectverwijzingen worden daarna bijgewerkt en het project wordt opgeslagen.");
+    if (source == QStringLiteral("Missing files")) return QStringLiteral("Ontbrekende bestanden");
+    if (source == QStringLiteral("Media was copied, but the project could not be saved. Save the project to keep the new references.")) return QStringLiteral("De media is gekopieerd, maar het project kon niet worden opgeslagen. Sla het project op om de nieuwe verwijzingen te bewaren.");
+    if (source == QStringLiteral("Collected %1 unique media file(s) into the project Media folder")) return QStringLiteral("%1 unieke mediabestand(en) verzameld in de mediamap van het project");
+    if (source == QStringLiteral("Autosave failed — could not create the recovery folder")) return QStringLiteral("Automatisch opslaan mislukt — de herstelmap kon niet worden aangemaakt");
+    if (source == QStringLiteral("Autosave failed — the original project is unchanged")) return QStringLiteral("Automatisch opslaan mislukt — het oorspronkelijke project is ongewijzigd");
+    if (source == QStringLiteral("Crash-recovery autosave created — project still has unsaved changes")) return QStringLiteral("Herstelkopie na crash aangemaakt — het project bevat nog niet-opgeslagen wijzigingen");
+    if (source == QStringLiteral("Could not create a backup of the existing project — save cancelled")) return QStringLiteral("Er kon geen back-up van het bestaande project worden gemaakt — opslaan geannuleerd");
+    if (source == QStringLiteral("Project backup created, but an old backup could not be pruned")) return QStringLiteral("Projectback-up gemaakt, maar een oude back-up kon niet worden verwijderd");
     if (source == QStringLiteral("Multicam preview switched to Camera %1")) return QStringLiteral("Multicam-voorbeeld gewisseld naar camera %1");
     return source;
 }

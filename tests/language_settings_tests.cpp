@@ -52,5 +52,11 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Export Complete")) == QStringLiteral("Export voltooid"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("MP4 export started")) == QStringLiteral("MP4-export gestart"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Export Settings")) == QStringLiteral("Export Settings"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Import Media")) == QStringLiteral("Media importeren"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Imported %1 media item(s)")).arg(4) == QStringLiteral("4 media-item(s) geïmporteerd"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Relink Media")) == QStringLiteral("Media opnieuw koppelen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Collect Project Media")) == QStringLiteral("Projectmedia verzamelen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Autosave failed — the original project is unchanged")) == QStringLiteral("Automatisch opslaan mislukt — het oorspronkelijke project is ongewijzigd"));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Collect Project Media")) == QStringLiteral("Collect Project Media"));
     return 0;
 }
