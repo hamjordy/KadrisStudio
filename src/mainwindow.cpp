@@ -3946,14 +3946,14 @@ void MainWindow::buildMenus()
         }
         QStringList details;
         details.append(uiText("Available media files"));
-        details.append(available.isEmpty() ? uiText("None") : available.join(QStringLiteral("\\n")));
+        details.append(available.isEmpty() ? uiText("None") : available.join(QStringLiteral("\n")));
         details.append(QString());
         details.append(uiText("Missing media files"));
-        details.append(missing.isEmpty() ? uiText("None") : missing.join(QStringLiteral("\\n")));
+        details.append(missing.isEmpty() ? uiText("None") : missing.join(QStringLiteral("\n")));
         details.append(QString());
         details.append(uiText("Relinked during this session"));
         details.append(m_recentlyRelinkedMedia.isEmpty()
-            ? uiText("None") : m_recentlyRelinkedMedia.join(QStringLiteral("\\n")));
+            ? uiText("None") : m_recentlyRelinkedMedia.join(QStringLiteral("\n")));
         const QString summary = uiText("Media health: %1 available, %2 missing, %3 relinked this session.")
             .arg(available.size()).arg(missing.size()).arg(m_recentlyRelinkedMedia.size());
         // Show the complete inventory in a scrollable report dialog.
@@ -3966,7 +3966,7 @@ void MainWindow::buildMenus()
         layout->addWidget(summaryLabel);
         auto *detailsView = new QPlainTextEdit(&report);
         detailsView->setReadOnly(true);
-        detailsView->setPlainText(details.join(QStringLiteral("\\n")));
+        detailsView->setPlainText(details.join(QStringLiteral("\n")));
         layout->addWidget(detailsView, 1);
         auto *closeButton = new QPushButton(uiText("Close"), &report);
         connect(closeButton, &QPushButton::clicked, &report, &QDialog::accept);
