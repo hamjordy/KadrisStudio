@@ -1,4 +1,13 @@
 #include "timelinewidget.h"
+#include "language_settings.h"
+
+#include <QApplication>
+
+static QString timelineText(const QString &source)
+{
+    const QString language = qApp ? qApp->property("kadrisLanguage").toString() : QStringLiteral("en");
+    return KadrisLanguage::uiText(language, source);
+}
 
 static double cubicBezier(double p1, double p2, double t)
 {
@@ -174,7 +183,7 @@ TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
     setAcceptDrops(true);
-    setToolTip("Ctrl+= = zoom in; Ctrl+- = zoom out; Ctrl+0 = reset zoom; Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate; Ctrl+K = split; Shift+Delete = ripple delete; Ctrl+Alt + drag = Slip Edit; Alt+Shift + drag = Slide Edit; Ctrl+Shift + drag edge = Rate Stretch; Alt + drag edge = Rolling Edit; track controls: T = target, L = lock, S = sync lock, M = mute");
+    setToolTip(timelineText("Ctrl+= = zoom in; Ctrl+- = zoom out; Ctrl+0 = reset zoom; Ctrl+A = select all; Ctrl+Shift+A = deselect; Ctrl+D = duplicate; Ctrl+K = split; Shift+Delete = ripple delete; Ctrl+Alt + drag = Slip Edit; Alt+Shift + drag = Slide Edit; Ctrl+Shift + drag edge = Rate Stretch; Alt + drag edge = Rolling Edit; track controls: T = target, L = lock, S = sync lock, M = mute"));
     setFocusPolicy(Qt::StrongFocus);
 }
 
@@ -275,7 +284,7 @@ void TimelineWidget::addMarker()
     }
     Marker marker;
     marker.timeMs = markerTime;
-    marker.label = QString("Marker %1").arg(m_markers.size() + 1);
+    marker.label = timelineText("Marker %1").arg(m_markers.size() + 1);
     m_markers.append(marker);
     update();
     emit markersChanged();
@@ -429,7 +438,7 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
             qMax<qint64>(0, static_cast<qint64>(item.value("timeMs").toDouble())));
         marker.label = item.value("label").toString();
         if (marker.label.isEmpty())
-            marker.label = QString("Marker %1").arg(m_markers.size() + 1);
+            marker.label = timelineText("Marker %1").arg(m_markers.size() + 1);
         m_markers.append(marker);
     }
     update();
@@ -3138,7 +3147,7 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
     p.fillRect(QRect(0, 0, width(), kHeaderHeight), QColor("#171e26"));
 
     p.setPen(QColor("#81909e"));
-    p.drawText(QRect(12, 0, 108, kHeaderHeight), Qt::AlignVCenter, "TRACKS");
+    p.drawText(QRect(12, 0, 108, kHeaderHeight), Qt::AlignVCenter, timelineText("TRACKS"));
 
     for (const Marker &marker : m_markers) {
         const int markerX = kTimelineStartX
@@ -3169,7 +3178,8 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
     }
 
     const QStringList tracks = {
-        "VIDEO 1", "VIDEO 2", "VIDEO 3", "AUDIO 1", "AUDIO 2"
+        timelineText("VIDEO 1"), timelineText("VIDEO 2"), timelineText("VIDEO 3"),
+        timelineText("AUDIO 1"), timelineText("AUDIO 2")
     };
     for (int track = 0; track < tracks.size(); ++track) {
         const int y = kTrackTop + track * (kTrackHeight + kTrackGap);
@@ -3250,7 +3260,8 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
                          bounds.height() - 6), outline);
 
         const QString name = clip.nestedSequence
-            ? QString("[NEST] %1 (%2 clips)").arg(clip.nestedName).arg(clip.nestedClips.size())
+            ? QString("[%1] %2 (%3 %4)").arg(timelineText("NEST"), clip.nestedName,
+                QString::number(clip.nestedClips.size()), timelineText("clips"))
             : QFileInfo(clip.path).fileName();
         const QString durationLabel = clip.durationKnown
             ? formatTime(clip.durationMs)
@@ -3436,7 +3447,7 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
             p.setPen(snapped ? QColor("#ffe5a8") : QColor("#f0ddff"));
             p.drawText(QRect(previewX + 8, laneTop, 130, kTrackHeight),
                        Qt::AlignVCenter,
-                       QString("%1 · %2").arg(snapped ? "SNAP" : "DROP",
+                       QString("%1 · %2").arg(timelineText(snapped ? "SNAP" : "DROP"),
                                                formatTime(previewStartMs)));
         }
     }
@@ -3450,7 +3461,7 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         p.setPen(QColor("#ffe5a8"));
         p.drawText(QRect(guideX + 7, kHeaderHeight + 3, 110, 18),
                    Qt::AlignLeft | Qt::AlignVCenter,
-                   QString("SNAP · %1").arg(formatTime(guideTimeMs)));
+                   QString("%1 · %2").arg(timelineText("SNAP"), formatTime(guideTimeMs)));
     }
 
     if (m_clips.isEmpty()) {

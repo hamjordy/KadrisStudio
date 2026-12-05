@@ -33,6 +33,20 @@ inline QString uiText(const QString &language, const QString &source)
     if (normalizeLanguage(language) != QStringLiteral("nl"))
         return source;
 
+    if (source == QStringLiteral("TRACKS")) return QStringLiteral("SPOREN");
+    if (source == QStringLiteral("VIDEO 1")) return QStringLiteral("VIDEO 1");
+    if (source == QStringLiteral("VIDEO 2")) return QStringLiteral("VIDEO 2");
+    if (source == QStringLiteral("VIDEO 3")) return QStringLiteral("VIDEO 3");
+    if (source == QStringLiteral("AUDIO 1")) return QStringLiteral("AUDIO 1");
+    if (source == QStringLiteral("AUDIO 2")) return QStringLiteral("AUDIO 2");
+    if (source == QStringLiteral("Marker %1")) return QStringLiteral("Markering %1");
+    if (source == QStringLiteral("NEST")) return QStringLiteral("NEST");
+    if (source == QStringLiteral("clips")) return QStringLiteral("clips");
+    if (source == QStringLiteral("SNAP")) return QStringLiteral("SNAP");
+    if (source == QStringLiteral("DROP")) return QStringLiteral("PLAATSEN");
+    if (source == QStringLiteral("Multicam Source")) return QStringLiteral("Multicam-bron");
+    if (source == QStringLiteral("Multicam: %1")) return QStringLiteral("Multicam: %1");
+    if (source == QStringLiteral("Nested Sequence %1")) return QStringLiteral("Geneste sequentie %1");
     if (source == QStringLiteral("&Settings")) return QStringLiteral("&Instellingen");
     if (source == QStringLiteral("Language")) return QStringLiteral("Taal");
     if (source == QStringLiteral("Follow Windows language")) return QStringLiteral("Windows-taal volgen");

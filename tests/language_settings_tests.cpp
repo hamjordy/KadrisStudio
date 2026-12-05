@@ -31,6 +31,9 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Import")) == QStringLiteral("Importeren"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Play Timeline")) == QStringLiteral("Tijdlijn afspelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("All media")) == QStringLiteral("Alle media"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("TRACKS")) == QStringLiteral("SPOREN"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Marker %1")).arg(3) == QStringLiteral("Markering 3"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Nested Sequence %1")).arg(2) == QStringLiteral("Geneste sequentie 2"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Import")) == QStringLiteral("Import"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("SOURCE INFORMATION")) == QStringLiteral("BRONINFORMATIE"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("EFFECTS BROWSER")) == QStringLiteral("EFFECTENBROWSER"));
