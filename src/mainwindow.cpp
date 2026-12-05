@@ -5647,7 +5647,7 @@ void MainWindow::updateWindowTitle()
 void MainWindow::exportVideo()
 {
     const QString language = qApp->property("kadrisLanguage").toString();
-    const auto tr = [&language](const QString &source) {
+    const auto tr = [language](const QString &source) {
         return KadrisLanguage::uiText(language, source);
     };
     if (m_exportProcess) {
@@ -5825,7 +5825,7 @@ void MainWindow::exportVideo()
     });
 
     connect(process, &QProcess::readyReadStandardOutput, this,
-        [process, progress, totalDurationMs, pending = QString()]() mutable {
+        [process, progress, totalDurationMs, tr, pending = QString()]() mutable {
             pending += QString::fromLocal8Bit(process->readAllStandardOutput());
             while (true) {
                 const int newline = pending.indexOf('\n');
@@ -5869,7 +5869,7 @@ void MainWindow::exportVideo()
 
     connect(process,
         qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
-        this, [this, process, progress, outputPath](
+        this, [this, process, progress, outputPath, tr](
                 int exitCode, QProcess::ExitStatus exitStatus) {
             const QString diagnostics =
                 QString::fromLocal8Bit(process->readAllStandardError()).trimmed();
@@ -5937,7 +5937,7 @@ void MainWindow::exportVideo()
         });
 
     connect(process, &QProcess::errorOccurred, this,
-        [this, process, progress](QProcess::ProcessError processError) {
+        [this, process, progress, tr](QProcess::ProcessError processError) {
             if (processError != QProcess::FailedToStart) return;
             const QString detail = process->errorString();
             progress->close();
