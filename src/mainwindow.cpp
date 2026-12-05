@@ -188,43 +188,66 @@ QString peakToLabel(float peak)
 
 void applyLanguageToWidgetTree(QWidget *root, const QString &language)
 {
-    if (!root || language == QStringLiteral("en")) return;
-    const auto translate = [&language](const QString &value) {
-        return KadrisLanguage::uiText(language, value);
+    if (!root) return;
+    const auto translated = [&language](QObject *object, const char *key,
+                                        const QString &current) {
+        const QByteArray propertyName(key);
+        if (!object->property(key).isValid())
+            object->setProperty(key, current);
+        return KadrisLanguage::uiText(
+            language, object->property(key).toString());
     };
     const auto widgets = root->findChildren<QWidget *>();
     for (QWidget *widget : widgets) {
         if (auto *button = qobject_cast<QAbstractButton *>(widget))
-            button->setText(translate(button->text()));
+            button->setText(translated(button, "_kadrisOriginalText", button->text()));
         if (auto *label = qobject_cast<QLabel *>(widget))
-            label->setText(translate(label->text()));
+            label->setText(translated(label, "_kadrisOriginalText", label->text()));
         if (auto *group = qobject_cast<QGroupBox *>(widget))
-            group->setTitle(translate(group->title()));
+            group->setTitle(translated(group, "_kadrisOriginalTitle", group->title()));
         if (auto *dock = qobject_cast<QDockWidget *>(widget))
-            dock->setWindowTitle(translate(dock->windowTitle()));
+            dock->setWindowTitle(translated(dock, "_kadrisOriginalTitle", dock->windowTitle()));
         if (auto *combo = qobject_cast<QComboBox *>(widget)) {
-            for (int i = 0; i < combo->count(); ++i)
-                combo->setItemText(i, translate(combo->itemText(i)));
+            for (int i = 0; i < combo->count(); ++i) {
+                const int role = Qt::UserRole + 73;
+                if (!combo->itemData(i, role).isValid())
+                    combo->setItemData(i, combo->itemText(i), role);
+                combo->setItemText(i, KadrisLanguage::uiText(
+                    language, combo->itemData(i, role).toString()));
+            }
         }
         if (auto *tree = qobject_cast<QTreeWidget *>(widget)) {
             if (tree->headerItem()) {
-                for (int i = 0; i < tree->columnCount(); ++i)
-                    tree->headerItem()->setText(i, translate(tree->headerItem()->text(i)));
+                for (int i = 0; i < tree->columnCount(); ++i) {
+                    const QByteArray key = QByteArray("_kadrisHeader_") + QByteArray::number(i);
+                    if (!tree->property(key.constData()).isValid())
+                        tree->setProperty(key.constData(), tree->headerItem()->text(i));
+                    tree->headerItem()->setText(i, KadrisLanguage::uiText(
+                        language, tree->property(key.constData()).toString()));
+                }
             }
         }
         if (auto *list = qobject_cast<QListWidget *>(widget)) {
-            for (int i = 0; i < list->count(); ++i)
-                list->item(i)->setText(translate(list->item(i)->text()));
+            for (int i = 0; i < list->count(); ++i) {
+                const int role = Qt::UserRole + 73;
+                if (!list->item(i)->data(role).isValid())
+                    list->item(i)->setData(role, list->item(i)->text());
+                list->item(i)->setText(KadrisLanguage::uiText(
+                    language, list->item(i)->data(role).toString()));
+            }
         }
         if (auto *edit = qobject_cast<QLineEdit *>(widget))
-            edit->setPlaceholderText(translate(edit->placeholderText()));
-        widget->setToolTip(translate(widget->toolTip()));
+            edit->setPlaceholderText(translated(edit, "_kadrisOriginalPlaceholder",
+                                                 edit->placeholderText()));
+        widget->setToolTip(translated(widget, "_kadrisOriginalToolTip",
+                                      widget->toolTip()));
     }
     for (QMenu *menu : root->findChildren<QMenu *>()) {
-        menu->setTitle(translate(menu->title()));
+        menu->setTitle(translated(menu, "_kadrisOriginalTitle", menu->title()));
         for (QAction *action : menu->actions()) {
-            action->setText(translate(action->text()));
-            action->setToolTip(translate(action->toolTip()));
+            action->setText(translated(action, "_kadrisOriginalText", action->text()));
+            action->setToolTip(translated(action, "_kadrisOriginalToolTip",
+                                          action->toolTip()));
         }
     }
 }
@@ -3010,6 +3033,7 @@ void MainWindow::buildMenus()
                                                     const QString &value) {
         auto *action = languageMenu->addAction(label);
         action->setCheckable(true);
+        action->setData(value);
         action->setChecked(value == activeLanguage
             && (value != QStringLiteral("auto")
                 || KadrisLanguage::systemLanguage() == activeLanguage));
@@ -3020,11 +3044,14 @@ void MainWindow::buildMenus()
             const QString resolved = KadrisLanguage::resolveLanguage(
                 value, KadrisLanguage::systemLanguage());
             qApp->setProperty("kadrisLanguage", resolved);
+            applyLanguageToWidgetTree(this, resolved);
+            for (QAction *languageAction : languageMenu->actions())
+                languageAction->setChecked(languageAction->data().toString() == value);
             statusBar()->showMessage(
-                value == QStringLiteral("auto")
-                    ? QStringLiteral("Language preference saved: follow Windows language. Translation coverage is being expanded.")
-                    : QStringLiteral("Language preference saved. Translation coverage is being expanded; restart KadrisStudio to apply startup language detection."),
-                7000);
+                resolved == QStringLiteral("nl")
+                    ? QStringLiteral("Taalvoorkeur opgeslagen. De taal is direct gewijzigd.")
+                    : QStringLiteral("Language preference saved. The interface language changed immediately."),
+                5000);
         });
     };
     addLanguageAction(uiText("Follow Windows language"), "auto");
