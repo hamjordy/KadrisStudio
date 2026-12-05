@@ -56,6 +56,9 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Imported %1 media item(s)")).arg(4) == QStringLiteral("4 media-item(s) geïmporteerd"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Relink Media")) == QStringLiteral("Media opnieuw koppelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Collect Project Media")) == QStringLiteral("Projectmedia verzamelen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Media Health Report")) == QStringLiteral("Media-statusrapport"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Missing media files")) == QStringLiteral("Ontbrekende mediabestanden"));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Media Health Report")) == QStringLiteral("Media Health Report"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Autosave failed — the original project is unchanged")) == QStringLiteral("Automatisch opslaan mislukt — het oorspronkelijke project is ongewijzigd"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Collect Project Media")) == QStringLiteral("Collect Project Media"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Relink All Missing Media...")) == QStringLiteral("Alle ontbrekende media opnieuw koppelen..."));

@@ -372,6 +372,13 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Relink Media")) return QStringLiteral("Media opnieuw koppelen");
     if (source == QStringLiteral("The selected file does not exist.")) return QStringLiteral("Het geselecteerde bestand bestaat niet.");
     if (source == QStringLiteral("Media relinked. Updated %1 timeline clip(s). Save the project to keep this change.")) return QStringLiteral("Media opnieuw gekoppeld. %1 tijdlijnclip(s) bijgewerkt. Sla het project op om deze wijziging te bewaren.");
+    if (source == QStringLiteral("Media Health Report...")) return QStringLiteral("Media-statusrapport...");
+    if (source == QStringLiteral("Media Health Report")) return QStringLiteral("Media-statusrapport");
+    if (source == QStringLiteral("Available media files")) return QStringLiteral("Beschikbare mediabestanden");
+    if (source == QStringLiteral("Missing media files")) return QStringLiteral("Ontbrekende mediabestanden");
+    if (source == QStringLiteral("Relinked during this session")) return QStringLiteral("Opnieuw gekoppeld tijdens deze sessie");
+    if (source == QStringLiteral("Media health: %1 available, %2 missing, %3 relinked this session.")) return QStringLiteral("Mediastatus: %1 beschikbaar, %2 ontbrekend, %3 opnieuw gekoppeld deze sessie.");
+    if (source == QStringLiteral("None")) return QStringLiteral("Geen");
     if (source == QStringLiteral("Collect Project Media")) return QStringLiteral("Projectmedia verzamelen");
     if (source == QStringLiteral("Save this project before collecting its media?")) return QStringLiteral("Sla dit project op voordat je de media verzamelt?");
     if (source == QStringLiteral("Copy every available media file used by this project into:\\n%1\\n\\nThe project references will then be updated and the project saved.")) return QStringLiteral("Kopieer alle beschikbare mediabestanden van dit project naar:\\n%1\\n\\nDe projectverwijzingen worden daarna bijgewerkt en het project wordt opgeslagen.");

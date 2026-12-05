@@ -103,6 +103,7 @@ private:
     QByteArray m_defaultWorkspaceState;
     QString m_projectPath;
     QStringList m_mediaPaths;
+    QStringList m_recentlyRelinkedMedia;
     QTreeWidget *m_mediaList = nullptr;
     QLabel *m_inspectorLabel = nullptr;
     QLabel *m_sourceLabel = nullptr;

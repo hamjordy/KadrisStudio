@@ -3934,6 +3934,46 @@ void MainWindow::buildMenus()
     connect(relinkAction, &QAction::triggered, this, &MainWindow::relinkSelectedMedia);
     auto *relinkMissingAction = media->addAction(uiText("Relink All Missing Media..."));
     connect(relinkMissingAction, &QAction::triggered, this, &MainWindow::relinkMissingMedia);
+    auto *mediaStatusAction = media->addAction(uiText("Media Health Report..."));
+    connect(mediaStatusAction, &QAction::triggered, this, [this]() {
+        QStringList available;
+        QStringList missing;
+        for (const QString &path : m_mediaPaths) {
+            const QString entry = QFileInfo(path).fileName() + QStringLiteral(" — ") + path;
+            if (QFileInfo::exists(path)) available.append(entry);
+            else missing.append(entry);
+        }
+        QStringList details;
+        details.append(uiText("Available media files"));
+        details.append(available.isEmpty() ? uiText("None") : available.join(QStringLiteral("\\n")));
+        details.append(QString());
+        details.append(uiText("Missing media files"));
+        details.append(missing.isEmpty() ? uiText("None") : missing.join(QStringLiteral("\\n")));
+        details.append(QString());
+        details.append(uiText("Relinked during this session"));
+        details.append(m_recentlyRelinkedMedia.isEmpty()
+            ? uiText("None") : m_recentlyRelinkedMedia.join(QStringLiteral("\\n")));
+        const QString summary = uiText("Media health: %1 available, %2 missing, %3 relinked this session.")
+            .arg(available.size()).arg(missing.size()).arg(m_recentlyRelinkedMedia.size());
+        QMessageBox::information(this, uiText("Media Health Report"), summary,
+            QMessageBox::Ok, QMessageBox::Ok);
+        // Keep the full inventory available in a dedicated details dialog.
+        QDialog report(this);
+        report.setWindowTitle(uiText("Media Health Report"));
+        report.resize(760, 520);
+        auto *layout = new QVBoxLayout(&report);
+        auto *summaryLabel = new QLabel(summary, &report);
+        summaryLabel->setWordWrap(true);
+        layout->addWidget(summaryLabel);
+        auto *detailsView = new QPlainTextEdit(&report);
+        detailsView->setReadOnly(true);
+        detailsView->setPlainText(details.join(QStringLiteral("\\n")));
+        layout->addWidget(detailsView, 1);
+        auto *closeButton = new QPushButton(uiText("Close"), &report);
+        connect(closeButton, &QPushButton::clicked, &report, &QDialog::accept);
+        layout->addWidget(closeButton);
+        report.exec();
+    });
     media->addSeparator();
     auto *collectMediaAction = media->addAction(uiText("&Collect Project Media..."));
     collectMediaAction->setToolTip("Copy all referenced media into a Media folder beside the project");
@@ -4783,6 +4823,8 @@ void MainWindow::relinkSelectedMedia()
     item->setText(1, info.suffix().toUpper());
     item->setData(0, Qt::UserRole, selectedPath);
     item->setToolTip(0, selectedPath);
+    m_recentlyRelinkedMedia.append(QFileInfo(oldPath).fileName()
+        + QStringLiteral(" → ") + selectedPath);
 
     statusBar()->showMessage(
         uiText("Media relinked. Updated %1 timeline clip(s). Save the project to keep this change.")
@@ -4856,6 +4898,8 @@ void MainWindow::relinkMissingMedia()
                 mediaItem->setToolTip(0, newPath);
             }
         }
+        m_recentlyRelinkedMedia.append(QFileInfo(oldPath).fileName()
+            + QStringLiteral(" → ") + newPath);
         ++relinked;
     }
 
