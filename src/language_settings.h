@@ -360,6 +360,8 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("The recovery file could not be opened and will be discarded.")) return QStringLiteral("Het herstelbestand kon niet worden geopend en wordt verwijderd.");
     if (source == QStringLiteral("Project saved")) return QStringLiteral("Project opgeslagen");
     if (source == QStringLiteral("Unsaved session recovery restored")) return QStringLiteral("Niet-opgeslagen sessie hersteld");
+    if (source == QStringLiteral("Scanning folder for media files...")) return QStringLiteral("Map met mediabestanden doorzoeken...");
+    if (source == QStringLiteral("Media search cancelled; no files were changed")) return QStringLiteral("Zoeken naar media geannuleerd; er zijn geen bestanden gewijzigd");
     if (source == QStringLiteral("Relink All Missing Media...")) return QStringLiteral("Alle ontbrekende media opnieuw koppelen...");
     if (source == QStringLiteral("No missing media files were found")) return QStringLiteral("Er zijn geen ontbrekende mediabestanden gevonden");
     if (source == QStringLiteral("Find Missing Media")) return QStringLiteral("Ontbrekende media zoeken");

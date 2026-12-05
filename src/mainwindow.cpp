@@ -4808,11 +4808,25 @@ void MainWindow::relinkMissingMedia()
     if (folder.isEmpty()) return;
 
     QHash<QString, QStringList> candidates;
+    QProgressDialog scanProgress(uiText("Scanning folder for media files..."),
+        uiText("Cancel"), 0, 0, this);
+    scanProgress.setWindowTitle(uiText("Find Missing Media"));
+    scanProgress.setWindowModality(Qt::WindowModal);
+    scanProgress.setMinimumDuration(0);
+    scanProgress.setAutoClose(false);
+    scanProgress.setAutoReset(false);
     QDirIterator iterator(folder, QDir::Files, QDirIterator::Subdirectories);
     while (iterator.hasNext()) {
+        if (scanProgress.wasCanceled()) {
+            statusBar()->showMessage(uiText("Media search cancelled; no files were changed"), 5000);
+            return;
+        }
         const QString candidate = iterator.next();
         candidates[QFileInfo(candidate).fileName().toCaseFolded()].append(candidate);
+        if ((candidates.size() % 100) == 0)
+            QApplication::processEvents();
     }
+    scanProgress.close();
 
     int relinked = 0;
     int ambiguous = 0;
