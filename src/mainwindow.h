@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QVector>
 #include <array>
+#include "export_queue.h"
 
 class QAudioOutput;
 class QCloseEvent;
@@ -60,6 +61,7 @@ private slots:
     void relinkMissingMedia();
     void collectProjectMedia();
     void exportVideo();
+    void openExportQueue();
     void setSequenceFrameRate();
     void addSelectedMediaToTimeline();
     void playPause();
@@ -203,4 +205,5 @@ private:
     QProcess *m_exportProcess = nullptr;
     QProgressDialog *m_exportProgress = nullptr;
     bool m_exportCancelled = false;
+    ExportQueue m_exportQueue;
 };

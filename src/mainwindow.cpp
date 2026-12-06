@@ -11,6 +11,7 @@
 #include "project_media_paths.h"
 #include "project_media_collection.h"
 #include "ffmpeg_export.h"
+#include "export_queue_dialog.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -413,6 +414,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     }
 
     buildInterface();
+    QSettings exportQueueSettings;
+    const QByteArray savedExportQueue = exportQueueSettings.value("ExportQueue/Jobs").toByteArray();
+    if (!savedExportQueue.isEmpty()) {
+        const QJsonDocument document = QJsonDocument::fromJson(savedExportQueue);
+        QString restoreError;
+        if (!document.isArray() || !m_exportQueue.restore(document.array(), &restoreError))
+            statusBar()->showMessage(QString("Saved export queue could not be restored: %1").arg(restoreError), 7000);
+    }
     setAcceptDrops(true);
     applyLanguageToWidgetTree(this, qApp->property("kadrisLanguage").toString());
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
@@ -3231,6 +3240,9 @@ void MainWindow::buildMenus()
     exportAction->setShortcut(QKeySequence("Ctrl+Shift+E"));
     exportAction->setStatusTip("Render the current timeline to an MP4 video");
     connect(exportAction, &QAction::triggered, this, &MainWindow::exportVideo);
+    auto *exportQueueAction = file->addAction(uiText("Export Queue..."));
+    exportQueueAction->setStatusTip(uiText("Manage queued export destinations and recover pending jobs"));
+    connect(exportQueueAction, &QAction::triggered, this, &MainWindow::openExportQueue);
     file->addSeparator();
     auto *exitAction = file->addAction(uiText("E&xit"));
     exitAction->setShortcut(QKeySequence::Quit);
@@ -6002,8 +6014,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
         }
     }
 
-    // Keep custom panel positions, sizes, tab groups and visibility between sessions.
+    // Keep the export queue and custom panel layout between sessions.
     QSettings settings;
+    settings.setValue("ExportQueue/Jobs", QJsonDocument(m_exportQueue.toJson()).toJson(QJsonDocument::Compact));
     settings.setValue("Workspace/Layout", saveState(1));
     settings.sync();
     QMainWindow::closeEvent(event);
@@ -6016,6 +6029,16 @@ void MainWindow::updateWindowTitle()
     setWindowTitle(name + " — Kadris Studio");
 }
 
+
+void MainWindow::openExportQueue()
+{
+    ExportQueueDialog dialog(m_exportQueue, this);
+    dialog.exec();
+    QSettings settings;
+    settings.setValue("ExportQueue/Jobs",
+        QJsonDocument(m_exportQueue.toJson()).toJson(QJsonDocument::Compact));
+    settings.sync();
+}
 
 void MainWindow::exportVideo()
 {
