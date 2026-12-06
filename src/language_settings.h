@@ -381,6 +381,7 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Copy Report")) return QStringLiteral("Rapport kopiëren");
     if (source == QStringLiteral("Save Report...")) return QStringLiteral("Rapport opslaan...");
     if (source == QStringLiteral("Save Media Health Report")) return QStringLiteral("Media-statusrapport opslaan");
+    if (source == QStringLiteral("Report files (*.txt *.csv);;Text files (*.txt);;CSV files (*.csv)")) return QStringLiteral("Rapportbestanden (*.txt *.csv);;Tekstbestanden (*.txt);;CSV-bestanden (*.csv)");
     if (source == QStringLiteral("Text files (*.txt)")) return QStringLiteral("Tekstbestanden (*.txt)");
     if (source == QStringLiteral("Media health report copied to clipboard")) return QStringLiteral("Media-statusrapport gekopieerd naar klembord");
     if (source == QStringLiteral("Media health report saved")) return QStringLiteral("Media-statusrapport opgeslagen");

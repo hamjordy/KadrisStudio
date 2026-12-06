@@ -3989,11 +3989,32 @@ void MainWindow::buildMenus()
             const QString path = QFileDialog::getSaveFileName(this,
                 uiText("Save Media Health Report"),
                 QStringLiteral("KadrisStudio-Media-Health-Report.txt"),
-                uiText("Text files (*.txt)"));
+                uiText("Report files (*.txt *.csv);;Text files (*.txt);;CSV files (*.csv)"));
             if (path.isEmpty()) return;
+            QString outputText = reportText;
+            if (QFileInfo(path).suffix().compare(QStringLiteral("csv"), Qt::CaseInsensitive) == 0) {
+                const auto csvField = [](const QString &value) {
+                    QString escaped = value;
+                    escaped.replace(QStringLiteral("\""), QStringLiteral("\"\""));
+                    return QStringLiteral("\"") + escaped + QStringLiteral("\"");
+                };
+                QStringList rows;
+                rows.append(QStringLiteral("Status,File name,Path,Size (bytes),Last modified"));
+                for (const QString &mediaPath : m_mediaPaths) {
+                    const QFileInfo info(mediaPath);
+                    const bool exists = info.exists() && info.isFile();
+                    rows.append(QStringList{
+                        csvField(exists ? QStringLiteral("Available") : QStringLiteral("Missing")),
+                        csvField(info.fileName()), csvField(mediaPath),
+                        exists ? QString::number(info.size()) : QString(),
+                        csvField(exists ? info.lastModified().toString(Qt::ISODate) : QString())
+                    }.join(QLatin1Char(',')));
+                }
+                outputText = rows.join(QStringLiteral("\r\n"));
+            }
             QSaveFile file(path);
             if (!file.open(QIODevice::WriteOnly | QIODevice::Text)
-                || file.write(reportText.toUtf8()) < 0 || !file.commit()) {
+                || file.write(outputText.toUtf8()) < 0 || !file.commit()) {
                 QMessageBox::warning(this, uiText("Save Media Health Report"),
                     uiText("The media health report could not be saved."));
                 return;

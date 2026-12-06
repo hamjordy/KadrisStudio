@@ -60,6 +60,7 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Media health: %1 available, %2 missing, %3 relinked this session, %4 bytes total.")).arg(2).arg(1).arg(1).arg(4096) == QStringLiteral("Mediastatus: 2 beschikbaar, 1 ontbrekend, 1 opnieuw gekoppeld deze sessie, totaal 4096 bytes."));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Copy Report")) == QStringLiteral("Rapport kopiëren"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Save Report...")) == QStringLiteral("Rapport opslaan..."));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Report files (*.txt *.csv);;Text files (*.txt);;CSV files (*.csv)")) == QStringLiteral("Rapportbestanden (*.txt *.csv);;Tekstbestanden (*.txt);;CSV-bestanden (*.csv)"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Copy Report")) == QStringLiteral("Copy Report"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Missing media files")) == QStringLiteral("Ontbrekende mediabestanden"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Media Health Report")) == QStringLiteral("Media Health Report"));
