@@ -378,6 +378,13 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Missing media files")) return QStringLiteral("Ontbrekende mediabestanden");
     if (source == QStringLiteral("Relinked during this session")) return QStringLiteral("Opnieuw gekoppeld tijdens deze sessie");
     if (source == QStringLiteral("Media health: %1 available, %2 missing, %3 relinked this session.")) return QStringLiteral("Mediastatus: %1 beschikbaar, %2 ontbrekend, %3 opnieuw gekoppeld deze sessie.");
+    if (source == QStringLiteral("Copy Report")) return QStringLiteral("Rapport kopiëren");
+    if (source == QStringLiteral("Save Report...")) return QStringLiteral("Rapport opslaan...");
+    if (source == QStringLiteral("Save Media Health Report")) return QStringLiteral("Media-statusrapport opslaan");
+    if (source == QStringLiteral("Text files (*.txt)")) return QStringLiteral("Tekstbestanden (*.txt)");
+    if (source == QStringLiteral("Media health report copied to clipboard")) return QStringLiteral("Media-statusrapport gekopieerd naar klembord");
+    if (source == QStringLiteral("Media health report saved")) return QStringLiteral("Media-statusrapport opgeslagen");
+    if (source == QStringLiteral("The media health report could not be saved.")) return QStringLiteral("Het media-statusrapport kon niet worden opgeslagen.");
     if (source == QStringLiteral("None")) return QStringLiteral("Geen");
     if (source == QStringLiteral("Collect Project Media")) return QStringLiteral("Projectmedia verzamelen");
     if (source == QStringLiteral("Save this project before collecting its media?")) return QStringLiteral("Sla dit project op voordat je de media verzamelt?");

@@ -3956,6 +3956,8 @@ void MainWindow::buildMenus()
             ? uiText("None") : m_recentlyRelinkedMedia.join(QStringLiteral("\n")));
         const QString summary = uiText("Media health: %1 available, %2 missing, %3 relinked this session.")
             .arg(available.size()).arg(missing.size()).arg(m_recentlyRelinkedMedia.size());
+        const QString reportText = summary + QStringLiteral("\n\n")
+            + details.join(QStringLiteral("\n"));
         // Show the complete inventory in a scrollable report dialog.
         QDialog report(this);
         report.setWindowTitle(uiText("Media Health Report"));
@@ -3968,9 +3970,35 @@ void MainWindow::buildMenus()
         detailsView->setReadOnly(true);
         detailsView->setPlainText(details.join(QStringLiteral("\n")));
         layout->addWidget(detailsView, 1);
+        auto *buttonLayout = new QHBoxLayout;
+        auto *copyButton = new QPushButton(uiText("Copy Report"), &report);
+        connect(copyButton, &QPushButton::clicked, &report, [this, reportText, uiText]() {
+            QApplication::clipboard()->setText(reportText);
+            statusBar()->showMessage(uiText("Media health report copied to clipboard"), 4000);
+        });
+        buttonLayout->addWidget(copyButton);
+        auto *saveButton = new QPushButton(uiText("Save Report..."), &report);
+        connect(saveButton, &QPushButton::clicked, &report, [this, reportText, uiText]() {
+            const QString path = QFileDialog::getSaveFileName(this,
+                uiText("Save Media Health Report"),
+                QStringLiteral("KadrisStudio-Media-Health-Report.txt"),
+                uiText("Text files (*.txt)"));
+            if (path.isEmpty()) return;
+            QSaveFile file(path);
+            if (!file.open(QIODevice::WriteOnly | QIODevice::Text)
+                || file.write(reportText.toUtf8()) < 0 || !file.commit()) {
+                QMessageBox::warning(this, uiText("Save Media Health Report"),
+                    uiText("The media health report could not be saved."));
+                return;
+            }
+            statusBar()->showMessage(uiText("Media health report saved"), 4000);
+        });
+        buttonLayout->addWidget(saveButton);
+        buttonLayout->addStretch();
         auto *closeButton = new QPushButton(uiText("Close"), &report);
         connect(closeButton, &QPushButton::clicked, &report, &QDialog::accept);
-        layout->addWidget(closeButton);
+        buttonLayout->addWidget(closeButton);
+        layout->addLayout(buttonLayout);
         report.exec();
     });
     media->addSeparator();

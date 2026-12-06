@@ -57,6 +57,9 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Relink Media")) == QStringLiteral("Media opnieuw koppelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Collect Project Media")) == QStringLiteral("Projectmedia verzamelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Media Health Report")) == QStringLiteral("Media-statusrapport"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Copy Report")) == QStringLiteral("Rapport kopiëren"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Save Report...")) == QStringLiteral("Rapport opslaan..."));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Copy Report")) == QStringLiteral("Copy Report"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Missing media files")) == QStringLiteral("Ontbrekende mediabestanden"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Media Health Report")) == QStringLiteral("Media Health Report"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Autosave failed — the original project is unchanged")) == QStringLiteral("Automatisch opslaan mislukt — het oorspronkelijke project is ongewijzigd"));
