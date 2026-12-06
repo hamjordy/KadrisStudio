@@ -28,6 +28,7 @@ class QProgressDialog;
 class QPushButton;
 class QSlider;
 class QTreeWidget;
+class MediaLibraryTreeWidget;
 class QTimer;
 class QVideoSink;
 class ProgramMonitorWidget;
@@ -108,7 +109,7 @@ private:
     QString m_projectPath;
     QStringList m_mediaPaths;
     QStringList m_recentlyRelinkedMedia;
-    QTreeWidget *m_mediaList = nullptr;
+    MediaLibraryTreeWidget *m_mediaList = nullptr;
     QLabel *m_inspectorLabel = nullptr;
     QLabel *m_sourceLabel = nullptr;
     QLabel *m_timeLabel = nullptr;

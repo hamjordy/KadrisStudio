@@ -108,10 +108,10 @@ protected:
                 urls.append(QUrl::fromLocalFile(path));
         }
         if (urls.isEmpty()) return;
-        auto *data = new QMimeData;
-        data->setUrls(urls);
+        auto *mimeData = new QMimeData;
+        mimeData->setUrls(urls);
         auto *drag = new QDrag(this);
-        drag->setMimeData(data);
+        drag->setMimeData(mimeData);
         drag->exec(supportedActions, Qt::CopyAction);
     }
 
