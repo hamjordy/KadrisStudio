@@ -4017,7 +4017,7 @@ void MainWindow::buildMenus()
                         csvField(isFile ? info.lastModified().toString(Qt::ISODate) : QString())
                     }.join(QLatin1Char(',')));
                 }
-                outputText = rows.join(QStringLiteral("\r\n"));
+                outputText = QString::fromUtf8("\xEF\xBB\xBF") + rows.join(QStringLiteral("\r\n"));
             }
             QSaveFile file(path);
             if (!file.open(QIODevice::WriteOnly | QIODevice::Text)
