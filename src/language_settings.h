@@ -70,6 +70,11 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Recovery Center...")) return QStringLiteral("Herstelcentrum...");
     if (source == QStringLiteral("Export Video...")) return QStringLiteral("Video exporteren...");
     if (source == QStringLiteral("E&xit")) return QStringLiteral("A&fsluiten");
+    if (source == QStringLiteral("Unsaved Changes")) return QStringLiteral("Niet-opgeslagen wijzigingen");
+    if (source == QStringLiteral("This project has unsaved changes. Do you want to save before closing?")) return QStringLiteral("Dit project bevat niet-opgeslagen wijzigingen. Wil je opslaan voordat je afsluit?");
+    if (source == QStringLiteral("Save")) return QStringLiteral("Opslaan");
+    if (source == QStringLiteral("Discard")) return QStringLiteral("Niet opslaan");
+    if (source == QStringLiteral("Cancel")) return QStringLiteral("Annuleren");
     if (source == QStringLiteral("Switch to Camera %1")) return QStringLiteral("Schakel naar camera %1");
     if (source == QStringLiteral("Analyze Synchronization...")) return QStringLiteral("Synchronisatie analyseren...");
     if (source == QStringLiteral("Align Angles by First Clip...")) return QStringLiteral("Camerahoeken uitlijnen op eerste clip...");

@@ -5953,6 +5953,36 @@ QString MainWindow::formatTime(qint64 milliseconds) const
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    if (m_projectDirty) {
+        QMessageBox prompt(this);
+        prompt.setIcon(QMessageBox::Warning);
+        prompt.setWindowTitle(uiText("Unsaved Changes"));
+        prompt.setText(uiText("This project has unsaved changes. Do you want to save before closing?"));
+        auto *saveButton = prompt.addButton(uiText("Save"), QMessageBox::AcceptRole);
+        auto *discardButton = prompt.addButton(uiText("Discard"), QMessageBox::DestructiveRole);
+        auto *cancelButton = prompt.addButton(uiText("Cancel"), QMessageBox::RejectRole);
+        prompt.setDefaultButton(qobject_cast<QPushButton *>(saveButton));
+        prompt.exec();
+
+        if (prompt.clickedButton() == cancelButton) {
+            event->ignore();
+            return;
+        }
+        if (prompt.clickedButton() == saveButton) {
+            saveProject();
+            // Save As can be cancelled, and a failed save must never close the app.
+            if (m_projectDirty) {
+                event->ignore();
+                return;
+            }
+        } else if (prompt.clickedButton() == discardButton) {
+            if (!m_projectPath.isEmpty())
+                QFile::remove(m_projectPath + ".autosave");
+            QFile::remove(untitledRecoveryPath());
+            m_projectDirty = false;
+        }
+    }
+
     // Keep custom panel positions, sizes, tab groups and visibility between sessions.
     QSettings settings;
     settings.setValue("Workspace/Layout", saveState(1));
