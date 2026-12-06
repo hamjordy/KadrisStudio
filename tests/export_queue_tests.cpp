@@ -1,0 +1,54 @@
+#include "export_queue.h"
+
+#include <cassert>
+
+int main()
+{
+    ExportQueue queue;
+    assert(queue.enqueue("Full HD", "full-hd.mp4", QJsonObject{{"width", 1920}}) == 0);
+    assert(queue.enqueue("4K", "4k.mp4", QJsonObject{{"width", 3840}}) == 1);
+    assert(queue.enqueue("Web", "web.mp4") == 2);
+    assert(queue.enqueue("Invalid", "") == -1);
+
+    const int first = queue.startNext();
+    assert(first == 0);
+    assert(queue.hasRunningJob());
+    assert(queue.startNext() == -1);
+    assert(queue.finish(first, true));
+    assert(!queue.hasRunningJob());
+
+    const int second = queue.startNext();
+    assert(second == 1);
+    assert(queue.finish(second, false, "Encoder error"));
+    assert(queue.jobs().at(second).error == "Encoder error");
+    assert(queue.retryFailed() == 1);
+    assert(queue.jobs().at(second).status == ExportQueue::Status::Queued);
+
+    // Interrupted running jobs are restored as queued, never left permanently running.
+    assert(queue.startNext() == 1);
+    const QJsonArray saved = queue.toJson();
+    ExportQueue restored;
+    QString error;
+    assert(restored.restore(saved, &error));
+    assert(error.isEmpty());
+    assert(!restored.hasRunningJob());
+    assert(restored.jobs().at(1).status == ExportQueue::Status::Queued);
+    assert(restored.jobs().at(1).attempts == 2);
+    assert(restored.jobs().at(1).settings.value("width").toInt() == 3840);
+
+    const int third = restored.startNext();
+    assert(third == 1);
+    assert(restored.finish(third, true));
+    assert(restored.startNext() == 2);
+    assert(restored.cancelPending() == 0); // A running item is not cancelled as pending.
+    assert(restored.finish(2, false, "Disk full"));
+    assert(restored.retryFailed() == 1);
+    assert(restored.cancelPending() == 1);
+    assert(restored.count(ExportQueue::Status::Succeeded) == 2);
+    assert(restored.count(ExportQueue::Status::Cancelled) == 1);
+
+    ExportQueue invalid;
+    assert(!invalid.restore(QJsonArray{QJsonObject{{"id", "duplicate"}}}, &error));
+    assert(!error.isEmpty());
+    return 0;
+}

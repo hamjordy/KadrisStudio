@@ -46,6 +46,12 @@ if(BUILD_TESTING)
     target_compile_options(ffmpeg-export-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     add_test(NAME ffmpeg-export-tests COMMAND ffmpeg-export-tests)
 
+    add_executable(export-queue-tests tests/export_queue_tests.cpp src/export_queue.cpp src/export_queue.h)
+    target_include_directories(export-queue-tests PRIVATE src)
+    target_link_libraries(export-queue-tests PRIVATE Qt6::Core)
+    target_compile_options(export-queue-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+    add_test(NAME export-queue-tests COMMAND export-queue-tests)
+
     add_executable(ffmpeg-tool-paths-tests tests/ffmpeg_tool_paths_tests.cpp)
     target_include_directories(ffmpeg-tool-paths-tests PRIVATE src)
     target_link_libraries(ffmpeg-tool-paths-tests PRIVATE Qt6::Core)
