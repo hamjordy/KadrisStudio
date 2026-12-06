@@ -347,9 +347,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
         connect(m_videoTrackSinks[slot], &QVideoSink::videoFrameChanged, this,
             [this, slot](const QVideoFrame &frame) {
-                if (m_monitor && frame.isValid()
-                    && (m_sequencePlaying || m_activeVideoClipIds[slot] >= 0))
-                    m_monitor->setFrame(slot, frame.toImage());
+                if (!m_monitor || !frame.isValid() || !m_timeline
+                    || m_activeVideoClipIds[slot] < 0)
+                    return;
+
+                // Decoder callbacks can arrive after a clip has been replaced.
+                // Accept a frame only while this slot still points at the clip
+                // and source URL currently selected at the playhead.
+                const int parentTrack = slot / 3;
+                const int childLayer = slot % 3;
+                const auto clips = m_timeline->clipsAtTimeOnTrack(
+                    m_sequencePositionMs, parentTrack);
+                const auto activeClip = std::find_if(clips.cbegin(), clips.cend(),
+                    [this, slot, childLayer](const TimelineWidget::ClipInfo &clip) {
+                        const int layer = clip.nestedTrack < 0 ? 0 : clip.nestedTrack;
+                        return layer == childLayer
+                            && clip.id == m_activeVideoClipIds[slot]
+                            && QUrl::fromLocalFile(clip.path)
+                                == m_videoTrackPlayers[slot]->source();
+                    });
+                if (activeClip == clips.cend()) return;
+                m_monitor->setFrame(slot, frame.toImage());
             });
         connect(m_videoTrackPlayers[slot], &QMediaPlayer::mediaStatusChanged, this,
             [this, slot](QMediaPlayer::MediaStatus) {
