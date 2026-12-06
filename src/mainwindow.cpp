@@ -4433,14 +4433,18 @@ void MainWindow::openRecoveryCenter()
             QMessageBox::warning(&dialog, "Restore Recovery", "This recovery snapshot is invalid or could not be opened.");
             return;
         }
-        m_projectPath = kinds.at(index) == "project" ? originals.at(index) : QString();
-        m_projectDirty = false;
+        m_projectPath = kinds.at(index) == "project" || kinds.at(index) == "backup"
+            ? originals.at(index) : QString();
+        // Restoring any snapshot changes the in-memory project relative to its
+        // normal saved destination. Keep it dirty so the user must explicitly
+        // save the recovered state instead of silently treating it as committed.
+        m_projectDirty = true;
         updateWindowTitle();
         statusBar()->showMessage(kinds.at(index) == "project"
-            ? "Project recovery restored from autosave"
+            ? "Project recovery restored from autosave — save to keep these changes"
             : kinds.at(index) == "backup"
-                ? "Project restored from a dated backup"
-                : "Unsaved session recovery restored", 6000);
+                ? "Project restored from a dated backup — save to keep these changes"
+                : "Unsaved session recovery restored — use Save As to keep this project", 7000);
         dialog.accept();
     });
     applyLanguageToWidgetTree(&dialog, qApp->property("kadrisLanguage").toString());
