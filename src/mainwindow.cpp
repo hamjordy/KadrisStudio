@@ -21,10 +21,12 @@
 #include <QDesktopServices>
 #include <QDrag>
 #include <QDragEnterEvent>
+#include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QMimeData>
 #include <QUrl>
 #include <functional>
+#include <utility>
 
 #include <QMap>
 #include <QBrush>
