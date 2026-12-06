@@ -163,6 +163,14 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Add to Favorites")) return QStringLiteral("Aan favorieten toevoegen");
     if (source == QStringLiteral("Remove from Favorites")) return QStringLiteral("Uit favorieten verwijderen");
     if (source == QStringLiteral("Set Color Label")) return QStringLiteral("Kleurlabel instellen");
+    if (source == QStringLiteral("Status")) return QStringLiteral("Status");
+    if (source == QStringLiteral("File name")) return QStringLiteral("Bestandsnaam");
+    if (source == QStringLiteral("Path")) return QStringLiteral("Pad");
+    if (source == QStringLiteral("Size (bytes)")) return QStringLiteral("Grootte (bytes)");
+    if (source == QStringLiteral("Last modified")) return QStringLiteral("Laatst gewijzigd");
+    if (source == QStringLiteral("Missing")) return QStringLiteral("Ontbreekt");
+    if (source == QStringLiteral("Unavailable")) return QStringLiteral("Niet beschikbaar");
+    if (source == QStringLiteral("Available")) return QStringLiteral("Beschikbaar");
     if (source == QStringLiteral("None")) return QStringLiteral("Geen");
     if (source == QStringLiteral("Red")) return QStringLiteral("Rood");
     if (source == QStringLiteral("Orange")) return QStringLiteral("Oranje");

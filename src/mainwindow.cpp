@@ -4005,11 +4005,11 @@ void MainWindow::buildMenus()
                     return QStringLiteral("\"") + escaped + QStringLiteral("\"");
                 };
                 QStringList rows;
-                rows.append(QStringLiteral("Status,File name,Path,Size (bytes),Last modified"));
+                rows.append(QStringList{uiText("Status"), uiText("File name"), uiText("Path"), uiText("Size (bytes)"), uiText("Last modified")}.join(QLatin1Char(',')));
                 for (const QString &mediaPath : m_mediaPaths) {
                     const QFileInfo info(mediaPath);
-                    const QString status = !info.exists() ? QStringLiteral("Missing")
-                        : (!info.isFile() ? QStringLiteral("Unavailable") : QStringLiteral("Available"));
+                    const QString status = !info.exists() ? uiText("Missing")
+                        : (!info.isFile() ? uiText("Unavailable") : uiText("Available"));
                     const bool isFile = info.exists() && info.isFile();
                     rows.append(QStringList{
                         csvField(status), csvField(info.fileName()), csvField(mediaPath),
