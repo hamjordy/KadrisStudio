@@ -84,6 +84,7 @@
 #include <QVideoSink>
 #include <QVideoFrame>
 #include <QUrl>
+#include <QUuid>
 
 class MediaLibraryTreeWidget final : public QTreeWidget
 {
@@ -6152,12 +6153,16 @@ void MainWindow::exportVideo()
     if (QFileInfo(outputPath).suffix().compare("mp4", Qt::CaseInsensitive) != 0)
         outputPath += ".mp4";
 
+    // Render beside the destination; keep an existing export until validation succeeds.
+    const QString tempOutputPath = outputPath + ".kadris-render-"
+        + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".mp4";
+
     QStringList arguments;
     QString error;
     if (!FfmpegExport::buildArguments(
             m_timeline->toJson(), width, height,
             m_sequenceFpsNumerator, m_sequenceFpsDenominator,
-            outputPath, &arguments, &error, qualityCrf, encodingPreset,
+            tempOutputPath, &arguments, &error, qualityCrf, encodingPreset,
             audioBitrateKbps, audioSampleRateHz)) {
         QMessageBox::warning(this, tr("Export Video"),
             tr("The timeline cannot be exported yet:") + "\n\n" + error);
@@ -6241,7 +6246,7 @@ void MainWindow::exportVideo()
 
     connect(process,
         qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
-        this, [this, process, progress, outputPath, tr](
+        this, [this, process, progress, outputPath, tempOutputPath, tr](
                 int exitCode, QProcess::ExitStatus exitStatus) {
             const QString diagnostics =
                 QString::fromLocal8Bit(process->readAllStandardError()).trimmed();
@@ -6254,7 +6259,7 @@ void MainWindow::exportVideo()
             const bool cancelled = m_exportCancelled;
             m_exportCancelled = false;
             const bool ffmpegSucceeded = exitStatus == QProcess::NormalExit && exitCode == 0
-                && QFileInfo::exists(outputPath) && QFileInfo(outputPath).size() > 0;
+                && QFileInfo::exists(tempOutputPath) && QFileInfo(tempOutputPath).size() > 0;
             bool succeeded = false;
             QString verificationError;
             if (ffmpegSucceeded) {
@@ -6271,7 +6276,7 @@ void MainWindow::exportVideo()
                 } else {
                     QProcess verifier;
                     verifier.start(ffprobe, {"-v", "error", "-show_entries",
-                        "format=duration:stream=codec_type", "-of", "json", outputPath});
+                        "format=duration:stream=codec_type", "-of", "json", tempOutputPath});
                     if (!verifier.waitForStarted(5000) || !verifier.waitForFinished(20000)) {
                         verificationError = "FFprobe could not finish checking the exported MP4.";
                         verifier.kill();
@@ -6288,15 +6293,29 @@ void MainWindow::exportVideo()
             }
 
             if (cancelled) {
-                QFile::remove(outputPath);
+                QFile::remove(tempOutputPath);
                 statusBar()->showMessage(
                     tr("Export cancelled — incomplete output file removed"), 6000);
             } else if (succeeded) {
+                const QString backupPath = outputPath + ".kadris-backup-"
+                    + QUuid::createUuid().toString(QUuid::WithoutBraces);
+                const bool hadPreviousExport = QFileInfo::exists(outputPath);
+                const bool previousMoved = hadPreviousExport && QFile::rename(outputPath, backupPath);
+                const bool installed = (!hadPreviousExport || previousMoved)
+                    && QFile::rename(tempOutputPath, outputPath);
+                if (!installed) {
+                    if (previousMoved) QFile::rename(backupPath, outputPath);
+                    QFile::remove(tempOutputPath);
+                    QMessageBox::warning(this, tr("Export Failed"),
+                        tr("The verified export could not be moved into place. The previous export, if any, was preserved."));
+                    return;
+                }
+                if (previousMoved) QFile::remove(backupPath);
                 QMessageBox::information(this, tr("Export Complete"),
                     tr("Your video was exported successfully:") + "\n\n" + outputPath);
                 statusBar()->showMessage(tr("MP4 export completed"), 5000);
             } else {
-                QFile::remove(outputPath);
+                QFile::remove(tempOutputPath);
                 const QString detail = !verificationError.isEmpty()
                     ? verificationError
                     : (diagnostics.isEmpty()
@@ -6309,8 +6328,9 @@ void MainWindow::exportVideo()
         });
 
     connect(process, &QProcess::errorOccurred, this,
-        [this, process, progress, tr](QProcess::ProcessError processError) {
+        [this, process, progress, tempOutputPath, tr](QProcess::ProcessError processError) {
             if (processError != QProcess::FailedToStart) return;
+            QFile::remove(tempOutputPath);
             const QString detail = process->errorString();
             progress->close();
             m_exportProgress = nullptr;

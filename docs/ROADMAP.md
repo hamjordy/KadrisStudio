@@ -53,7 +53,8 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [ ] FFmpeg integration with documented licensing/build choices
 - [x] Sequence export and export presets
 - [ ] Batch export queue
-- [ ] Output verification and render retry/recovery
+- [x] Verify completed MP4 output before replacing an existing export; render to a temporary file so cancellation/failure preserves the previous export
+- [ ] Render retry and recovery after interrupted renders
 
 ## Milestone 4 — Creative tools
 - [x] Per-clip brightness, contrast, saturation, color wheels, and RGB curves
