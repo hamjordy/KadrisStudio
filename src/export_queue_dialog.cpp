@@ -32,8 +32,8 @@ QString displayStatus(ExportQueue::Status status)
 }
 }
 
-ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, QWidget *parent)
-    : QDialog(parent), m_queue(queue)
+ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobSettings, QWidget *parent)
+    : QDialog(parent), m_queue(queue), m_jobSettings(jobSettings)
 {
     setWindowTitle(queueText("Export Queue"));
     setMinimumSize(760, 420);
@@ -67,7 +67,7 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, QWidget *parent)
     layout->addLayout(buttons);
 
     auto *note = new QLabel(queueText(
-        "Queue entries are saved locally. Rendering directly from this panel will be connected in the next export integration step."), this);
+        "Each queue item stores a snapshot of the current timeline. Automatic rendering will be enabled in the next export integration step."), this);
     note->setWordWrap(true);
     note->setObjectName("mutedLabel");
     layout->addWidget(note);
@@ -107,7 +107,7 @@ void ExportQueueDialog::addDestination()
     if (path.isEmpty()) return;
     if (QFileInfo(path).suffix().compare("mp4", Qt::CaseInsensitive) != 0)
         path += ".mp4";
-    m_queue.enqueue(QFileInfo(path).fileName(), path);
+    m_queue.enqueue(QFileInfo(path).fileName(), path, m_jobSettings);
     refresh();
 }
 

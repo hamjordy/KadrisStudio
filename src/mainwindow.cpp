@@ -6032,7 +6032,13 @@ void MainWindow::updateWindowTitle()
 
 void MainWindow::openExportQueue()
 {
-    ExportQueueDialog dialog(m_exportQueue, this);
+    QJsonObject jobSettings;
+    jobSettings.insert("schemaVersion", 1);
+    jobSettings.insert("timeline", QJsonArray::fromVariantList(
+        m_timeline->toJson().toVariantList()));
+    jobSettings.insert("fpsNumerator", m_sequenceFpsNumerator);
+    jobSettings.insert("fpsDenominator", m_sequenceFpsDenominator);
+    ExportQueueDialog dialog(m_exportQueue, jobSettings, this);
     dialog.exec();
     QSettings settings;
     settings.setValue("ExportQueue/Jobs",
