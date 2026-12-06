@@ -377,7 +377,9 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Available media files")) return QStringLiteral("Beschikbare mediabestanden");
     if (source == QStringLiteral("Missing media files")) return QStringLiteral("Ontbrekende mediabestanden");
     if (source == QStringLiteral("Relinked during this session")) return QStringLiteral("Opnieuw gekoppeld tijdens deze sessie");
-    if (source == QStringLiteral("Media health: %1 available, %2 missing, %3 relinked this session, %4 bytes total.")) return QStringLiteral("Mediastatus: %1 beschikbaar, %2 ontbrekend, %3 opnieuw gekoppeld deze sessie, totaal %4 bytes.");
+    if (source == QStringLiteral("Media health: %1 available, %2 missing, %3 unavailable, %4 relinked this session, %5 bytes total.")) return QStringLiteral("Mediastatus: %1 beschikbaar, %2 ontbrekend, %3 niet beschikbaar, %4 opnieuw gekoppeld deze sessie, totaal %5 bytes.");
+    if (source == QStringLiteral("Unavailable media entries")) return QStringLiteral("Niet-beschikbare media-items");
+    if (source == QStringLiteral(" (not a regular file)")) return QStringLiteral(" (geen regulier bestand)");
     if (source == QStringLiteral("Copy Report")) return QStringLiteral("Rapport kopiëren");
     if (source == QStringLiteral("Save Report...")) return QStringLiteral("Rapport opslaan...");
     if (source == QStringLiteral("Save Media Health Report")) return QStringLiteral("Media-statusrapport opslaan");

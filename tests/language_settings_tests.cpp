@@ -57,7 +57,8 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Relink Media")) == QStringLiteral("Media opnieuw koppelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Collect Project Media")) == QStringLiteral("Projectmedia verzamelen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Media Health Report")) == QStringLiteral("Media-statusrapport"));
-    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Media health: %1 available, %2 missing, %3 relinked this session, %4 bytes total.")).arg(2).arg(1).arg(1).arg(4096) == QStringLiteral("Mediastatus: 2 beschikbaar, 1 ontbrekend, 1 opnieuw gekoppeld deze sessie, totaal 4096 bytes."));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Media health: %1 available, %2 missing, %3 unavailable, %4 relinked this session, %5 bytes total.")).arg(2).arg(1).arg(1).arg(1).arg(4096) == QStringLiteral("Mediastatus: 2 beschikbaar, 1 ontbrekend, 1 niet beschikbaar, 1 opnieuw gekoppeld deze sessie, totaal 4096 bytes."));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Unavailable media entries")) == QStringLiteral("Niet-beschikbare media-items"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Copy Report")) == QStringLiteral("Rapport kopiëren"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Save Report...")) == QStringLiteral("Rapport opslaan..."));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Report files (*.txt *.csv);;Text files (*.txt);;CSV files (*.csv)")) == QStringLiteral("Rapportbestanden (*.txt *.csv);;Tekstbestanden (*.txt);;CSV-bestanden (*.csv)"));

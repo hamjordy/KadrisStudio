@@ -3939,15 +3939,18 @@ void MainWindow::buildMenus()
     connect(mediaStatusAction, &QAction::triggered, this, [this, uiText]() {
         QStringList available;
         QStringList missing;
+        QStringList offline;
         qint64 totalAvailableBytes = 0;
         for (const QString &path : m_mediaPaths) {
             const QFileInfo info(path);
             const QString entry = info.fileName() + QStringLiteral(" — ") + path;
-            if (info.exists() && info.isFile()) {
+            if (!info.exists()) {
+                missing.append(entry);
+            } else if (!info.isFile()) {
+                offline.append(entry + QStringLiteral(" (not a regular file)"));
+            } else {
                 totalAvailableBytes += info.size();
                 available.append(entry + QStringLiteral(" (%1 bytes)").arg(info.size()));
-            } else {
-                missing.append(entry);
             }
         }
         QStringList details;
@@ -3957,12 +3960,15 @@ void MainWindow::buildMenus()
         details.append(uiText("Missing media files"));
         details.append(missing.isEmpty() ? uiText("None") : missing.join(QStringLiteral("\n")));
         details.append(QString());
+        details.append(uiText("Unavailable media entries"));
+        details.append(offline.isEmpty() ? uiText("None") : offline.join(QStringLiteral("\n")));
+        details.append(QString());
         details.append(uiText("Relinked during this session"));
         details.append(m_recentlyRelinkedMedia.isEmpty()
             ? uiText("None") : m_recentlyRelinkedMedia.join(QStringLiteral("\n")));
-        const QString summary = uiText("Media health: %1 available, %2 missing, %3 relinked this session, %4 bytes total.")
-            .arg(available.size()).arg(missing.size()).arg(m_recentlyRelinkedMedia.size())
-            .arg(totalAvailableBytes);
+        const QString summary = uiText("Media health: %1 available, %2 missing, %3 unavailable, %4 relinked this session, %5 bytes total.")
+            .arg(available.size()).arg(missing.size()).arg(offline.size())
+            .arg(m_recentlyRelinkedMedia.size()).arg(totalAvailableBytes);
         const QString reportText = summary + QStringLiteral("\n\n")
             + details.join(QStringLiteral("\n"));
         // Show the complete inventory in a scrollable report dialog.
@@ -4002,12 +4008,13 @@ void MainWindow::buildMenus()
                 rows.append(QStringLiteral("Status,File name,Path,Size (bytes),Last modified"));
                 for (const QString &mediaPath : m_mediaPaths) {
                     const QFileInfo info(mediaPath);
-                    const bool exists = info.exists() && info.isFile();
+                    const QString status = !info.exists() ? QStringLiteral("Missing")
+                        : (!info.isFile() ? QStringLiteral("Unavailable") : QStringLiteral("Available"));
+                    const bool isFile = info.exists() && info.isFile();
                     rows.append(QStringList{
-                        csvField(exists ? QStringLiteral("Available") : QStringLiteral("Missing")),
-                        csvField(info.fileName()), csvField(mediaPath),
-                        exists ? QString::number(info.size()) : QString(),
-                        csvField(exists ? info.lastModified().toString(Qt::ISODate) : QString())
+                        csvField(status), csvField(info.fileName()), csvField(mediaPath),
+                        isFile ? QString::number(info.size()) : QString(),
+                        csvField(isFile ? info.lastModified().toString(Qt::ISODate) : QString())
                     }.join(QLatin1Char(',')));
                 }
                 outputText = rows.join(QStringLiteral("\r\n"));
