@@ -12,6 +12,8 @@
 
 class QAudioOutput;
 class QCloseEvent;
+class QDragEnterEvent;
+class QDropEvent;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 class QAudioBufferOutput;
 #endif
@@ -40,6 +42,8 @@ public:
     void loadScreenshotDemo();
 
 protected:
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
 
 private slots:

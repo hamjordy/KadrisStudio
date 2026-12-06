@@ -20,6 +20,8 @@
 #include <QApplication>
 #include <QDesktopServices>
 #include <QDrag>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QMimeData>
 #include <QUrl>
 
@@ -334,6 +336,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     }
 
     buildInterface();
+    setAcceptDrops(true);
     applyLanguageToWidgetTree(this, qApp->property("kadrisLanguage").toString());
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     m_audioMeterTimer = new QTimer(this);
@@ -4969,6 +4972,63 @@ void MainWindow::relinkMissingMedia()
     statusBar()->showMessage(
         uiText("Automatically relinked %1 missing media file(s); %2 ambiguous match(es) skipped. Save the project to keep changes.")
             .arg(relinked).arg(ambiguous), 8000);
+}
+
+void MainWindow::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (!event || !event->mimeData() || !event->mimeData()->hasUrls()) {
+        if (event) event->ignore();
+        return;
+    }
+
+    const QStringList supportedExtensions{
+        "mp4", "mov", "mkv", "avi", "webm", "m4v", "mp3", "wav",
+        "aac", "flac", "ogg", "png", "jpg", "jpeg", "tif", "tiff", "bmp"
+    };
+    for (const QUrl &url : event->mimeData()->urls()) {
+        if (!url.isLocalFile()) continue;
+        const QFileInfo info(url.toLocalFile());
+        if (info.isFile() && supportedExtensions.contains(info.suffix().toLower())) {
+            event->acceptProposedAction();
+            return;
+        }
+    }
+    event->ignore();
+}
+
+void MainWindow::dropEvent(QDropEvent *event)
+{
+    if (!event || !event->mimeData() || !event->mimeData()->hasUrls()) {
+        if (event) event->ignore();
+        return;
+    }
+
+    int imported = 0;
+    for (const QUrl &url : event->mimeData()->urls()) {
+        if (!url.isLocalFile()) continue;
+        const QString path = url.toLocalFile();
+        const QFileInfo info(path);
+        if (!info.isFile()) continue;
+        const QString suffix = info.suffix().toLower();
+        if (suffix != "mp4" && suffix != "mov" && suffix != "mkv"
+            && suffix != "avi" && suffix != "webm" && suffix != "m4v"
+            && suffix != "mp3" && suffix != "wav" && suffix != "aac"
+            && suffix != "flac" && suffix != "ogg" && suffix != "png"
+            && suffix != "jpg" && suffix != "jpeg" && suffix != "tif"
+            && suffix != "tiff" && suffix != "bmp")
+            continue;
+        const int before = m_mediaPaths.size();
+        addMediaPath(path);
+        if (m_mediaPaths.size() > before) ++imported;
+    }
+
+    if (imported > 0) {
+        statusBar()->showMessage(
+            uiText("Imported %1 media item(s) by drag and drop").arg(imported), 5000);
+        event->acceptProposedAction();
+    } else {
+        event->ignore();
+    }
 }
 
 void MainWindow::addMediaPath(const QString &path)

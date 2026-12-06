@@ -18,7 +18,7 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [ ] End-to-end crash/restart recovery regression tests
 - [x] Timestamped project backups with automatic retention (maximum 10)
 - [ ] Media metadata, searchable bins, and thumbnail generation
-- [ ] Drag-and-drop import
+- [x] Drag-and-drop import of supported local video, audio, and image files onto the application window
 - [x] Collect referenced project media into a sibling `Media` folder with collision-safe names and missing-file checks
 - [ ] Create portable project archives
 - [x] Dedicated timeline serialization regression tests
