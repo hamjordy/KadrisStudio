@@ -24,6 +24,7 @@
 #include <QDropEvent>
 #include <QMimeData>
 #include <QUrl>
+#include <functional>
 
 #include <QMap>
 #include <QBrush>
@@ -87,6 +88,13 @@ class MediaLibraryTreeWidget final : public QTreeWidget
 public:
     using QTreeWidget::QTreeWidget;
 
+    void setImportHandler(std::function<void(const QStringList &)> handler)
+    {
+        m_importHandler = std::move(handler);
+        setAcceptDrops(true);
+        setDropIndicatorShown(true);
+    }
+
 protected:
     void startDrag(Qt::DropActions supportedActions) override
     {
@@ -104,6 +112,54 @@ protected:
         drag->setMimeData(data);
         drag->exec(supportedActions, Qt::CopyAction);
     }
+
+    void dragEnterEvent(QDragEnterEvent *event) override
+    {
+        if (event && event->mimeData() && event->mimeData()->hasUrls()) {
+            event->acceptProposedAction();
+            return;
+        }
+        if (event) event->ignore();
+    }
+
+    void dragMoveEvent(QDragMoveEvent *event) override
+    {
+        if (event && event->mimeData() && event->mimeData()->hasUrls())
+            event->acceptProposedAction();
+        else if (event)
+            event->ignore();
+    }
+
+    void dropEvent(QDropEvent *event) override
+    {
+        if (!event || !event->mimeData() || !event->mimeData()->hasUrls()
+            || !m_importHandler) {
+            if (event) event->ignore();
+            return;
+        }
+
+        QStringList paths;
+        const QStringList supported{
+            "mp4", "mov", "mkv", "avi", "webm", "m4v", "mp3", "wav",
+            "aac", "flac", "ogg", "png", "jpg", "jpeg", "tif", "tiff", "bmp"
+        };
+        for (const QUrl &url : event->mimeData()->urls()) {
+            if (!url.isLocalFile()) continue;
+            const QString path = url.toLocalFile();
+            const QFileInfo info(path);
+            if (info.isFile() && supported.contains(info.suffix().toLower()))
+                paths.append(path);
+        }
+        if (paths.isEmpty()) {
+            event->ignore();
+            return;
+        }
+        m_importHandler(paths);
+        event->acceptProposedAction();
+    }
+
+private:
+    std::function<void(const QStringList &)> m_importHandler;
 };
 
 #include <cmath>
@@ -1029,6 +1085,17 @@ void MainWindow::buildInterface()
     mediaLayout->addLayout(mediaControls);
 
     m_mediaList = new MediaLibraryTreeWidget(mediaPanel);
+    m_mediaList->setImportHandler([this](const QStringList &paths) {
+        int imported = 0;
+        for (const QString &path : paths) {
+            const int before = m_mediaPaths.size();
+            addMediaPath(path);
+            if (m_mediaPaths.size() > before) ++imported;
+        }
+        if (imported > 0)
+            statusBar()->showMessage(
+                uiText("Imported %1 media item(s) by drag and drop").arg(imported), 5000);
+    });
     m_mediaList->setHeaderLabels({"Name", "Format", "Modified"});
     m_mediaList->setRootIsDecorated(false);
     m_mediaList->setAlternatingRowColors(true);
@@ -1037,7 +1104,7 @@ void MainWindow::buildInterface()
     m_mediaList->setColumnWidth(1, 60);
     m_mediaList->setSortingEnabled(true);
     m_mediaList->setDragEnabled(true);
-    m_mediaList->setDragDropMode(QAbstractItemView::DragOnly);
+    m_mediaList->setDragDropMode(QAbstractItemView::DragDrop);
     m_mediaList->setDefaultDropAction(Qt::CopyAction);
     m_mediaList->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_mediaList, &QTreeWidget::customContextMenuRequested, this,
