@@ -4020,7 +4020,7 @@ void MainWindow::buildMenus()
                 outputText = QString::fromUtf8("\xEF\xBB\xBF") + rows.join(QStringLiteral("\r\n"));
             }
             QSaveFile file(path);
-            if (!file.open(QIODevice::WriteOnly | QIODevice::Text)
+            if (!file.open(QIODevice::WriteOnly)
                 || file.write(outputText.toUtf8()) < 0 || !file.commit()) {
                 QMessageBox::warning(this, uiText("Save Media Health Report"),
                     uiText("The media health report could not be saved."));
