@@ -3939,10 +3939,16 @@ void MainWindow::buildMenus()
     connect(mediaStatusAction, &QAction::triggered, this, [this, uiText]() {
         QStringList available;
         QStringList missing;
+        qint64 totalAvailableBytes = 0;
         for (const QString &path : m_mediaPaths) {
-            const QString entry = QFileInfo(path).fileName() + QStringLiteral(" — ") + path;
-            if (QFileInfo::exists(path)) available.append(entry);
-            else missing.append(entry);
+            const QFileInfo info(path);
+            const QString entry = info.fileName() + QStringLiteral(" — ") + path;
+            if (info.exists() && info.isFile()) {
+                totalAvailableBytes += info.size();
+                available.append(entry + QStringLiteral(" (%1 bytes)").arg(info.size()));
+            } else {
+                missing.append(entry);
+            }
         }
         QStringList details;
         details.append(uiText("Available media files"));
@@ -3954,8 +3960,9 @@ void MainWindow::buildMenus()
         details.append(uiText("Relinked during this session"));
         details.append(m_recentlyRelinkedMedia.isEmpty()
             ? uiText("None") : m_recentlyRelinkedMedia.join(QStringLiteral("\n")));
-        const QString summary = uiText("Media health: %1 available, %2 missing, %3 relinked this session.")
-            .arg(available.size()).arg(missing.size()).arg(m_recentlyRelinkedMedia.size());
+        const QString summary = uiText("Media health: %1 available, %2 missing, %3 relinked this session, %4 bytes total.")
+            .arg(available.size()).arg(missing.size()).arg(m_recentlyRelinkedMedia.size())
+            .arg(totalAvailableBytes);
         const QString reportText = summary + QStringLiteral("\n\n")
             + details.join(QStringLiteral("\n"));
         // Show the complete inventory in a scrollable report dialog.
