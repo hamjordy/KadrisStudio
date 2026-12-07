@@ -69,6 +69,8 @@
 #include <QProcess>
 #include <QProgressDialog>
 #include <QProgressBar>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QRegularExpression>
@@ -817,6 +819,68 @@ void MainWindow::loadScreenshotDemo()
         "NESTED SEQUENCE: Mountain Montage\n"
         "2 clips · 2 tracks · 3 seconds\n\n"
         "Double-click the Nest to open it. Use Unnest to restore its clips.");
+    // Give the automated editor demo a visible, self-contained preview frame.
+    // This is generated artwork, not bundled or licensed source footage.
+    QImage demoFrame(1280, 720, QImage::Format_ARGB32_Premultiplied);
+    demoFrame.fill(QColor(19, 28, 48));
+    {
+        QPainter painter(&demoFrame);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        QLinearGradient sky(0, 0, 0, 720);
+        sky.setColorAt(0.0, QColor(22, 38, 72));
+        sky.setColorAt(0.62, QColor(91, 83, 119));
+        sky.setColorAt(1.0, QColor(226, 139, 103));
+        painter.fillRect(demoFrame.rect(), sky);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(255, 202, 139));
+        painter.drawEllipse(QRectF(880, 130, 116, 116));
+
+        QPainterPath distantRidge;
+        distantRidge.moveTo(0, 500);
+        distantRidge.lineTo(170, 290);
+        distantRidge.lineTo(300, 410);
+        distantRidge.lineTo(480, 235);
+        distantRidge.lineTo(680, 455);
+        distantRidge.lineTo(850, 310);
+        distantRidge.lineTo(1080, 470);
+        distantRidge.lineTo(1280, 340);
+        distantRidge.lineTo(1280, 720);
+        distantRidge.lineTo(0, 720);
+        distantRidge.closeSubpath();
+        painter.setBrush(QColor(54, 72, 101));
+        painter.drawPath(distantRidge);
+
+        QPainterPath foreground;
+        foreground.moveTo(0, 570);
+        foreground.lineTo(210, 430);
+        foreground.lineTo(410, 570);
+        foreground.lineTo(650, 390);
+        foreground.lineTo(900, 590);
+        foreground.lineTo(1110, 440);
+        foreground.lineTo(1280, 540);
+        foreground.lineTo(1280, 720);
+        foreground.lineTo(0, 720);
+        foreground.closeSubpath();
+        painter.setBrush(QColor(27, 45, 59));
+        painter.drawPath(foreground);
+
+        painter.setPen(QColor(245, 239, 230));
+        QFont titleFont = painter.font();
+        titleFont.setPixelSize(34);
+        titleFont.setBold(true);
+        painter.setFont(titleFont);
+        painter.drawText(QRect(58, 570, 700, 54), Qt::AlignLeft | Qt::AlignVCenter,
+                         "MOUNTAIN MONTAGE");
+        QFont subtitleFont = painter.font();
+        subtitleFont.setPixelSize(17);
+        subtitleFont.setBold(false);
+        painter.setFont(subtitleFont);
+        painter.setPen(QColor(225, 219, 218));
+        painter.drawText(QRect(60, 624, 700, 34), Qt::AlignLeft | Qt::AlignVCenter,
+                         "KadrisStudio preview  •  Generated demo artwork");
+    }
+    m_monitor->setFrame(0, demoFrame);
+    m_monitor->setCaption("Mountain Montage — Demo Preview");
     statusBar()->showMessage("Screenshot demo loaded — select or open the Mountain Montage Nest", 7000);
 }
 
