@@ -18,6 +18,8 @@
 int main()
 {
     QString validationError;
+    QStringList args;
+    QString error;
     assert(FfmpegExport::validateProbeOutput(
         R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]})",
         &validationError));
@@ -54,8 +56,6 @@ int main()
     const QJsonObject clip{{"id", 1}, {"path", "fixture.mp4"}, {"track", 0},
         {"timelineStartMs", 1000}, {"sourceInMs", 500}, {"durationMs", 2000},
         {"playbackRate", 2}};
-    QStringList args;
-    QString error;
     assert(!FfmpegExport::buildArguments(QJsonArray{clip}, 1920, 1080, 25, 1,
                                          "out.mp4", &args, &error));
     assert(error.contains("missing"));
