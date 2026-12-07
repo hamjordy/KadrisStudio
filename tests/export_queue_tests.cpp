@@ -35,6 +35,9 @@ int main()
     assert(restored.jobs().at(1).status == ExportQueue::Status::Queued);
     assert(restored.jobs().at(1).attempts == 2);
     assert(restored.jobs().at(1).settings.value("width").toInt() == 3840);
+    assert(restored.jobs().at(1).settings.value("qualityCrf").toInt() == 18);
+    assert(restored.jobs().at(1).settings.value("encodingPreset").toString() == "slow");
+    assert(restored.jobs().at(1).settings.value("audioBitrateKbps").toInt() == 320);
 
     const int third = restored.startNext();
     assert(third == 1);

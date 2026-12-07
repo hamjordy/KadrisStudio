@@ -8,6 +8,7 @@
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QInputDialog>
 #include <QPushButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -67,7 +68,7 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     layout->addLayout(buttons);
 
     auto *note = new QLabel(queueText(
-        "Each queue item stores a snapshot of the current timeline. Automatic rendering will be enabled in the next export integration step."), this);
+        "Each queue item stores a timeline snapshot and its own export profile. Automatic rendering is the next integration step."), this);
     note->setWordWrap(true);
     note->setObjectName("mutedLabel");
     layout->addWidget(note);
@@ -101,13 +102,47 @@ void ExportQueueDialog::refresh()
 
 void ExportQueueDialog::addDestination()
 {
+    const QStringList profiles = {
+        queueText("Balanced (Full HD)"),
+        queueText("Web (HD)"),
+        queueText("Archive (4K)")
+    };
+    bool accepted = false;
+    const QString selected = QInputDialog::getItem(
+        this, queueText("Queue Export Settings"),
+        queueText("Choose the export profile for this queue item:"),
+        profiles, 0, false, &accepted);
+    if (!accepted) return;
+
+    QJsonObject jobSettings = m_jobSettings;
+    if (selected == profiles.at(1)) {
+        jobSettings.insert("width", 1280);
+        jobSettings.insert("height", 720);
+        jobSettings.insert("qualityCrf", 26);
+        jobSettings.insert("encodingPreset", "fast");
+        jobSettings.insert("audioBitrateKbps", 128);
+    } else if (selected == profiles.at(2)) {
+        jobSettings.insert("width", 3840);
+        jobSettings.insert("height", 2160);
+        jobSettings.insert("qualityCrf", 18);
+        jobSettings.insert("encodingPreset", "slow");
+        jobSettings.insert("audioBitrateKbps", 320);
+    } else {
+        jobSettings.insert("width", 1920);
+        jobSettings.insert("height", 1080);
+        jobSettings.insert("qualityCrf", 23);
+        jobSettings.insert("encodingPreset", "medium");
+        jobSettings.insert("audioBitrateKbps", 192);
+    }
+    jobSettings.insert("audioSampleRateHz", 48000);
+
     QString path = QFileDialog::getSaveFileName(
         this, queueText("Select an MP4 destination"),
         "KadrisStudio-Export.mp4", queueText("MP4 Video (*.mp4)"));
     if (path.isEmpty()) return;
     if (QFileInfo(path).suffix().compare("mp4", Qt::CaseInsensitive) != 0)
         path += ".mp4";
-    m_queue.enqueue(QFileInfo(path).fileName(), path, m_jobSettings);
+    m_queue.enqueue(QFileInfo(path).fileName(), path, jobSettings);
     refresh();
 }
 
