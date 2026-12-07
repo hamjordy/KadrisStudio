@@ -119,6 +119,39 @@ bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
     return true;
 }
 
+
+bool FfmpegExport::buildArgumentsFromJob(const QJsonObject &jobSettings,
+                                         const QString &outputPath,
+                                         QStringList *arguments,
+                                         QString *error)
+{
+    auto fail = [error](const QString &message) {
+        if (error) *error = message;
+        return false;
+    };
+    if (jobSettings.value("schemaVersion").toInt(0) != 1)
+        return fail("The queued export uses an unsupported settings version.");
+    const QJsonValue timelineValue = jobSettings.value("timeline");
+    if (!timelineValue.isArray() || timelineValue.toArray().isEmpty())
+        return fail("The queued export has no saved timeline snapshot.");
+
+    const int width = jobSettings.value("width").toInt(0);
+    const int height = jobSettings.value("height").toInt(0);
+    const int fpsNumerator = jobSettings.value("fpsNumerator").toInt(0);
+    const int fpsDenominator = jobSettings.value("fpsDenominator").toInt(0);
+    const int qualityCrf = jobSettings.value("qualityCrf").toInt(-1);
+    const QString preset = jobSettings.value("encodingPreset").toString();
+    const int audioBitrate = jobSettings.value("audioBitrateKbps").toInt(0);
+    const int audioSampleRate = jobSettings.value("audioSampleRateHz").toInt(0);
+    if (width <= 0 || height <= 0 || fpsNumerator <= 0 || fpsDenominator <= 0
+        || qualityCrf < 0 || preset.isEmpty() || audioBitrate <= 0 || audioSampleRate <= 0)
+        return fail("The queued export profile is incomplete or invalid.");
+
+    return buildArguments(timelineValue.toArray(), width, height,
+        fpsNumerator, fpsDenominator, outputPath, arguments, error,
+        qualityCrf, preset, audioBitrate, audioSampleRate);
+}
+
 bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height,
                                   int fpsNumerator, int fpsDenominator,
                                   const QString &outputPath, QStringList *arguments,

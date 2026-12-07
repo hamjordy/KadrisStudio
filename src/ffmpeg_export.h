@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QByteArray>
 #include <QString>
 #include <QStringList>
@@ -12,6 +13,11 @@ public:
     static bool validateProbeOutput(const QByteArray &data, QString *error = nullptr);
     // Builds an FFmpeg command for timeline cuts and supported two-layer video Cross Dissolves.
     // Unsupported clip effects are rejected rather than silently omitted.
+    // Builds a render command from an immutable export-queue job snapshot.
+    static bool buildArgumentsFromJob(const QJsonObject &jobSettings,
+                                      const QString &outputPath,
+                                      QStringList *arguments,
+                                      QString *error = nullptr);
     static bool buildArguments(const QJsonArray &clips, int width, int height,
                                int fpsNumerator, int fpsDenominator,
                                const QString &outputPath, QStringList *arguments,

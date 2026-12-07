@@ -22,6 +22,25 @@ int main()
         R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]})",
         &validationError));
     assert(validationError.isEmpty());
+
+    QJsonObject queueSettings{
+        {"schemaVersion", 1},
+        {"timeline", QJsonArray{QJsonObject{
+            {"id", 1}, {"path", "ffmpeg-export-fixture.mp4"}, {"track", 0},
+            {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000},
+            {"playbackRate", 1}
+        }}},
+        {"width", 1920}, {"height", 1080},
+        {"fpsNumerator", 25}, {"fpsDenominator", 1},
+        {"qualityCrf", 23}, {"encodingPreset", "medium"},
+        {"audioBitrateKbps", 192}, {"audioSampleRateHz", 48000}
+    };
+    // A job snapshot must be complete before a worker can render it.
+    assert(!FfmpegExport::buildArgumentsFromJob(queueSettings, "queued.mp4", &args, &validationError));
+    assert(validationError.contains("missing"));
+    assert(!FfmpegExport::buildArgumentsFromJob(QJsonObject{}, "queued.mp4", &args, &validationError));
+    assert(validationError.contains("version"));
+
     assert(!FfmpegExport::validateProbeOutput(
         R"({"format":{"duration":"0"},"streams":[{"codec_type":"video"}]})",
         &validationError));
