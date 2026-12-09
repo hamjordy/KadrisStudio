@@ -5,8 +5,14 @@
 int main()
 {
     ExportQueue queue;
-    assert(queue.enqueue("Full HD", "full-hd.mp4", QJsonObject{{"width", 1920}}) == 0);
-    assert(queue.enqueue("4K", "4k.mp4", QJsonObject{{"width", 3840}}) == 1);
+    assert(queue.enqueue("Full HD", "full-hd.mp4", QJsonObject{
+        {"width", 1920}, {"height", 1080}, {"qualityCrf", 23},
+        {"encodingPreset", "medium"}, {"audioBitrateKbps", 192},
+        {"audioSampleRateHz", 48000}}) == 0);
+    assert(queue.enqueue("4K", "4k.mp4", QJsonObject{
+        {"width", 3840}, {"height", 2160}, {"qualityCrf", 18},
+        {"encodingPreset", "slow"}, {"audioBitrateKbps", 320},
+        {"audioSampleRateHz", 48000}}) == 1);
     assert(queue.enqueue("Web", "web.mp4") == 2);
     assert(queue.enqueue("Invalid", "") == -1);
 

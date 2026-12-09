@@ -125,6 +125,7 @@ bool FfmpegExport::buildArgumentsFromJob(const QJsonObject &jobSettings,
                                          QStringList *arguments,
                                          QString *error)
 {
+    if (error) error->clear();
     auto fail = [error](const QString &message) {
         if (error) *error = message;
         return false;
@@ -159,6 +160,7 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
                                   const QString &encodingPreset, int audioBitrateKbps,
                                   int audioSampleRate)
 {
+    if (error) error->clear();
     auto fail = [error](const QString &message) {
         if (error) *error = message;
         return false;
