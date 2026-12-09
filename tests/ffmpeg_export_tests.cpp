@@ -73,6 +73,34 @@ int main()
     assert(fixture.open(QIODevice::WriteOnly));
     fixture.write("fixture");
     fixture.close();
+
+    // A complete, valid queue snapshot must produce the same deterministic
+    // FFmpeg profile arguments as a direct export, using its saved media path.
+    QJsonObject validQueueSettings = queueSettings;
+    QJsonArray validTimeline = validQueueSettings.value("timeline").toArray();
+    QJsonObject queuedClip = validTimeline.first().toObject();
+    queuedClip.insert("path", fixture.fileName());
+    validTimeline.replace(0, queuedClip);
+    validQueueSettings.insert("timeline", validTimeline);
+    assert(FfmpegExport::buildArgumentsFromJob(
+        validQueueSettings, "queued-output.mp4", &args, &validationError));
+    assert(validationError.isEmpty());
+    assert(args.contains("-crf"));
+    assert(args.contains("23"));
+    assert(args.contains("-preset"));
+    assert(args.contains("medium"));
+    assert(args.contains("-b:a"));
+    assert(args.contains("192k"));
+    assert(args.contains("-ar"));
+    assert(args.contains("48000"));
+    assert(args.last() == "queued-output.mp4");
+
+    QJsonObject invalidQueueProfile = validQueueSettings;
+    invalidQueueProfile.insert("qualityCrf", 99);
+    assert(!FfmpegExport::buildArgumentsFromJob(
+        invalidQueueProfile, "queued-output.mp4", &args, &validationError));
+    assert(validationError.contains("quality"));
+
     video.insert("path", fixture.fileName());
     audio.insert("path", fixture.fileName());
 
