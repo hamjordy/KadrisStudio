@@ -76,6 +76,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QScrollArea>
+#include <QScreen>
 #include <QSettings>
 #include <QSlider>
 #include <QSignalBlocker>
@@ -791,7 +792,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     updateWindowTitle();
     statusBar()->showMessage("Ready — create a project or import media");
-    resize(1440, 900);
+
+    // Fit the initial editor window to the actual desktop. A fixed 1440x900
+    // window clips the Inspector and Timeline on smaller displays and in CI.
+    const QRect available = QApplication::primaryScreen()
+        ? QApplication::primaryScreen()->availableGeometry() : QRect(0, 0, 1440, 900);
+    const int initialWidth = qMin(1440, qMax(900, available.width() - 24));
+    const int initialHeight = qMin(900, qMax(680, available.height() - 40));
+    resize(initialWidth, initialHeight);
+    if (available.isValid()) {
+        const QRect frame = frameGeometry();
+        move(available.center() - frame.center());
+    }
 }
 
 void MainWindow::rememberRecentProject(const QString &path)
