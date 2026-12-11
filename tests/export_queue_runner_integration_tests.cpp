@@ -28,7 +28,7 @@ int main(int argc, char **argv)
     QProcess fixture;
     fixture.start(ffmpeg, {QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"),
         QStringLiteral("error"), QStringLiteral("-f"), QStringLiteral("lavfi"),
-        QStringLiteral("-i"), QStringLiteral("color=c=purple:s=160x90:r=25:d=1"),
+        QStringLiteral("-i"), QStringLiteral("color=c=purple:s=160x90:r=25:d=15"),
         QStringLiteral("-an"), QStringLiteral("-c:v"), QStringLiteral("mpeg4"),
         QStringLiteral("-y"), source});
     assert(fixture.waitForStarted(5000));
@@ -38,7 +38,7 @@ int main(int argc, char **argv)
 
     const QJsonObject clip{
         {"id", 1}, {"path", source}, {"track", 0},
-        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000},
+        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 15000},
         {"playbackRate", 1.0}
     };
     const QJsonObject settings{
@@ -96,6 +96,36 @@ int main(int argc, char **argv)
     assert(preserved.open(QIODevice::ReadOnly));
     assert(preserved.readAll() == previousContents);
     preserved.close();
+
+    // Cancelling a live render must report cancellation and preserve the previous export.
+    completed = false;
+    succeeded = false;
+    cancelled = false;
+    exportError.clear();
+    QJsonObject cancelSettings = settings;
+    cancelSettings.insert("width", 3840);
+    cancelSettings.insert("height", 2160);
+    cancelSettings.insert("encodingPreset", "veryslow");
+    assert(runner.start(cancelSettings, destination, &startError));
+    QTimer cancelTimer;
+    cancelTimer.setInterval(5);
+    QObject::connect(&cancelTimer, &QTimer::timeout, &loop, [&]() {
+        if (runner.isRunning()) {
+            cancelTimer.stop();
+            runner.cancel();
+        }
+    });
+    cancelTimer.start();
+    timeout.start(60000);
+    loop.exec();
+    cancelTimer.stop();
+    assert(completed);
+    assert(!succeeded);
+    assert(cancelled);
+    QFile preservedAfterCancel(destination);
+    assert(preservedAfterCancel.open(QIODevice::ReadOnly));
+    assert(preservedAfterCancel.readAll() == previousContents);
+    preservedAfterCancel.close();
 
     // A subsequent valid render must replace the old export only after probing succeeds.
     completed = false;
