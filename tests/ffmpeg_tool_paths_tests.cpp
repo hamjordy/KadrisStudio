@@ -33,7 +33,14 @@ int main()
         QStringLiteral(" V..... libx264rgb H.264 RGB encoder"), QStringLiteral("libx264")));
     assert(!KadrisTools::outputListsEncoder(
         QStringLiteral(" V..... notlibx264 H.264 encoder"), QStringLiteral("libx264")));
-    assert(!KadrisTools::outputListsEncoder(QStringLiteral("encoder list"), QString()));
+    // A name mentioned in an encoder description is not an encoder row.
+    assert(!KadrisTools::outputListsEncoder(
+        QStringLiteral(" V..... othercodec description mentions libx264 support"),
+        QStringLiteral("libx264")));
+    assert(!KadrisTools::outputListsEncoder(
+        QStringLiteral("encoder list"), QString()));
+    assert(!KadrisTools::outputListsEncoder(
+        QStringLiteral("libx264 H.264 encoder"), QStringLiteral("libx264")));
 
     QTemporaryDir temporary;
     assert(temporary.isValid());

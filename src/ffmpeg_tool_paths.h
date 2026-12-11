@@ -13,11 +13,13 @@ inline bool outputListsEncoder(const QString &encoderOutput, const QString &enco
 {
     if (encoderName.trimmed().isEmpty())
         return false;
-    const QRegularExpression token(QStringLiteral(R"((^|\s)%1(\s|$))")
+    // FFmpeg encoder rows begin with six capability flags, followed by the
+    // encoder's exact name. Do not accept a matching word in the description.
+    const QRegularExpression row(QStringLiteral(R"(^\s*[A-Z.]{6}\s+%1(?:\s|$))")
         .arg(QRegularExpression::escape(encoderName)));
     const QStringList lines = encoderOutput.split(QLatin1Char('\n'));
     for (const QString &line : lines) {
-        if (token.match(line).hasMatch())
+        if (row.match(line).hasMatch())
             return true;
     }
     return false;
