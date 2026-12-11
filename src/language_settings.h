@@ -70,6 +70,10 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Recovery Center...")) return QStringLiteral("Herstelcentrum...");
     if (source == QStringLiteral("Export Video...")) return QStringLiteral("Video exporteren...");
     if (source == QStringLiteral("Export Queue...")) return QStringLiteral("Exportwachtrij...");
+    if (source == QStringLiteral("Cancel Active Queue Export")) return QStringLiteral("Lopende wachtrij-export annuleren");
+    if (source == QStringLiteral("Stop the currently rendering queued export")) return QStringLiteral("Stop de export die momenteel vanuit de wachtrij wordt gerenderd");
+    if (source == QStringLiteral("Queued export cancelled")) return QStringLiteral("Export uit wachtrij geannuleerd");
+    if (source == QStringLiteral("No queued export is currently running")) return QStringLiteral("Er wordt momenteel geen wachtrij-export uitgevoerd");
     if (source == QStringLiteral("Manage queued export destinations and recover pending jobs")) return QStringLiteral("Beheer exportbestemmingen en herstel openstaande opdrachten");
     if (source == QStringLiteral("Export Queue")) return QStringLiteral("Exportwachtrij");
     if (source == QStringLiteral("Add MP4 destination...")) return QStringLiteral("MP4-bestemming toevoegen...");
