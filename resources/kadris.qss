@@ -333,3 +333,16 @@ QToolBar#workspaceToolbar QToolButton:checked:hover {
     background: #493265;
     border-color: #b991ef;
 }
+
+
+/* Give the central viewer a deliberate, studio-grade surface and breathing room. */
+QWidget#programMonitorWorkspace {
+    background: #0e1218;
+}
+QWidget#programMonitorSurface {
+    background: #05070b;
+    border: 1px solid #34303f;
+}
+QWidget#programMonitorSurface:focus {
+    border: 1px solid #8d5bd1;
+}

@@ -1082,8 +1082,10 @@ void MainWindow::buildInterface()
                    | QMainWindow::AllowTabbedDocks | QMainWindow::GroupedDragging);
 
     auto *central = new QWidget(this);
+    central->setObjectName("programMonitorWorkspace");
     auto *layout = new QVBoxLayout(central);
-    layout->setContentsMargins(12, 10, 12, 10);
+    layout->setContentsMargins(16, 14, 16, 14);
+    layout->setSpacing(12);
 
     auto *header = new QHBoxLayout();
     auto *title = new QLabel("PROGRAM MONITOR");
@@ -1096,6 +1098,7 @@ void MainWindow::buildInterface()
     layout->addLayout(header);
 
     m_monitor = new ProgramMonitorWidget(central);
+    m_monitor->setObjectName("programMonitorSurface");
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
     m_monitor->setMinimumSize(260, 160);
