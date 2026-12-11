@@ -464,14 +464,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             statusBar()->showMessage(uiText("Rendering queued export..."));
         });
     connect(m_exportQueueRunner, &ExportQueueRunner::finished, this,
-        [this](bool succeeded, const QString &error) {
+        [this](bool succeeded, bool cancelled, const QString &error) {
             if (m_activeExportQueueIndex >= 0)
-                m_exportQueue.finish(m_activeExportQueueIndex, succeeded, error);
+                m_exportQueue.finish(m_activeExportQueueIndex, succeeded, error, cancelled);
             m_activeExportQueueIndex = -1;
             persistExportQueue();
-            statusBar()->showMessage(succeeded
-                ? uiText("Queued export completed successfully")
-                : QString("%1: %2").arg(uiText("Queued export failed"), error), 8000);
+            statusBar()->showMessage(cancelled
+                ? uiText("Queued export cancelled")
+                : (succeeded ? uiText("Queued export completed successfully")
+                    : QString("%1: %2").arg(uiText("Queued export failed"), error)), 8000);
             QTimer::singleShot(0, this, &MainWindow::startNextExportQueueJob);
         });
     buildMenus();
@@ -3325,6 +3326,14 @@ void MainWindow::buildMenus()
     auto *exportQueueAction = file->addAction(uiText("Export Queue..."));
     exportQueueAction->setStatusTip(uiText("Manage queued export destinations and recover pending jobs"));
     connect(exportQueueAction, &QAction::triggered, this, &MainWindow::openExportQueue);
+    auto *cancelQueueAction = file->addAction(uiText("Cancel Active Queue Export"));
+    cancelQueueAction->setStatusTip(uiText("Stop the currently rendering queued export"));
+    connect(cancelQueueAction, &QAction::triggered, this, [this]() {
+        if (m_exportQueueRunner && m_exportQueueRunner->isRunning())
+            m_exportQueueRunner->cancel();
+        else
+            statusBar()->showMessage(uiText("No queued export is currently running"), 4000);
+    });
     file->addSeparator();
     auto *exitAction = file->addAction(uiText("E&xit"));
     exitAction->setShortcut(QKeySequence::Quit);
