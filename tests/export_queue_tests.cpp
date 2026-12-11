@@ -50,9 +50,11 @@ int main()
     assert(restored.finish(third, true));
     assert(restored.startNext() == 2);
     assert(restored.cancelPending() == 0); // A running item is not cancelled as pending.
-    assert(restored.finish(2, false, "Disk full"));
-    assert(restored.retryFailed() == 1);
-    assert(restored.cancelPending() == 1);
+    assert(restored.finish(2, false, "Disk full", true));
+    assert(restored.jobs().at(2).status == ExportQueue::Status::Cancelled);
+    assert(restored.jobs().at(2).error.isEmpty());
+    assert(restored.retryFailed() == 0);
+    assert(restored.cancelPending() == 0);
     assert(restored.count(ExportQueue::Status::Succeeded) == 2);
     assert(restored.count(ExportQueue::Status::Cancelled) == 1);
 
