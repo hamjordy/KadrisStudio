@@ -48,6 +48,41 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
         return false;
     }
 
+    // Fail before rendering when the selected H.264 encoder or verifier is unavailable.
+    QProcess encoderCheck;
+    encoderCheck.start(m_ffmpegPath, {QStringLiteral("-hide_banner"), QStringLiteral("-encoders")});
+    if (!encoderCheck.waitForStarted(5000) || !encoderCheck.waitForFinished(15000)) {
+        encoderCheck.kill();
+        encoderCheck.waitForFinished(1000);
+        if (error) *error = QStringLiteral("FFmpeg could not list its available encoders.");
+        return false;
+    }
+    const QString encoderList = QString::fromLocal8Bit(encoderCheck.readAllStandardOutput());
+    if (encoderCheck.exitStatus() != QProcess::NormalExit || encoderCheck.exitCode() != 0
+        || !KadrisTools::outputListsEncoder(encoderList, QStringLiteral("libx264"))) {
+        if (error) *error = QStringLiteral(
+            "The selected FFmpeg installation does not provide the required libx264 H.264 encoder. Install an FFmpeg build with libx264 enabled.");
+        return false;
+    }
+
+    const QString ffprobePath = KadrisTools::findFfprobeExecutable(m_ffmpegPath);
+    if (ffprobePath.isEmpty()) {
+        if (error) *error = QStringLiteral("FFprobe was not found; install FFmpeg with FFprobe to verify exports.");
+        return false;
+    }
+    QProcess probeCheck;
+    probeCheck.start(ffprobePath, {QStringLiteral("-version")});
+    if (!probeCheck.waitForStarted(5000) || !probeCheck.waitForFinished(10000)) {
+        probeCheck.kill();
+        probeCheck.waitForFinished(1000);
+        if (error) *error = QStringLiteral("FFprobe could not be started to verify the export toolchain.");
+        return false;
+    }
+    if (probeCheck.exitStatus() != QProcess::NormalExit || probeCheck.exitCode() != 0) {
+        if (error) *error = QStringLiteral("The FFprobe installation is not working correctly.");
+        return false;
+    }
+
     m_outputPath = outputPath;
     const qint64 durationMs = FfmpegExport::durationMsFromJob(settings);
     m_totalDurationUs = durationMs > 0 ? durationMs * 1000 : 0;
