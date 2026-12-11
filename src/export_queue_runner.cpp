@@ -208,8 +208,21 @@ bool ExportQueueRunner::verifyAndInstall(QString *error)
         return false;
     }
     if (!QFile::rename(m_tempPath, m_outputPath)) {
-        if (previousMoved) QFile::rename(backupPath, m_outputPath);
-        if (error) *error = QStringLiteral("The verified MP4 could not be moved into place; the previous export was restored.");
+        const bool previousRestored = !previousMoved
+            || QFile::rename(backupPath, m_outputPath);
+        if (error) {
+            if (previousMoved && !previousRestored) {
+                *error = QStringLiteral(
+                    "The verified MP4 could not be moved into place, and the previous export could not be restored automatically. Your previous export is preserved at: %1")
+                    .arg(QDir::toNativeSeparators(backupPath));
+            } else if (previousMoved) {
+                *error = QStringLiteral(
+                    "The verified MP4 could not be moved into place; the previous export was restored.");
+            } else {
+                *error = QStringLiteral(
+                    "The verified MP4 could not be moved into place.");
+            }
+        }
         return false;
     }
     if (previousMoved) QFile::remove(backupPath);
