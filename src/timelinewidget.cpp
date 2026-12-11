@@ -1744,16 +1744,17 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
             const qint64 duration = static_cast<qint64>(
                 item.value("durationMs").toDouble());
             if (duration <= 0 || localPosition < start
-                || localPosition >= start + duration) continue;
+                || localPosition >= saturatingAdd(start, duration)) continue;
 
-            const qint64 absoluteStart = absoluteOffset
-                + qRound64(start / accumulatedRate);
+            const qint64 absoluteStart = saturatingAdd(absoluteOffset,
+                qRound64(start / accumulatedRate));
             if (item.value("nestedSequence").toBool(false)) {
                 const double nestedRate = item.value("playbackRate").toDouble(1.0);
                 if (nestedRate <= 0.0) continue;
                 collectNested(item.value("nestedClips").toArray(),
                     item.value("nestedTrackStates").toArray(),
-                    qRound64((localPosition - start) * nestedRate),
+                    qRound64(static_cast<double>(nonNegativeTimeDifference(localPosition, start))
+                        * nestedRate),
                     absoluteStart, parentTrack, depth + 1,
                     accumulatedRate * nestedRate,
                     inMulticam || item.value("multicamSource").toBool(false));
@@ -1783,7 +1784,8 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
         if (clip.nestedSequence) {
             const double nestedRate = qMax(0.01, clip.playbackRate);
             collectNested(clip.nestedClips, clip.nestedTrackStates,
-                qRound64((positionMs - clip.timelineStartMs) * nestedRate),
+                qRound64(static_cast<double>(nonNegativeTimeDifference(
+                    positionMs, clip.timelineStartMs)) * nestedRate),
                 clip.timelineStartMs, track, 0, nestedRate, clip.multicamSource);
         } else {
             QJsonObject item;
