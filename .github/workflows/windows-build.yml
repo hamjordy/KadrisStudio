@@ -60,6 +60,30 @@ jobs:
           }
           if ([double]$metadata.format.duration -le 0) { throw "FFprobe reported an invalid duration." }
           "FFmpeg encode + FFprobe verification smoke test passed." | Write-Host
+      - name: Evaluate Windows Media Foundation H.264 fallback
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
+          $ffprobe = (Get-Command ffprobe -ErrorAction Stop).Source
+          $encoders = & $ffmpeg -hide_banner -encoders 2>&1
+          if (-not ($encoders -match "\\bh264_mf\\b")) {
+            "h264_mf is not present in this FFmpeg build; retain the verified libx264 path." | Write-Host
+            exit 0
+          }
+          $testVideo = Join-Path $PWD "media-foundation-smoke.mp4"
+          & $ffmpeg -hide_banner -loglevel warning -f lavfi -i "color=c=purple:s=160x90:r=25:d=1" -an -c:v h264_mf -quality 80 -pix_fmt yuv420p -y $testVideo
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $testVideo)) {
+            Write-Warning "h264_mf is listed but its runtime encode failed; it is not approved as an export fallback."
+            exit 0
+          }
+          & $ffprobe -v error -show_entries "format=duration:stream=codec_type" -of json $testVideo
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "h264_mf output could not be verified; it is not approved as an export fallback."
+            exit 0
+          }
+          "h264_mf runtime encode succeeded. Quality mapping and output quality still require separate evaluation." | Write-Host
       - name: Run regression tests
         run: ctest --test-dir build --build-config Release --output-on-failure
       - name: Stage and validate portable application
