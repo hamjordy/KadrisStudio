@@ -36,9 +36,9 @@ QString displayStatus(ExportQueue::Status status)
 }
 
 ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobSettings,
-                                     std::function<void()> cancelActive, QWidget *parent)
+                                     std::function<void()> cancelActiveCallback, QWidget *parent)
     : QDialog(parent), m_queue(queue), m_jobSettings(jobSettings),
-      m_cancelActive(std::move(cancelActive))
+      m_cancelActive(std::move(cancelActiveCallback))
 {
     setWindowTitle(queueText("Export Queue"));
     setMinimumSize(760, 420);
@@ -82,7 +82,7 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     connect(addButton, &QPushButton::clicked, this, [this]() { addDestination(); });
     connect(retryButton, &QPushButton::clicked, this, [this]() { retryFailed(); });
     connect(cancelButton, &QPushButton::clicked, this, [this]() { cancelPending(); });
-    connect(m_cancelActiveButton, &QPushButton::clicked, this, [this]() { cancelActive(); });
+    connect(m_cancelActiveButton, &QPushButton::clicked, this, [this]() { this->cancelActive(); });
     connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
     m_refreshTimer = new QTimer(this);
     m_refreshTimer->setInterval(500);
