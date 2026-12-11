@@ -2055,16 +2055,36 @@ bool TimelineWidget::slipClip(int clipId, qint64 deltaMs)
     const int index = indexForClipId(clipId);
     if (index < 0 || deltaMs == 0) return false;
     Clip &clip = m_clips[index];
-    if (!clip.durationKnown || clip.sourceDurationMs <= 0) return false;
-    const qint64 snappedDelta = deltaMs < 0
-        ? -m_timebase.snapMilliseconds(-deltaMs)
-        : m_timebase.snapMilliseconds(deltaMs);
-    const qint64 sourceDelta = qRound64(snappedDelta * clip.playbackRate);
-    const qint64 sourceSpan = qRound64(clip.durationMs * clip.playbackRate);
-    const qint64 maximumSourceIn = qMax<qint64>(0, clip.sourceDurationMs - sourceSpan);
-    const qint64 nextSourceIn = qBound<qint64>(0, clip.sourceInMs + sourceDelta,
-                                               maximumSourceIn);
+    if (!clip.durationKnown || clip.sourceDurationMs <= 0
+        || !std::isfinite(clip.playbackRate) || clip.playbackRate <= 0.0
+        || clip.durationMs <= 0) return false;
+
+    // Work in long double until the requested source position is clamped.
+    // In particular, negating INT64_MIN and multiplying a very large drag
+    // distance by the playback rate must never overflow an integer.
+    const long double maxInteger =
+        static_cast<long double>(std::numeric_limits<qint64>::max());
+    const long double requestedMagnitude = std::min(
+        std::abs(static_cast<long double>(deltaMs)), maxInteger);
+    const qint64 snappedMagnitude = m_timebase.snapMilliseconds(
+        static_cast<qint64>(requestedMagnitude));
+    const long double snappedDelta = deltaMs < 0
+        ? -static_cast<long double>(snappedMagnitude)
+        : static_cast<long double>(snappedMagnitude);
+
+    const long double sourceSpan =
+        static_cast<long double>(clip.durationMs) * clip.playbackRate;
+    if (!std::isfinite(sourceSpan) || sourceSpan < 0.0L) return false;
+    const long double maximumSourceIn = std::max(
+        0.0L, static_cast<long double>(clip.sourceDurationMs) - sourceSpan);
+    const long double requestedSourceIn =
+        static_cast<long double>(clip.sourceInMs) + snappedDelta * clip.playbackRate;
+    const long double boundedSourceIn = std::clamp(
+        requestedSourceIn, 0.0L, maximumSourceIn);
+    const qint64 nextSourceIn = static_cast<qint64>(std::floor(
+        boundedSourceIn + 0.5L));
     if (nextSourceIn == clip.sourceInMs) return false;
+
     clip.sourceInMs = nextSourceIn;
     update();
     emit timelineEdited();

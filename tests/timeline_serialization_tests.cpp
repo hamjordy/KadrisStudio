@@ -719,6 +719,21 @@ int main(int argc, char **argv)
     assert(fastSlipTimeline.selectedClipInfo(&fastSlipInfo));
     assert(fastSlipInfo.sourceInMs == 4000);
 
+    // Extreme signed drag distances clamp safely instead of overflowing while
+    // negating INT64_MIN or converting a rate-scaled source offset to qint64.
+    QJsonObject extremeSlipItem{{"id", 780}, {"path", replacementPath}, {"track", 0},
+        {"timelineStartMs", 0}, {"sourceInMs", 4000}, {"durationMs", 5000},
+        {"durationKnown", true}, {"sourceDurationMs", 12000}, {"playbackRate", 2.0}};
+    TimelineWidget extremeSlipTimeline;
+    extremeSlipTimeline.fromJson(QJsonArray{extremeSlipItem});
+    assert(extremeSlipTimeline.slipClip(780, std::numeric_limits<qint64>::min()));
+    TimelineWidget::ClipInfo extremeSlipInfo;
+    assert(extremeSlipTimeline.selectedClipInfo(&extremeSlipInfo));
+    assert(extremeSlipInfo.sourceInMs == 0);
+    assert(extremeSlipTimeline.slipClip(780, std::numeric_limits<qint64>::max()));
+    assert(extremeSlipTimeline.selectedClipInfo(&extremeSlipInfo));
+    assert(extremeSlipInfo.sourceInMs == 2000);
+
     // Rate Stretch keeps the source span fixed and stores the playback speed.
     QJsonObject rateItem{{"id", 79}, {"path", replacementPath}, {"track", 0},
         {"timelineStartMs", 0}, {"sourceInMs", 1000}, {"durationMs", 4000},
