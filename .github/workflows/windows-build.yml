@@ -35,6 +35,27 @@ jobs:
       - name: Install FFmpeg for export integration tests
         shell: pwsh
         run: choco install ffmpeg --no-progress -y
+      - name: Verify FFmpeg and FFprobe toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
+          $ffprobe = (Get-Command ffprobe -ErrorAction Stop).Source
+          & $ffmpeg -version
+          if ($LASTEXITCODE -ne 0) { throw "FFmpeg version check failed." }
+          & $ffprobe -version
+          if ($LASTEXITCODE -ne 0) { throw "FFprobe version check failed." }
+          $testVideo = Join-Path $PWD "ffmpeg-toolchain-smoke.mp4"
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "color=c=purple:s=160x90:r=25:d=1" -an -c:v mpeg4 -y $testVideo
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $testVideo)) { throw "FFmpeg could not create the smoke-test video." }
+          $probe = & $ffprobe -v error -show_entries "format=duration:stream=codec_type" -of json $testVideo
+          if ($LASTEXITCODE -ne 0) { throw "FFprobe could not inspect the smoke-test video." }
+          $metadata = $probe | ConvertFrom-Json
+          if (-not $metadata.streams -or -not ($metadata.streams | Where-Object { $_.codec_type -eq "video" })) {
+            throw "FFprobe did not report a video stream."
+          }
+          if ([double]$metadata.format.duration -le 0) { throw "FFprobe reported an invalid duration." }
+          "FFmpeg encode + FFprobe verification smoke test passed." | Write-Host
       - name: Run regression tests
         run: ctest --test-dir build --build-config Release --output-on-failure
       - name: Stage and validate portable application

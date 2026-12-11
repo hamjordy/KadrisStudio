@@ -1,32 +1,49 @@
 # FFmpeg on Windows
 
-KadrisStudio uses FFmpeg to render queued video exports and FFprobe to validate the
-completed MP4 before it replaces an existing destination file.
+KadrisStudio uses the FFmpeg command-line tools to render queued video exports and
+FFprobe to validate the completed MP4 before it replaces an existing destination.
 
 ## Install the tools
 
-1. Download a Windows build from a provider linked by the official FFmpeg download
-   page: https://ffmpeg.org/download.html
-2. The Gyan.dev Windows builds page currently labels its static Windows builds
-   GPLv3: https://www.gyan.dev/ffmpeg/builds/
-3. Extract the archive and keep both `ffmpeg.exe` and `ffprobe.exe` together.
-4. Either add that `bin` directory to your Windows PATH, or place the two files
-   beside the extracted KadrisStudio executable at
-   `tools/ffmpeg/bin/ffmpeg.exe` and `tools/ffmpeg/bin/ffprobe.exe`.
-5. Restart KadrisStudio. The app searches its portable tools folder before PATH.
+FFmpeg's official download page provides source code and links to independent
+Windows executable providers: https://ffmpeg.org/download.html
 
-## Licensing
+One published Windows x64 option is the FFmpeg-Builds LGPL static variant. The
+following exact upstream build was inspected as a candidate (not bundled by this
+KadrisStudio build):
+
+- FFmpeg version: 9.1, build revision `n9.1-34-g0cad0744d7`
+- Asset: `ffmpeg-n9.1-34-g0cad0744d7-win64-lgpl-9.1.zip`
+- Upstream release: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-10-15-30
+- SHA-256: `aedf9ff363f2b12269b91a97e7c8efacda95504ab822f157ae9888ca27c74ef7`
+
+After obtaining a compatible Windows build, keep `ffmpeg.exe` and `ffprobe.exe`
+together. Either add their `bin` directory to PATH, or place both files beside
+the extracted KadrisStudio executable at:
+
+`tools/ffmpeg/bin/ffmpeg.exe`
+`tools/ffmpeg/bin/ffprobe.exe`
+
+KadrisStudio searches its portable tools folder before PATH.
+
+## Licensing and redistribution
 
 FFmpeg is a separate project and is not included in this KadrisStudio build.
-The Gyan.dev static Windows builds are GPLv3 builds and may include additional
-third-party libraries with their own notices. Review the exact build's license
-and corresponding-source availability before redistributing its binaries.
-Do not assume that downloading a binary grants permission to redistribute it
-without satisfying the applicable license conditions.
+FFmpeg's default licensing is LGPL 2.1-or-later, but optional GPL components
+change the applicable license. The exact build configuration and every included
+third-party library must be checked; the label "LGPL" alone is not a complete
+redistribution review.
 
-FFmpeg's licensing guidance: https://ffmpeg.org/legal.html
-FFmpeg source and download information: https://ffmpeg.org/download.html
-Gyan.dev build information and source references:
-https://www.gyan.dev/ffmpeg/builds/
+FFmpeg's legal guidance explains the build flags, source-code correspondence,
+and other obligations: https://ffmpeg.org/legal.html
+FFmpeg source releases and verification information:
+https://ffmpeg.org/download.html
+FFmpeg-Builds release assets and checksums:
+https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases
+
+Do not redistribute the candidate binaries until their exact build configuration,
+third-party notices, corresponding source availability, and applicable license
+conditions have been reviewed. The LGPL static package is also a large download
+(about 170 MiB compressed), so bundling it materially increases the portable ZIP.
 
 KadrisStudio does not provide, modify, or claim ownership of FFmpeg.
