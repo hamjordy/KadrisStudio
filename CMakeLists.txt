@@ -52,6 +52,19 @@ if(BUILD_TESTING)
     target_compile_options(ffmpeg-export-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     add_test(NAME ffmpeg-export-tests COMMAND ffmpeg-export-tests)
 
+    add_executable(export-queue-runner-integration-tests
+        tests/export_queue_runner_integration_tests.cpp
+        src/export_queue_runner.cpp
+        src/export_queue_runner.h
+        src/ffmpeg_export.cpp
+        src/ffmpeg_export.h
+        src/ffmpeg_tool_paths.h
+    )
+    target_include_directories(export-queue-runner-integration-tests PRIVATE src)
+    target_link_libraries(export-queue-runner-integration-tests PRIVATE Qt6::Core Qt6::Widgets)
+    target_compile_options(export-queue-runner-integration-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+    add_test(NAME export-queue-runner-integration-tests COMMAND export-queue-runner-integration-tests)
+
     add_executable(export-queue-tests tests/export_queue_tests.cpp src/export_queue.cpp src/export_queue.h)
     target_include_directories(export-queue-tests PRIVATE src)
     target_link_libraries(export-queue-tests PRIVATE Qt6::Core)

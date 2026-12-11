@@ -1,0 +1,90 @@
+#include "export_queue_runner.h"
+
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QProcess>
+#include <QTemporaryDir>
+#include <QTimer>
+
+#include <cassert>
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    const QString ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    const QString ffprobe = QStandardPaths::findExecutable(QStringLiteral("ffprobe"));
+    assert(!ffmpeg.isEmpty());
+    assert(!ffprobe.isEmpty());
+
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    const QString source = directory.filePath(QStringLiteral("source.mp4"));
+    const QString destination = directory.filePath(QStringLiteral("rendered.mp4"));
+
+    QProcess fixture;
+    fixture.start(ffmpeg, {QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"),
+        QStringLiteral("error"), QStringLiteral("-f"), QStringLiteral("lavfi"),
+        QStringLiteral("-i"), QStringLiteral("color=c=purple:s=160x90:r=25:d=1"),
+        QStringLiteral("-an"), QStringLiteral("-c:v"), QStringLiteral("mpeg4"),
+        QStringLiteral("-y"), source});
+    assert(fixture.waitForStarted(5000));
+    assert(fixture.waitForFinished(30000));
+    assert(fixture.exitStatus() == QProcess::NormalExit && fixture.exitCode() == 0);
+    assert(QFileInfo(source).size() > 0);
+
+    const QJsonObject clip{
+        {"id", 1}, {"path", source}, {"track", 0},
+        {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000},
+        {"playbackRate", 1.0}
+    };
+    const QJsonObject settings{
+        {"schemaVersion", 1}, {"timeline", QJsonArray{clip}},
+        {"width", 160}, {"height", 90},
+        {"fpsNumerator", 25}, {"fpsDenominator", 1},
+        {"qualityCrf", 23}, {"encodingPreset", "ultrafast"},
+        {"audioBitrateKbps", 128}, {"audioSampleRateHz", 44100}
+    };
+
+    ExportQueueRunner runner;
+    QEventLoop loop;
+    QTimer timeout;
+    timeout.setSingleShot(true);
+    bool completed = false;
+    bool succeeded = false;
+    bool cancelled = false;
+    QString exportError;
+    QObject::connect(&runner, &ExportQueueRunner::finished, &loop,
+        [&](bool ok, bool wasCancelled, const QString &error) {
+            completed = true;
+            succeeded = ok;
+            cancelled = wasCancelled;
+            exportError = error;
+            loop.quit();
+        });
+    QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+
+    QString startError;
+    assert(runner.start(settings, destination, &startError));
+    timeout.start(60000);
+    loop.exec();
+    assert(completed);
+    assert(succeeded);
+    assert(!cancelled);
+    assert(exportError.isEmpty());
+    assert(QFileInfo(destination).size() > 0);
+
+    QProcess probe;
+    probe.start(ffprobe, {QStringLiteral("-v"), QStringLiteral("error"),
+        QStringLiteral("-show_entries"), QStringLiteral("format=duration:stream=codec_type"),
+        QStringLiteral("-of"), QStringLiteral("json"), destination});
+    assert(probe.waitForStarted(5000));
+    assert(probe.waitForFinished(15000));
+    assert(probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0);
+    const QByteArray metadata = probe.readAllStandardOutput();
+    assert(metadata.contains("\"video\""));
+    assert(metadata.contains("\"duration\""));
+    return 0;
+}
