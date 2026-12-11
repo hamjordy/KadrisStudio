@@ -9,6 +9,14 @@ static QString timelineText(const QString &source)
     return KadrisLanguage::uiText(language, source);
 }
 
+static qint64 nonNegativeTimeDifference(qint64 value, qint64 origin)
+{
+    if (value <= origin) return 0;
+    if (origin < 0 && value > std::numeric_limits<qint64>::max() + origin)
+        return std::numeric_limits<qint64>::max();
+    return value - origin;
+}
+
 static double cubicBezier(double p1, double p2, double t)
 {
     const double inverse = 1.0 - t;
@@ -912,7 +920,7 @@ bool TimelineWidget::addBrightnessKeyframe(int clipId, qint64 timelineTimeMs, in
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                             clip.durationMs);
     const qint64 snappedTime = m_timebase.snapMilliseconds(localTime);
     for (Keyframe &keyframe : clip.brightnessKeyframes) {
@@ -936,7 +944,7 @@ bool TimelineWidget::removeBrightnessKeyframeAt(int clipId, qint64 timelineTimeM
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.brightnessKeyframes.size(); ++i) {
@@ -962,7 +970,7 @@ int TimelineWidget::evaluatedBrightness(int clipId, qint64 timelineTimeMs) const
     if (index < 0) return 0;
     const Clip &clip = m_clips.at(index);
     if (clip.brightnessKeyframes.isEmpty()) return clip.brightness;
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                             clip.durationMs);
     const auto &frames = clip.brightnessKeyframes;
     if (localTime <= frames.first().timeMs) return qRound(frames.first().value);
@@ -987,7 +995,7 @@ bool TimelineWidget::addContrastKeyframe(int clipId, qint64 timelineTimeMs, int 
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                             clip.durationMs);
     const qint64 snappedTime = m_timebase.snapMilliseconds(localTime);
     for (Keyframe &keyframe : clip.contrastKeyframes) {
@@ -1011,7 +1019,7 @@ bool TimelineWidget::removeContrastKeyframeAt(int clipId, qint64 timelineTimeMs)
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.contrastKeyframes.size(); ++i) {
@@ -1037,7 +1045,7 @@ int TimelineWidget::evaluatedContrast(int clipId, qint64 timelineTimeMs) const
     if (index < 0) return 0;
     const Clip &clip = m_clips.at(index);
     if (clip.contrastKeyframes.isEmpty()) return clip.contrast;
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                             clip.durationMs);
     const auto &frames = clip.contrastKeyframes;
     if (localTime <= frames.first().timeMs) return qRound(frames.first().value);
@@ -1066,7 +1074,7 @@ bool TimelineWidget::addSaturationKeyframe(int clipId, qint64 timelineTimeMs, in
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                             clip.durationMs);
     const qint64 snappedTime = m_timebase.snapMilliseconds(localTime);
     for (Keyframe &keyframe : clip.saturationKeyframes) {
@@ -1090,7 +1098,7 @@ bool TimelineWidget::removeSaturationKeyframeAt(int clipId, qint64 timelineTimeM
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.saturationKeyframes.size(); ++i) {
@@ -1116,7 +1124,7 @@ int TimelineWidget::evaluatedSaturation(int clipId, qint64 timelineTimeMs) const
     if (index < 0) return 100;
     const Clip &clip = m_clips.at(index);
     if (clip.saturationKeyframes.isEmpty()) return clip.saturation;
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                             clip.durationMs);
     const auto &frames = clip.saturationKeyframes;
     if (localTime <= frames.first().timeMs) return qRound(frames.first().value);
@@ -1237,7 +1245,7 @@ bool TimelineWidget::addAudioVolumeKeyframe(int clipId, qint64 timelineTimeMs, i
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = m_timebase.snapMilliseconds(qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs, clip.durationMs));
+    const qint64 localTime = m_timebase.snapMilliseconds(qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs), clip.durationMs));
     const double value = qBound(0, volume, 100);
     for (Keyframe &keyframe : clip.audioVolumeKeyframes) {
         if (keyframe.timeMs == localTime) { keyframe.value = value; update(); emit timelineEdited(); return true; }
@@ -1252,7 +1260,7 @@ bool TimelineWidget::removeAudioVolumeKeyframeAt(int clipId, qint64 timelineTime
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1; qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
         const qint64 candidate = qAbs(clip.audioVolumeKeyframes.at(i).timeMs - localTime);
@@ -1271,7 +1279,7 @@ bool TimelineWidget::setAudioVolumeKeyframeInterpolation(int clipId, qint64 time
         || !std::isfinite(x1) || !std::isfinite(y1)
         || !std::isfinite(x2) || !std::isfinite(y2)) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
@@ -1296,7 +1304,7 @@ bool TimelineWidget::audioVolumeKeyframeSettings(int clipId, qint64 timelineTime
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     const Clip &clip = m_clips.at(index);
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
@@ -1326,7 +1334,7 @@ int TimelineWidget::evaluatedAudioVolume(int clipId, qint64 timelineTimeMs) cons
     const Clip &clip = m_clips.at(index);
     const auto &frames = clip.audioVolumeKeyframes;
     if (frames.isEmpty()) return clip.audioVolume;
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs, clip.durationMs);
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs), clip.durationMs);
     if (localTime <= frames.first().timeMs) return qRound(frames.first().value);
     if (localTime >= frames.last().timeMs) return qRound(frames.last().value);
     for (int i = 1; i < frames.size(); ++i) {
@@ -1347,7 +1355,7 @@ bool TimelineWidget::addOpacityKeyframe(int clipId, qint64 timelineTimeMs, int o
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs, clip.durationMs);
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs), clip.durationMs);
     const qint64 snappedTime = m_timebase.snapMilliseconds(localTime);
     for (Keyframe &keyframe : clip.opacityKeyframes) {
         if (keyframe.timeMs == snappedTime) { keyframe.value = qBound(0, opacity, 100); update(); emit timelineEdited(); return true; }
@@ -1365,7 +1373,7 @@ bool TimelineWidget::setOpacityKeyframeInterpolation(int clipId, qint64 timeline
         || !std::isfinite(x1) || !std::isfinite(y1)
         || !std::isfinite(x2) || !std::isfinite(y2)) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.opacityKeyframes.size(); ++i) {
@@ -1389,7 +1397,7 @@ bool TimelineWidget::removeOpacityKeyframeAt(int clipId, qint64 timelineTimeMs)
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1; qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.opacityKeyframes.size(); ++i) {
         const qint64 candidate = qAbs(clip.opacityKeyframes.at(i).timeMs - localTime);
@@ -1410,7 +1418,7 @@ int TimelineWidget::evaluatedOpacity(int clipId, qint64 timelineTimeMs) const
     const Clip &clip = m_clips.at(index);
     const auto &frames = clip.opacityKeyframes;
     if (frames.isEmpty()) return clip.opacity;
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs, clip.durationMs);
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs), clip.durationMs);
     if (localTime <= frames.first().timeMs) return qRound(frames.first().value);
     if (localTime >= frames.last().timeMs) return qRound(frames.last().value);
     for (int i = 1; i < frames.size(); ++i) {
@@ -1445,7 +1453,7 @@ bool TimelineWidget::addTransformKeyframe(int clipId, qint64 timelineTimeMs,
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+    const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                             clip.durationMs);
     const qint64 snappedTime = m_timebase.snapMilliseconds(localTime);
     for (Clip::TransformKeyframe &keyframe : clip.transformKeyframes) {
@@ -1475,7 +1483,7 @@ bool TimelineWidget::setTransformKeyframeInterpolation(int clipId, qint64 timeli
         || !std::isfinite(x1) || !std::isfinite(y1)
         || !std::isfinite(x2) || !std::isfinite(y2)) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
@@ -1500,7 +1508,7 @@ bool TimelineWidget::transformKeyframeSettings(int clipId, qint64 timelineTimeMs
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     const Clip &clip = m_clips.at(index);
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
@@ -1522,7 +1530,7 @@ bool TimelineWidget::removeTransformKeyframeAt(int clipId, qint64 timelineTimeMs
     const int index = indexForClipId(clipId);
     if (index < 0) return false;
     Clip &clip = m_clips[index];
-    const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
+    const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
@@ -1549,7 +1557,7 @@ void TimelineWidget::evaluatedTransform(int clipId, qint64 timelineTimeMs,
     double s = clip.scale, x = clip.positionX, y = clip.positionY;
     const auto &frames = clip.transformKeyframes;
     if (!frames.isEmpty()) {
-        const qint64 localTime = qBound<qint64>(0, timelineTimeMs - clip.timelineStartMs,
+        const qint64 localTime = qBound<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs),
                                                 clip.durationMs);
         const Clip::TransformKeyframe *left = &frames.first();
         const Clip::TransformKeyframe *right = &frames.last();

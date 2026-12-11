@@ -1446,6 +1446,9 @@ int main(int argc, char **argv)
     assert(!perKeyframeInterpolation.setOpacityKeyframeInterpolation(
         610, 0, TimelineWidget::KeyframeInterpolation::Bezier,
         0.42, 0.0, infiniteBezierValue, 1.0));
+    // Extreme caller timestamps must clamp safely instead of overflowing signed subtraction.
+    assert(perKeyframeInterpolation.evaluatedOpacity(610, std::numeric_limits<qint64>::min()) >= 0);
+    assert(perKeyframeInterpolation.evaluatedOpacity(610, std::numeric_limits<qint64>::max()) <= 100);
     const QJsonArray perKeyframeSaved = perKeyframeInterpolation.toJson();
     TimelineWidget perKeyframeRestored;
     perKeyframeRestored.fromJson(perKeyframeSaved);
