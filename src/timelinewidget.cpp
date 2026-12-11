@@ -15,6 +15,17 @@ static qint64 positiveTimeMagnitude(qint64 value)
         ? std::numeric_limits<qint64>::max() : -value;
 }
 
+static bool safeTimelineTime(double value, qint64 *time)
+{
+    // Keep the upper bound exclusive because double rounds qint64 max to 2^63.
+    constexpr double kUpperExclusive = 9223372036854775808.0;
+    constexpr double kLowerInclusive = -9223372036854775808.0;
+    if (!time || !std::isfinite(value) || value < kLowerInclusive
+        || value >= kUpperExclusive) return false;
+    *time = static_cast<qint64>(value);
+    return true;
+}
+
 static qint64 saturatingTimeDifference(qint64 value, qint64 origin)
 {
     if (origin > 0 && value < std::numeric_limits<qint64>::min() + origin)
@@ -2929,20 +2940,31 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
                 "wav", Qt::CaseInsensitive) == 0 && QFileInfo::exists(path)) {
             clip.waveformPeaks = readWaveformPeaks(path);
         }
-        clip.timelineStartMs = item.contains("timelineStartMs")
-            ? static_cast<qint64>(item.value("timelineStartMs").toDouble())
-            : legacyTrackEnd[track];
-        clip.sourceInMs = static_cast<qint64>(item.value("sourceInMs").toDouble());
-        clip.durationMs = item.contains("durationMs")
-            ? static_cast<qint64>(item.value("durationMs").toDouble())
-            : kDefaultClipDurationMs;
+        if (item.contains("timelineStartMs")) {
+            if (!safeTimelineTime(item.value("timelineStartMs").toDouble(),
+                                  &clip.timelineStartMs)) continue;
+        } else {
+            clip.timelineStartMs = legacyTrackEnd[track];
+        }
+        if (!safeTimelineTime(item.value("sourceInMs").toDouble(),
+                              &clip.sourceInMs))
+            clip.sourceInMs = 0;
+        if (item.contains("durationMs")) {
+            if (!safeTimelineTime(item.value("durationMs").toDouble(),
+                                  &clip.durationMs) || clip.durationMs <= 0)
+                continue;
+        } else {
+            clip.durationMs = kDefaultClipDurationMs;
+        }
         clip.durationMs = qMax(kMinimumClipDurationMs, clip.durationMs);
         clip.durationKnown = item.value("durationKnown").toBool(false);
-        clip.sourceDurationMs = qMax<qint64>(0,
-            static_cast<qint64>(item.value("sourceDurationMs").toDouble()));
+        if (!safeTimelineTime(item.value("sourceDurationMs").toDouble(),
+                              &clip.sourceDurationMs)
+            || clip.sourceDurationMs < 0)
+            clip.sourceDurationMs = 0;
         clip.playbackRate = qBound(0.25, item.value("playbackRate").toDouble(1.0), 4.0);
         if (clip.durationKnown && clip.sourceDurationMs <= 0)
-            clip.sourceDurationMs = clip.sourceInMs + clip.durationMs;
+            clip.sourceDurationMs = saturatingAdd(clip.sourceInMs, clip.durationMs);
         const QJsonObject color = item.value("color").toObject();
         clip.brightness = color.value("brightness").toInt(0);
         clip.contrast = color.value("contrast").toInt(0);
