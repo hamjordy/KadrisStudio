@@ -87,6 +87,27 @@ int main(int argc, char **argv)
     assert(KadrisAudio::equalPowerCrossfadeGain(
         1500, 2000, 1000, false) == 1.0);
 
+    // Crossfade envelopes must remain finite and correctly clamped even when
+    // the interval spans almost the entire signed timestamp range.
+    const qint64 minTimestamp = std::numeric_limits<qint64>::min();
+    const qint64 maxTimestamp = std::numeric_limits<qint64>::max();
+    const double extremeAudioMidpoint = KadrisAudio::equalPowerCrossfadeGain(
+        0, minTimestamp, maxTimestamp, true);
+    assert(std::isfinite(extremeAudioMidpoint));
+    assert(qAbs(extremeAudioMidpoint - std::sqrt(0.5)) < 0.000001);
+    assert(KadrisAudio::equalPowerCrossfadeGain(
+        minTimestamp, minTimestamp, maxTimestamp, false) == 1.0);
+    assert(KadrisAudio::equalPowerCrossfadeGain(
+        maxTimestamp, minTimestamp, maxTimestamp, true) == 1.0);
+    const double extremeVideoMidpoint = KadrisAudio::videoCrossDissolveOpacity(
+        0, minTimestamp, maxTimestamp, true);
+    assert(std::isfinite(extremeVideoMidpoint));
+    assert(qAbs(extremeVideoMidpoint - 0.5) < 0.000001);
+    assert(KadrisAudio::videoCrossDissolveOpacity(
+        minTimestamp, minTimestamp, maxTimestamp, false) == 1.0);
+    assert(KadrisAudio::videoCrossDissolveOpacity(
+        maxTimestamp, minTimestamp, maxTimestamp, true) == 1.0);
+
     // Export only accepts matching Cross Dissolve metadata on adjacent
     // overlapping clips, with the incoming image on the higher layer.
     assert(KadrisAudio::validVideoCrossDissolve(
@@ -97,6 +118,17 @@ int main(int argc, char **argv)
         0, 4000, 0, 1500, 2000, 3000, 1, 2000));
     assert(!KadrisAudio::validVideoCrossDissolve(
         0, 1000, 0, 500, 2000, 1000, 1, 500));
+    // Valid overlap remains detectable when clip end timestamps would
+    // overflow qint64 if calculated by direct addition.
+    assert(KadrisAudio::validVideoCrossDissolve(
+        maxTimestamp - 100, 1000, 0, 50,
+        maxTimestamp - 50, 100, 1, 50));
+    assert(!KadrisAudio::validVideoCrossDissolve(
+        maxTimestamp - 100, 1000, 0, 51,
+        maxTimestamp - 50, 100, 1, 51));
+    assert(!KadrisAudio::validVideoCrossDissolve(
+        minTimestamp, 100, 0, 50,
+        maxTimestamp - 50, 100, 1, 50));
 
     // Peak hold decays normally, but clipping remains latched until reset.
     float heldPeak = 0.0f;
