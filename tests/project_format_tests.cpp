@@ -190,6 +190,29 @@ int main()
     assert(rebuiltMarkers.first().toObject().value("name").toString() == "Root marker");
     assert(rebuiltTracks.first().toObject().value("track").toInt() == 1);
 
+    // Malformed nested timestamps must not overflow signed arithmetic while
+    // rebuilding the root sequence.
+    const QJsonObject hugeNestedClip{
+        {"id", 901}, {"path", "Media/huge.mp4"},
+        {"timelineStartMs", 9.223372036854776e18},
+        {"durationMs", 9.223372036854776e18}
+    };
+    const QJsonObject hugeParent{
+        {"id", 702}, {"path", "nest://huge"},
+        {"nestedSequence", true}, {"durationMs", 1000}
+    };
+    const QJsonObject hugeRootState{
+        {"clips", QJsonArray{hugeParent}},
+        {"markers", QJsonArray{}}, {"tracks", QJsonArray{}}
+    };
+    QJsonArray hugeRootClips, hugeRootMarkers, hugeRootTracks;
+    assert(KadrisProject::rebuildRootTimelineFromNestedEdits(
+        QVector<QPair<QJsonObject, int>>{qMakePair(hugeRootState, 702)},
+        QJsonArray{hugeNestedClip}, QJsonArray{},
+        &hugeRootClips, &hugeRootMarkers, &hugeRootTracks, &rebuildError));
+    assert(hugeRootClips.first().toObject().value("durationMs").toDouble()
+           == 9223372036854775807.0);
+
     // A missing parent must fail without claiming the project was rebuilt.
     const QVector<QPair<QJsonObject, int>> brokenEditStack{
         qMakePair(rootState, 9999)

@@ -12,6 +12,8 @@
 #include <QPair>
 #include <QVector>
 #include <QtGlobal>
+#include <cmath>
+#include <limits>
 
 namespace KadrisProject {
 inline constexpr int MaximumNestedSequenceDepth = 8;
@@ -106,9 +108,18 @@ inline bool rebuildRootTimelineFromNestedEdits(
             qint64 nestedEnd = 0;
             for (const QJsonValue &childValue : editedClips) {
                 const QJsonObject child = childValue.toObject();
-                nestedEnd = qMax(nestedEnd,
-                    static_cast<qint64>(child.value("timelineStartMs").toDouble())
-                    + static_cast<qint64>(child.value("durationMs").toDouble()));
+                const double rawStart = child.value("timelineStartMs").toDouble(0.0);
+                const double rawDuration = child.value("durationMs").toDouble(0.0);
+                if (!std::isfinite(rawStart) || !std::isfinite(rawDuration)
+                    || rawStart < 0.0 || rawDuration < 0.0) continue;
+                constexpr double qint64Limit = 9223372036854775808.0;
+                const qint64 start = rawStart >= qint64Limit
+                    ? std::numeric_limits<qint64>::max() : static_cast<qint64>(rawStart);
+                const qint64 duration = rawDuration >= qint64Limit
+                    ? std::numeric_limits<qint64>::max() : static_cast<qint64>(rawDuration);
+                const qint64 end = duration > std::numeric_limits<qint64>::max() - start
+                    ? std::numeric_limits<qint64>::max() : start + duration;
+                nestedEnd = qMax(nestedEnd, end);
             }
             const qint64 nestedDuration = qMax<qint64>(1000, nestedEnd);
             parentClip.insert("durationMs", static_cast<double>(nestedDuration));
