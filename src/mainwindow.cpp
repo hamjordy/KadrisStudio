@@ -3661,6 +3661,10 @@ void MainWindow::buildMenus()
     auto *audioWorkspace = workspace->addAction(uiText("Audio"));
     audioWorkspace->setShortcut(QKeySequence("Ctrl+Alt+4"));
     audioWorkspace->setShortcutContext(Qt::ApplicationShortcut);
+    auto *exportWorkspace = workspace->addAction(uiText("Export"));
+    exportWorkspace->setShortcut(QKeySequence("Ctrl+Alt+5"));
+    exportWorkspace->setShortcutContext(Qt::ApplicationShortcut);
+    exportWorkspace->setStatusTip(uiText("Open the video export settings"));
     auto *resetWorkspace = workspace->addAction(uiText("Reset Panels"));
     workspace->addSeparator();
     auto *saveCustomWorkspace = workspace->addAction(uiText("Save Current Workspace..."));
@@ -3933,6 +3937,7 @@ void MainWindow::buildMenus()
             mixer->raise();
         statusBar()->showMessage("Audio workspace", 2500);
     });
+    connect(exportWorkspace, &QAction::triggered, exportAction, &QAction::trigger);
     connect(resetWorkspace, &QAction::triggered, this, [this, showDock]() {
         for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                                  "timelineDock", "timelineMarkersDock"})
@@ -4304,6 +4309,7 @@ void MainWindow::buildMenus()
     workspaceToolbar->addAction(effectsWorkspace);
     workspaceToolbar->addAction(colorWorkspace);
     workspaceToolbar->addAction(audioWorkspace);
+    workspaceToolbar->addAction(exportWorkspace);
 
 
 }
