@@ -4316,6 +4316,7 @@ void MainWindow::buildMenus()
     workspaceToolbar->addAction(effectsWorkspace);
     workspaceToolbar->addAction(colorWorkspace);
     workspaceToolbar->addAction(audioWorkspace);
+    workspaceToolbar->addSeparator();
     workspaceToolbar->addAction(exportWorkspace);
 
 
