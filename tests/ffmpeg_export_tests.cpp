@@ -814,6 +814,20 @@ int main()
                                          "nested-render.mp4", &args, &error));
     assert(error.contains("Nested sequence"));
 
+    // Extreme timeline values must not overflow the microsecond progress clock.
+    QJsonObject oversizedClip = queueSettings.value("timeline").toArray().first().toObject();
+    oversizedClip.insert("timelineStartMs", 1.0e20);
+    QJsonObject oversizedSettings = queueSettings;
+    oversizedSettings.insert("timeline", QJsonArray{oversizedClip});
+    assert(FfmpegExport::durationMsFromJob(oversizedSettings) == 0);
+
+    QJsonObject overflowingClip = queueSettings.value("timeline").toArray().first().toObject();
+    overflowingClip.insert("timelineStartMs", 1.0e308);
+    overflowingClip.insert("durationMs", 1.0e308);
+    QJsonObject overflowingSettings = queueSettings;
+    overflowingSettings.insert("timeline", QJsonArray{overflowingClip});
+    assert(FfmpegExport::durationMsFromJob(overflowingSettings) == 0);
+
     fixture.remove();
     return 0;
 }
