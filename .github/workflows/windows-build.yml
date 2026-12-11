@@ -45,8 +45,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "FFmpeg version check failed." }
           & $ffprobe -version
           if ($LASTEXITCODE -ne 0) { throw "FFprobe version check failed." }
+          $encoders = & $ffmpeg -hide_banner -encoders 2>&1
+          if ($LASTEXITCODE -ne 0 -or -not ($encoders -match "\\blibx264\\b")) {
+            throw "The FFmpeg build must include the libx264 encoder required by KadrisStudio H.264 export."
+          }
           $testVideo = Join-Path $PWD "ffmpeg-toolchain-smoke.mp4"
-          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "color=c=purple:s=160x90:r=25:d=1" -an -c:v mpeg4 -y $testVideo
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "color=c=purple:s=160x90:r=25:d=1" -an -c:v libx264 -preset ultrafast -y $testVideo
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path $testVideo)) { throw "FFmpeg could not create the smoke-test video." }
           $probe = & $ffprobe -v error -show_entries "format=duration:stream=codec_type" -of json $testVideo
           if ($LASTEXITCODE -ne 0) { throw "FFprobe could not inspect the smoke-test video." }
