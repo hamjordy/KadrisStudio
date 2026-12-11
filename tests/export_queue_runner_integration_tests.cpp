@@ -85,6 +85,11 @@ int main(int argc, char **argv)
     QJsonObject failedSettings = settings;
     failedSettings.insert("timeline", QJsonArray{failedClip});
     QString startError;
+    const QString missingFolderDestination = directory.filePath(
+        QStringLiteral("missing-folder/output.mp4"));
+    assert(!runner.start(settings, missingFolderDestination, &startError));
+    assert(startError.contains("folder"));
+    assert(!runner.isRunning());
     assert(runner.start(failedSettings, destination, &startError));
     timeout.start(60000);
     loop.exec();
