@@ -835,6 +835,25 @@ int main()
     QJsonObject overflowingSettings = queueSettings;
     overflowingSettings.insert("timeline", QJsonArray{overflowingClip});
     assert(FfmpegExport::durationMsFromJob(overflowingSettings) == 0);
+    // The argument builder must reject the same overflow directly instead of
+    // passing an infinite timeline timestamp to FFmpeg.
+    assert(!FfmpegExport::buildArgumentsFromJob(
+        overflowingSettings, "overflowing-output.mp4", &args, &validationError));
+    assert(validationError.contains("timing"));
+
+    QJsonObject nestedOverflow = queueSettings.value("timeline").toArray().first().toObject();
+    nestedOverflow.insert("timelineStartMs", 1.0e308);
+    nestedOverflow.insert("nestedSequence", true);
+    nestedOverflow.insert("durationMs", 1.0e308);
+    nestedOverflow.insert("nestedClips", QJsonArray{
+        QJsonObject{{"id", 99}, {"path", fixture.fileName()}, {"track", 0},
+            {"timelineStartMs", 1.0e308}, {"durationMs", 1000}}
+    });
+    QJsonObject nestedOverflowSettings = queueSettings;
+    nestedOverflowSettings.insert("timeline", QJsonArray{nestedOverflow});
+    assert(!FfmpegExport::buildArgumentsFromJob(
+        nestedOverflowSettings, "nested-overflow.mp4", &args, &validationError));
+    assert(validationError.contains("timing"));
 
     fixture.remove();
     return 0;
