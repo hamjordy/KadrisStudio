@@ -2493,7 +2493,7 @@ TimelineWidget::analyzeMulticamSynchronization(const QJsonArray &nestedClips)
     if (referenceStart != std::numeric_limits<qint64>::max()) {
         for (MulticamAngleSyncInfo &angle : result) {
             if (angle.present)
-                angle.offsetMs = angle.firstStartMs - referenceStart;
+                angle.offsetMs = nonNegativeTimeDifference(angle.firstStartMs, referenceStart);
         }
     }
     return result;
@@ -2518,8 +2518,8 @@ QJsonArray TimelineWidget::alignMulticamClipsByFirstStart(const QJsonArray &nest
         if (track >= 0 && track < analysis.size() && analysis.at(track).present) {
             const qint64 offset = analysis.at(track).offsetMs;
             if (offset != 0) {
-                const qint64 start = qRound64(
-                    clip.value("timelineStartMs").toDouble()) - offset;
+                const qint64 start = saturatingTimeDifference(qRound64(
+                    clip.value("timelineStartMs").toDouble()), offset);
                 clip.insert("timelineStartMs", static_cast<double>(start));
             }
         }
@@ -2557,7 +2557,8 @@ QJsonArray TimelineWidget::alignMulticamClipsByAudioOffsets(
         const qint64 earliest = earliestStarts[static_cast<std::size_t>(track)];
         if (earliest != std::numeric_limits<qint64>::max())
             safeOffsets[static_cast<std::size_t>(track)] =
-                qMax(safeOffsets[static_cast<std::size_t>(track)], -earliest);
+                qMax(safeOffsets[static_cast<std::size_t>(track)],
+                    earliest < 0 ? positiveTimeMagnitude(earliest) : -earliest);
     }
 
     QJsonArray aligned;
@@ -2570,7 +2571,8 @@ QJsonArray TimelineWidget::alignMulticamClipsByAudioOffsets(
         const int track = clip.value("track").toInt(-1);
         if (track >= 0 && track < 3) {
             const qint64 start = qRound64(clip.value("timelineStartMs").toDouble());
-            const qint64 shifted = start + safeOffsets[static_cast<std::size_t>(track)];
+            const qint64 shifted = saturatingAdd(
+                start, safeOffsets[static_cast<std::size_t>(track)]);
             clip.insert("timelineStartMs", static_cast<double>(shifted));
         }
         aligned.append(clip);
@@ -2651,7 +2653,8 @@ bool TimelineWidget::nestSelectedClips(const QString &name, bool multicamSource)
     nested.path = QStringLiteral("nest://%1").arg(nested.id);
     nested.track = parentTrack;
     nested.timelineStartMs = groupStart;
-    nested.durationMs = qMax<qint64>(kMinimumClipDurationMs, groupEnd - groupStart);
+    nested.durationMs = qMax<qint64>(kMinimumClipDurationMs,
+        nonNegativeTimeDifference(groupEnd, groupStart));
     nested.durationKnown = true;
     nested.sourceDurationMs = nested.durationMs;
     nested.nestedSequence = true;
