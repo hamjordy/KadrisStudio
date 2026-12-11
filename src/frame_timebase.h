@@ -2,6 +2,9 @@
 
 #include <cstdint>
 #include <string>
+#include <cmath>
+#include <algorithm>
+#include <limits>
 
 class FrameTimebase final
 {
@@ -17,14 +20,15 @@ public:
     std::int64_t frameToMilliseconds(std::int64_t frame) const noexcept
     {
         if (frame <= 0) return 0;
-        return (frame * 1000 * m_denominator + m_numerator / 2) / m_numerator;
+        return roundedSaturatedRatio(frame, 1000.0L * m_denominator, m_numerator);
     }
 
     std::int64_t millisecondsToFrame(std::int64_t milliseconds) const noexcept
     {
         if (milliseconds <= 0) return 0;
-        return (milliseconds * m_numerator
-                + 500 * m_denominator) / (1000 * m_denominator);
+        return roundedSaturatedRatio(milliseconds,
+            static_cast<long double>(m_numerator),
+            1000.0L * m_denominator);
     }
 
     std::int64_t snapMilliseconds(std::int64_t milliseconds) const noexcept
@@ -35,8 +39,11 @@ public:
     std::string timecode(std::int64_t frame) const
     {
         if (frame < 0) frame = 0;
-        const std::int64_t nominalFps =
-            (m_numerator + m_denominator / 2) / m_denominator;
+        const long double nominalValue =
+            (static_cast<long double>(m_numerator) + m_denominator / 2.0L)
+            / m_denominator;
+        const std::int64_t nominalFps = static_cast<std::int64_t>(
+            std::clamp(nominalValue, 1.0L, 1000000.0L));
         const std::int64_t framesPerDay = nominalFps * 60 * 60 * 24;
         frame %= framesPerDay;
         const auto frames = frame % nominalFps;
@@ -53,6 +60,18 @@ public:
     }
 
 private:
+    static std::int64_t roundedSaturatedRatio(std::int64_t value,
+        long double multiplier, long double divisor) noexcept
+    {
+        const long double result =
+            (static_cast<long double>(value) * multiplier) / divisor;
+        if (!std::isfinite(result)
+            || result >= static_cast<long double>(
+                std::numeric_limits<std::int64_t>::max()))
+            return std::numeric_limits<std::int64_t>::max();
+        return static_cast<std::int64_t>(std::floor(result + 0.5L));
+    }
+
     std::int64_t m_numerator;
     std::int64_t m_denominator;
 };

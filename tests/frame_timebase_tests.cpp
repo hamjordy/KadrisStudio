@@ -1,6 +1,8 @@
 #include "frame_timebase.h"
 
 #include <cassert>
+#include <cstdint>
+#include <limits>
 
 int main()
 {
@@ -23,6 +25,18 @@ int main()
     const FrameTimebase ntscFilm(60000, 1001);
     assert(ntscFilm.frameToMilliseconds(60) == 1001);
     assert(ntscFilm.millisecondsToFrame(1001) == 60);
+
+    const FrameTimebase extreme(1, 1);
+    assert(extreme.frameToMilliseconds(
+        std::numeric_limits<std::int64_t>::max())
+        == std::numeric_limits<std::int64_t>::max());
+    assert(extreme.millisecondsToFrame(
+        std::numeric_limits<std::int64_t>::max())
+        == std::numeric_limits<std::int64_t>::max());
+    assert(extreme.snapMilliseconds(
+        std::numeric_limits<std::int64_t>::max())
+        == std::numeric_limits<std::int64_t>::max());
+    assert(extreme.timecode(std::numeric_limits<std::int64_t>::max()).size() == 11);
 
     const FrameTimebase fallback(0, 0);
     assert(fallback.fpsNumerator() == 25);
