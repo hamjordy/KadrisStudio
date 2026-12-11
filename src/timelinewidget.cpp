@@ -17,7 +17,7 @@ static qint64 nonNegativeTimeDifference(qint64 value, qint64 origin)
     return value - origin;
 }
 
-static qint64 absoluteTimeDifference(qint64 left, qint64 right)
+qint64 TimelineWidget::absoluteTimeDifference(qint64 left, qint64 right)
 {
     return left >= right
         ? nonNegativeTimeDifference(left, right)
