@@ -1167,6 +1167,8 @@ void MainWindow::buildInterface()
     mediaDock->setMinimumWidth(180);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
+    mediaLayout->setContentsMargins(12, 12, 12, 12);
+    mediaLayout->setSpacing(10);
     auto *buttons = new QHBoxLayout();
     auto *importButton = new QPushButton("Import");
     auto *addButton = new QPushButton("Add to timeline");
@@ -1422,7 +1424,8 @@ void MainWindow::buildInterface()
     inspectorDock->setObjectName("inspectorDock");
     auto *inspector = new QWidget(inspectorDock);
     auto *inspectorLayout = new QVBoxLayout(inspector);
-    inspectorLayout->setSpacing(8);
+    inspectorLayout->setContentsMargins(12, 12, 12, 12);
+    inspectorLayout->setSpacing(10);
     auto *inspectorHeading = new QLabel("SOURCE INFORMATION");
     inspectorHeading->setObjectName("sectionTitle");
     m_inspectorLabel = new QLabel("Select a media item to load it in the source monitor.");
@@ -1583,7 +1586,8 @@ void MainWindow::buildInterface()
     colorDock->setMinimumWidth(220);
     auto *colorPanel = new QWidget(colorDock);
     auto *colorLayout = new QVBoxLayout(colorPanel);
-    colorLayout->setSpacing(8);
+    colorLayout->setContentsMargins(12, 12, 12, 12);
+    colorLayout->setSpacing(10);
     const int colorStart = inspectorLayout->indexOf(colorHeading);
     const int colorEnd = inspectorLayout->indexOf(lookPresetCombo);
     if (colorStart >= 0 && colorEnd >= colorStart) {
@@ -1694,7 +1698,8 @@ void MainWindow::buildInterface()
     effectsDock->setMinimumWidth(220);
     auto *effectsPanel = new QWidget(effectsDock);
     auto *effectsLayout = new QVBoxLayout(effectsPanel);
-    effectsLayout->setSpacing(8);
+    effectsLayout->setContentsMargins(12, 12, 12, 12);
+    effectsLayout->setSpacing(10);
     const int effectsStart = inspectorLayout->indexOf(effectsHeading);
     const int effectsEnd = inspectorLayout->indexOf(vignetteSlider);
     if (effectsStart >= 0 && effectsEnd >= effectsStart) {
@@ -2471,7 +2476,8 @@ void MainWindow::buildInterface()
     audioClipDock->setMinimumWidth(220);
     auto *audioClipPanel = new QWidget(audioClipDock);
     auto *audioClipLayout = new QVBoxLayout(audioClipPanel);
-    audioClipLayout->setSpacing(8);
+    audioClipLayout->setContentsMargins(12, 12, 12, 12);
+    audioClipLayout->setSpacing(10);
     const int audioClipStart = inspectorLayout->indexOf(audioClipHeading);
     const int audioClipEnd = inspectorLayout->indexOf(removeAudioKeyframeButton);
     if (audioClipStart >= 0 && audioClipEnd >= audioClipStart) {
