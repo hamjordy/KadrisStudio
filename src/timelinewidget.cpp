@@ -15,6 +15,15 @@ static qint64 positiveTimeMagnitude(qint64 value)
         ? std::numeric_limits<qint64>::max() : -value;
 }
 
+static qint64 saturatingTimeDifference(qint64 value, qint64 origin)
+{
+    if (origin > 0 && value < std::numeric_limits<qint64>::min() + origin)
+        return std::numeric_limits<qint64>::min();
+    if (origin < 0 && value > std::numeric_limits<qint64>::max() + origin)
+        return std::numeric_limits<qint64>::max();
+    return value - origin;
+}
+
 static qint64 nonNegativeTimeDifference(qint64 value, qint64 origin)
 {
     if (value <= origin) return 0;
@@ -2066,7 +2075,7 @@ bool TimelineWidget::rippleDeleteSelectedClip()
         const bool followsRipple = clip.track == sourceTrack || isTrackSyncLocked(clip.track);
         if (followsRipple && clip.timelineStartMs >= rippleEnd)
             clip.timelineStartMs = qMax<qint64>(0,
-                m_timebase.snapMilliseconds(clip.timelineStartMs - rippleDuration));
+                m_timebase.snapMilliseconds(saturatingTimeDifference(clip.timelineStartMs, rippleDuration)));
     }
 
     m_selectedClip = -1;
@@ -2410,7 +2419,7 @@ bool TimelineWidget::duplicateSelectedClip()
     }
     if (originals.isEmpty()) return false;
 
-    const qint64 offset = m_timebase.snapMilliseconds(groupEnd - groupStart);
+    const qint64 offset = m_timebase.snapMilliseconds(nonNegativeTimeDifference(groupEnd, groupStart));
     QVector<Clip> duplicates;
     duplicates.reserve(originals.size());
     for (const Clip &original : originals) {
@@ -4357,7 +4366,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             proposedStart = snappedStart;
         }
         deltaMs = qBound(minimumDelta,
-            proposedStart - m_dragSnapshot.timelineStartMs, maximumDelta);
+            saturatingTimeDifference(proposedStart, m_dragSnapshot.timelineStartMs), maximumDelta);
         clip.timelineStartMs = saturatingAdd(m_dragSnapshot.timelineStartMs, deltaMs);
         setProperty("editSnapGuideValid", snapApplied);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(clip.timelineStartMs));
@@ -4399,7 +4408,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             && absoluteTimeDifference(snappedStart, proposedStart) <= snapToleranceMs;
         if (snapApplied)
             proposedStart = snappedStart;
-        const qint64 snappedDelta = proposedStart - m_dragSnapshot.timelineStartMs;
+        const qint64 snappedDelta = saturatingTimeDifference(proposedStart, m_dragSnapshot.timelineStartMs);
         const qint64 safeDelta = qBound(minimumDelta, snappedDelta, maximumDelta);
         setProperty("editSnapGuideValid", snapApplied && safeDelta == snappedDelta);
         setProperty("editSnapGuideTimeMs",
@@ -4504,7 +4513,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const bool snapApplied = snapRequested && finalEnd == snappedEnd;
         setProperty("editSnapGuideValid", snapApplied);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(finalEnd));
-        const qint64 durationDelta = newDuration - m_dragSnapshot.durationMs;
+        const qint64 durationDelta = saturatingTimeDifference(newDuration, m_dragSnapshot.durationMs);
         if (m_dragMode == DragMode::RippleTrimRight && durationDelta != 0) {
             const qint64 oldEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs);
             // The edited track always ripples. Additional sync-locked tracks
