@@ -6066,6 +6066,12 @@ QString MainWindow::formatTime(qint64 milliseconds) const
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    if (m_exportQueueRunner && m_exportQueueRunner->isRunning()) {
+        QMessageBox::information(this, uiText("Export in progress"),
+            uiText("Wait for the current queued export to finish before closing KadrisStudio."));
+        event->ignore();
+        return;
+    }
     if (m_projectDirty) {
         QMessageBox prompt(this);
         prompt.setIcon(QMessageBox::Warning);

@@ -1,5 +1,8 @@
 #include "export_queue_runner.h"
 #include "ffmpeg_export.h"
+#include "ffmpeg_tool_paths.h"
+
+#include <QCoreApplication>
 
 #include <QFile>
 #include <QFileInfo>
@@ -22,7 +25,8 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
         if (error) *error = QStringLiteral("An export is already running.");
         return false;
     }
-    m_ffmpegPath = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    m_ffmpegPath = KadrisTools::findFfmpegExecutable(
+        QCoreApplication::applicationDirPath());
     if (m_ffmpegPath.isEmpty()) {
         if (error) *error = QStringLiteral("FFmpeg was not found on PATH.");
         return false;
