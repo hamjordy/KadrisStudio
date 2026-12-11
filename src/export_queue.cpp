@@ -30,13 +30,14 @@ int ExportQueue::startNext()
     return -1;
 }
 
-bool ExportQueue::finish(int index, bool succeeded, const QString &error)
+bool ExportQueue::finish(int index, bool succeeded, const QString &error, bool cancelled)
 {
     if (index < 0 || index >= m_jobs.size()
         || m_jobs[index].status != Status::Running)
         return false;
-    m_jobs[index].status = succeeded ? Status::Succeeded : Status::Failed;
-    m_jobs[index].error = succeeded ? QString() : error;
+    m_jobs[index].status = cancelled ? Status::Cancelled
+        : (succeeded ? Status::Succeeded : Status::Failed);
+    m_jobs[index].error = (succeeded || cancelled) ? QString() : error;
     return true;
 }
 
