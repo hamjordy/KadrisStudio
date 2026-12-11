@@ -123,7 +123,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           cmake --install build --prefix package --config Release
-          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release "package\kadris-studio.exe"
+          # KadrisStudio ships its own Dutch/English UI strings; Qt Linguist catalogs are not used.
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations "package\kadris-studio.exe"
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
           $requiredFiles = @(
             "package\kadris-studio.exe",
