@@ -53,6 +53,8 @@ jobs:
           foreach ($file in $requiredFiles) {
             if (-not (Test-Path $file)) { throw "Required deployment file is missing: $file" }
           }
+          Copy-Item "docs\FFMPEG_WINDOWS.md" "package\FFMPEG-WINDOWS.txt"
+          Copy-Item "THIRD_PARTY_LICENSES.md" "package\THIRD-PARTY-LICENSES.txt"
           @'
           KadrisStudio 0.1.0 - Windows x64 portable build
 
@@ -62,11 +64,9 @@ jobs:
           3. Start kadris-studio.exe.
 
           VIDEO EXPORT REQUIREMENT
-          FFmpeg and FFprobe are not bundled with this build. Install a compatible
-          FFmpeg Windows build separately and add the folder containing
-          ffmpeg.exe and ffprobe.exe to your system PATH. Open a new terminal
-          and run: ffmpeg -version and ffprobe -version. MP4 export and its
-          output verification require both tools on PATH.
+          FFmpeg and FFprobe are external tools and are not bundled in this build.
+          Follow FFMPEG-WINDOWS.txt for setup and licensing information.
+          KadrisStudio searches tools\ffmpeg\bin beside the app first, then PATH.
 
           IMPORTANT
           This is a pre-release portable build, not a signed installer.
@@ -82,7 +82,8 @@ jobs:
             $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace("\\", "/") })
             $requiredEntries = @(
               "kadris-studio.exe", "Qt6Core.dll", "Qt6Widgets.dll",
-              "platforms/qwindows.dll", "README-FIRST.txt"
+              "platforms/qwindows.dll", "README-FIRST.txt",
+              "FFMPEG-WINDOWS.txt", "THIRD-PARTY-LICENSES.txt"
             )
             foreach ($entry in $requiredEntries) {
               if ($entries -notcontains $entry) { throw "Portable ZIP is missing required entry: $entry" }
