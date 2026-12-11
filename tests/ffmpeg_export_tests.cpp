@@ -44,6 +44,22 @@ int main()
         {"qualityCrf", 23}, {"encodingPreset", "medium"},
         {"audioBitrateKbps", 192}, {"audioSampleRateHz", 48000}
     };
+    // Duration is derived from the exact same timeline snapshot, not an estimate.
+    assert(FfmpegExport::durationMsFromJob(queueSettings) == 1000);
+    QJsonObject laterClip = queueSettings.value("timeline").toArray().first().toObject();
+    laterClip.insert("timelineStartMs", 2500);
+    QJsonObject durationSettings = queueSettings;
+    durationSettings.insert("timeline", QJsonArray{queueSettings.value("timeline").toArray().first(), laterClip});
+    assert(FfmpegExport::durationMsFromJob(durationSettings) == 4500);
+    QJsonObject nestedDurationClip{{"id", 11}, {"path", "nest://11"}, {"track", 0},
+        {"timelineStartMs", 3000}, {"durationMs", 3000}, {"nestedSequence", true},
+        {"nestedClips", QJsonArray{QJsonObject{{"id", 12}, {"path", "nested.mp4"},
+            {"track", 0}, {"timelineStartMs", 250}, {"durationMs", 1750}}}}};
+    QJsonObject nestedDurationSettings = queueSettings;
+    nestedDurationSettings.insert("timeline", QJsonArray{nestedDurationClip});
+    assert(FfmpegExport::durationMsFromJob(nestedDurationSettings) == 5000);
+    assert(FfmpegExport::durationMsFromJob(QJsonObject{}) == 0);
+
     // A job snapshot must be complete before a worker can render it.
     assert(!FfmpegExport::buildArgumentsFromJob(queueSettings, "queued.mp4", &args, &validationError));
     assert(validationError.contains("missing"));

@@ -29,4 +29,7 @@ private:
     QString m_ffmpegPath;
     bool m_completed = false;
     bool m_cancelRequested = false;
+    qint64 m_totalDurationUs = 0;
+    int m_lastProgressPermille = -1;
+    QString m_progressBuffer;
 };

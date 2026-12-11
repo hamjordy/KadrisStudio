@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace {
 QString number(double value)
@@ -119,6 +120,33 @@ bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
     return true;
 }
 
+
+qint64 FfmpegExport::durationMsFromJob(const QJsonObject &jobSettings)
+{
+    if (jobSettings.value("schemaVersion").toInt(0) != 1
+        || !jobSettings.value("timeline").isArray())
+        return 0;
+    QJsonArray expanded;
+    if (!expandNestedClips(jobSettings.value("timeline").toArray(), 0.0,
+                           &expanded, nullptr))
+        return 0;
+    double durationMs = 0.0;
+    for (const QJsonValue &value : expanded) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        const int track = clip.value("track").toInt(-1);
+        const double startMs = clip.value("timelineStartMs").toDouble(-1.0);
+        const double clipDurationMs = clip.value("durationMs").toDouble(0.0);
+        if (track < 0 || track > 4 || startMs < 0.0
+            || clipDurationMs <= 0.0 || !qIsFinite(startMs)
+            || !qIsFinite(clipDurationMs))
+            return 0;
+        durationMs = qMax(durationMs, startMs + clipDurationMs);
+    }
+    if (durationMs <= 0.0 || durationMs > static_cast<double>(std::numeric_limits<qint64>::max()))
+        return 0;
+    return qRound64(durationMs);
+}
 
 bool FfmpegExport::buildArgumentsFromJob(const QJsonObject &jobSettings,
                                          const QString &outputPath,

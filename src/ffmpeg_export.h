@@ -14,6 +14,8 @@ public:
     // Builds an FFmpeg command for timeline cuts and supported two-layer video Cross Dissolves.
     // Unsupported clip effects are rejected rather than silently omitted.
     // Builds a render command from an immutable export-queue job snapshot.
+    // Returns the exact timeline duration used by the queue renderer, including nested clips.
+    static qint64 durationMsFromJob(const QJsonObject &jobSettings);
     static bool buildArgumentsFromJob(const QJsonObject &jobSettings,
                                       const QString &outputPath,
                                       QStringList *arguments,

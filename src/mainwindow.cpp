@@ -458,9 +458,26 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 #endif
     applyAudioMixerState();
     m_exportQueueRunner = new ExportQueueRunner(this);
+    m_exportQueueProgress = new QProgressBar(this);
+    m_exportQueueProgress->setRange(0, 1000);
+    m_exportQueueProgress->setValue(0);
+    m_exportQueueProgress->setTextVisible(true);
+    m_exportQueueProgress->setFixedWidth(190);
+    m_exportQueueProgress->setFormat("%p%");
+    m_exportQueueProgress->hide();
+    statusBar()->addPermanentWidget(m_exportQueueProgress);
     connect(m_exportQueueRunner, &ExportQueueRunner::progressChanged, this,
         [this](int progress) {
-            Q_UNUSED(progress);
+            if (!m_exportQueueProgress) return;
+            m_exportQueueProgress->show();
+            if (progress < 0) {
+                m_exportQueueProgress->setRange(0, 0);
+                m_exportQueueProgress->setFormat(uiText("Rendering..."));
+            } else {
+                m_exportQueueProgress->setRange(0, 1000);
+                m_exportQueueProgress->setValue(qBound(0, progress, 1000));
+                m_exportQueueProgress->setFormat("%p%");
+            }
             statusBar()->showMessage(uiText("Rendering queued export..."));
         });
     connect(m_exportQueueRunner, &ExportQueueRunner::finished, this,
@@ -469,6 +486,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 m_exportQueue.finish(m_activeExportQueueIndex, succeeded, error, cancelled);
             m_activeExportQueueIndex = -1;
             persistExportQueue();
+            if (m_exportQueueProgress) m_exportQueueProgress->hide();
             statusBar()->showMessage(cancelled
                 ? uiText("Queued export cancelled")
                 : (succeeded ? uiText("Queued export completed successfully")

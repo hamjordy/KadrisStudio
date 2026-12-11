@@ -11,6 +11,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUuid>
+#include <QtMath>
 
 ExportQueueRunner::ExportQueueRunner(QObject *parent) : QObject(parent) {}
 
@@ -37,6 +38,10 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     }
 
     m_outputPath = outputPath;
+    const qint64 durationMs = FfmpegExport::durationMsFromJob(settings);
+    m_totalDurationUs = durationMs > 0 ? durationMs * 1000 : 0;
+    m_lastProgressPermille = -1;
+    m_progressBuffer.clear();
     m_tempPath = outputPath + QStringLiteral(".kadris-queue-")
         + QUuid::createUuid().toString(QUuid::WithoutBraces) + QStringLiteral(".mp4");
     QStringList arguments;
@@ -54,18 +59,21 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
         static const QRegularExpression timePattern(
             QStringLiteral(R"(^out_time_us=(\d+)$)"));
-        const QString output = QString::fromLocal8Bit(m_process->readAllStandardOutput());
-        const QStringList lines = output.split(QLatin1Char('\n'));
-        for (const QString &line : lines) {
-            const auto match = timePattern.match(line.trimmed());
+        m_progressBuffer += QString::fromLocal8Bit(m_process->readAllStandardOutput());
+        qsizetype newline = -1;
+        while ((newline = m_progressBuffer.indexOf(QLatin1Char('\n'))) >= 0) {
+            const QString line = m_progressBuffer.left(newline).trimmed();
+            m_progressBuffer.remove(0, newline + 1);
+            const auto match = timePattern.match(line);
             if (!match.hasMatch()) continue;
             bool ok = false;
             const qint64 renderedUs = match.captured(1).toLongLong(&ok);
-            if (!ok) continue;
-            // The total duration is not known to the runner; emit a monotonic
-            // activity estimate and let the queue UI show indeterminate progress.
-            Q_UNUSED(renderedUs);
-            emit progressChanged(-1);
+            if (!ok || renderedUs < 0 || m_totalDurationUs <= 0) continue;
+            const int permille = qBound(0, static_cast<int>(qMin<qint64>(
+                999, (renderedUs * 1000LL) / m_totalDurationUs)), 999);
+            if (permille <= m_lastProgressPermille) continue;
+            m_lastProgressPermille = permille;
+            emit progressChanged(permille);
         }
     });
     connect(m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
@@ -175,6 +183,9 @@ void ExportQueueRunner::complete(bool succeeded, const QString &error, bool canc
         m_process = nullptr;
     }
     m_tempPath.clear();
+    m_progressBuffer.clear();
+    m_totalDurationUs = 0;
+    m_lastProgressPermille = -1;
     emit progressChanged(succeeded ? 1000 : 0);
     emit finished(succeeded, cancelled, error);
 }

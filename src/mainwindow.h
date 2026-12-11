@@ -210,5 +210,6 @@ private:
     bool m_exportCancelled = false;
     ExportQueue m_exportQueue;
     ExportQueueRunner *m_exportQueueRunner = nullptr;
+    QProgressBar *m_exportQueueProgress = nullptr;
     int m_activeExportQueueIndex = -1;
 };
