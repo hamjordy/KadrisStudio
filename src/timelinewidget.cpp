@@ -1756,7 +1756,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
 
     for (const Clip &clip : m_clips) {
         if (clip.track != track || positionMs < clip.timelineStartMs
-            || positionMs >= clip.timelineStartMs + clip.durationMs) continue;
+            || positionMs >= saturatingAdd(clip.timelineStartMs, clip.durationMs)) continue;
 
         if (clip.nestedSequence) {
             const double nestedRate = qMax(0.01, clip.playbackRate);
@@ -1872,7 +1872,7 @@ qint64 TimelineWidget::sequenceDurationMs() const
 {
     qint64 result = 0;
     for (const Clip &clip : m_clips)
-        result = qMax(result, clip.timelineStartMs + clip.durationMs);
+        result = qMax(result, saturatingAdd(clip.timelineStartMs, clip.durationMs));
     return result;
 }
 
@@ -1917,7 +1917,7 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
 
     const Clip original = m_clips.at(m_selectedClip);
     if (isTrackLocked(original.track)) return false;
-    const qint64 clipEnd = original.timelineStartMs + original.durationMs;
+    const qint64 clipEnd = saturatingAdd(original.timelineStartMs, original.durationMs);
     if (m_playheadMs <= original.timelineStartMs + kMinimumClipDurationMs
         || m_playheadMs >= clipEnd - kMinimumClipDurationMs) {
         return false;
@@ -1955,7 +1955,7 @@ int TimelineWidget::splitAllClipsAtPlayhead()
         const Clip original = m_clips.at(i);
         if (isTrackLocked(original.track) || !isTrackTargeted(original.track)) continue;
 
-        const qint64 clipEnd = original.timelineStartMs + original.durationMs;
+        const qint64 clipEnd = saturatingAdd(original.timelineStartMs, original.durationMs);
         if (splitTime <= original.timelineStartMs + kMinimumClipDurationMs
             || splitTime >= clipEnd - kMinimumClipDurationMs) continue;
 
@@ -2028,7 +2028,7 @@ bool TimelineWidget::rippleDeleteSelectedClip()
         if (!ids.contains(clip.id)) continue;
         if (isTrackLocked(clip.track)) return false;
         rippleStart = qMin(rippleStart, clip.timelineStartMs);
-        rippleEnd = qMax(rippleEnd, clip.timelineStartMs + clip.durationMs);
+        rippleEnd = qMax(rippleEnd, saturatingAdd(clip.timelineStartMs, clip.durationMs));
     }
     if (rippleStart == std::numeric_limits<qint64>::max()
         || rippleEnd <= rippleStart) return false;
@@ -2115,13 +2115,13 @@ bool TimelineWidget::slideClip(int clipId, qint64 deltaMs)
     const int selectedIndex = indexForClipId(clipId);
     if (selectedIndex < 0 || deltaMs == 0) return false;
     const Clip selected = m_clips.at(selectedIndex);
-    const qint64 selectedEnd = selected.timelineStartMs + selected.durationMs;
+    const qint64 selectedEnd = saturatingAdd(selected.timelineStartMs, selected.durationMs);
     int previousIndex = -1;
     int nextIndex = -1;
     for (int i = 0; i < m_clips.size(); ++i) {
         const Clip &candidate = m_clips.at(i);
         if (candidate.id == clipId || candidate.track != selected.track) continue;
-        if (candidate.timelineStartMs + candidate.durationMs == selected.timelineStartMs)
+        if (saturatingAdd(candidate.timelineStartMs, candidate.durationMs) == selected.timelineStartMs)
             previousIndex = i;
         if (candidate.timelineStartMs == selectedEnd)
             nextIndex = i;
@@ -2196,7 +2196,7 @@ bool TimelineWidget::rollEditClip(int clipId, qint64 deltaMs)
     if (isTrackLocked(outgoingSnapshot.track) || outgoingSnapshot.playbackRate <= 0.0)
         return false;
 
-    const qint64 cutTime = outgoingSnapshot.timelineStartMs + outgoingSnapshot.durationMs;
+    const qint64 cutTime = saturatingAdd(outgoingSnapshot.timelineStartMs, outgoingSnapshot.durationMs);
     int incomingIndex = -1;
     for (int i = 0; i < m_clips.size(); ++i) {
         const Clip &candidate = m_clips.at(i);
@@ -2314,7 +2314,7 @@ bool TimelineWidget::rippleTrimClip(int clipId, qint64 deltaMs)
         return false;
 
     const qint64 durationDelta = newDuration - snapshot.durationMs;
-    const qint64 oldEnd = snapshot.timelineStartMs + snapshot.durationMs;
+    const qint64 oldEnd = saturatingAdd(snapshot.timelineStartMs, snapshot.durationMs);
     // Validate the edited track and every sync-locked track before mutating anything.
     for (const Clip &other : m_clips) {
         const bool followsRipple = other.track == snapshot.track
@@ -2392,7 +2392,7 @@ bool TimelineWidget::duplicateSelectedClip()
         if (isTrackLocked(clip.track)) return false;
         originals.append(clip);
         groupStart = qMin(groupStart, clip.timelineStartMs);
-        groupEnd = qMax(groupEnd, clip.timelineStartMs + clip.durationMs);
+        groupEnd = qMax(groupEnd, saturatingAdd(clip.timelineStartMs, clip.durationMs));
     }
     if (originals.isEmpty()) return false;
 
@@ -2605,7 +2605,7 @@ bool TimelineWidget::nestSelectedClips(const QString &name, bool multicamSource)
         if (isTrackLocked(clip.track)) return false;
         selected.append(clip);
         groupStart = qMin(groupStart, clip.timelineStartMs);
-        groupEnd = qMax(groupEnd, clip.timelineStartMs + clip.durationMs);
+        groupEnd = qMax(groupEnd, saturatingAdd(clip.timelineStartMs, clip.durationMs));
         if (clip.id == selectedClipId()) parentTrack = clip.track;
     }
     if (selected.size() < 2 || parentTrack < 0) return false;
@@ -3001,7 +3001,7 @@ void TimelineWidget::fromJson(const QJsonArray &clips)
 
 
         legacyTrackEnd[track] = qMax(legacyTrackEnd[track],
-            clip.timelineStartMs + clip.durationMs);
+            saturatingAdd(clip.timelineStartMs, clip.durationMs));
         m_clips.append(clip);
     }
 
@@ -3063,7 +3063,7 @@ qint64 TimelineWidget::snapDropTime(qint64 timeMs, int track) const
         Q_UNUSED(track);
         for (const Clip &clip : m_clips) {
             consider(clip.timelineStartMs);
-            consider(clip.timelineStartMs + clip.durationMs);
+            consider(saturatingAdd(clip.timelineStartMs, clip.durationMs));
         }
     }
     return m_timebase.snapMilliseconds(qMax<qint64>(0, snapped));
@@ -3081,7 +3081,7 @@ void TimelineWidget::updateCanvasSize()
     qint64 furthestEnd = 0;
     for (const Clip &clip : m_clips) {
         furthestEnd = qMax(furthestEnd,
-            clip.timelineStartMs + clip.durationMs);
+            saturatingAdd(clip.timelineStartMs, clip.durationMs));
     }
 
     const int contentWidth = kTimelineStartX
@@ -3776,7 +3776,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                     for (const Clip &candidate : m_clips) {
                         if (candidate.id == m_dragSnapshot.id
                             || candidate.track != m_dragSnapshot.track) continue;
-                        if (candidate.timelineStartMs + candidate.durationMs == clipStart)
+                        if (saturatingAdd(candidate.timelineStartMs, candidate.durationMs) == clipStart)
                             m_slidePreviousSnapshot = candidate;
                         if (candidate.timelineStartMs == clipEnd)
                             m_slideNextSnapshot = candidate;
@@ -3793,7 +3793,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                         for (const Clip &candidate : m_clips) {
                             if (candidate.id != m_dragSnapshot.id
                                 && candidate.track == m_dragSnapshot.track
-                                && candidate.timelineStartMs + candidate.durationMs == editPoint) {
+                                && saturatingAdd(candidate.timelineStartMs, candidate.durationMs) == editPoint) {
                                 m_rollPartnerSnapshot = candidate;
                                 break;
                             }
@@ -3806,8 +3806,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                         m_dragMode = DragMode::RateStretchRight;
                     } else {
                         if (event->modifiers().testFlag(Qt::AltModifier)) {
-                            const qint64 editPoint = m_dragSnapshot.timelineStartMs
-                                + m_dragSnapshot.durationMs;
+                            const qint64 editPoint = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs);
                             for (const Clip &candidate : m_clips) {
                                 if (candidate.id != m_dragSnapshot.id
                                     && candidate.track == m_dragSnapshot.track
@@ -4018,7 +4017,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                     bool hasAdjacentNextClip = false;
                     bool hasAdjacentPreviousClip = false;
                     if (nearRightEdge) {
-                        const qint64 editPoint = clip.timelineStartMs + clip.durationMs;
+                        const qint64 editPoint = saturatingAdd(clip.timelineStartMs, clip.durationMs);
                         hasAdjacentNextClip = std::any_of(
                             m_clips.cbegin(), m_clips.cend(),
                             [&clip, editPoint](const Clip &candidate) {
@@ -4033,7 +4032,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                             [&clip](const Clip &candidate) {
                                 return candidate.id != clip.id
                                     && candidate.track == clip.track
-                                    && candidate.timelineStartMs + candidate.durationMs
+                                    && saturatingAdd(candidate.timelineStartMs, candidate.durationMs)
                                         == clip.timelineStartMs;
                             });
                     }
@@ -4170,7 +4169,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         for (const Clip &item : m_dragGroupSnapshot) {
             if (isTrackLocked(item.track)) return;
             groupStart = qMin(groupStart, item.timelineStartMs);
-            groupEnd = qMax(groupEnd, item.timelineStartMs + item.durationMs);
+            groupEnd = qMax(groupEnd, saturatingAdd(item.timelineStartMs, item.durationMs));
         }
         qint64 proposedStart = qMax<qint64>(0, groupStart + deltaMs);
         qint64 proposedEnd = groupEnd + (proposedStart - groupStart);
@@ -4192,7 +4191,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         for (const Clip &other : m_clips) {
             if (m_selectedClipIds.contains(other.id)) continue;
             considerSnap(other.timelineStartMs);
-            considerSnap(other.timelineStartMs + other.durationMs);
+            considerSnap(saturatingAdd(other.timelineStartMs, other.durationMs));
         }
         for (const Marker &marker : m_markers)
             considerSnap(marker.timeMs);
@@ -4239,7 +4238,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             const Clip &other = m_clips.at(i);
             const qint64 edges[] = {
                 other.timelineStartMs,
-                other.timelineStartMs + other.durationMs
+                saturatingAdd(other.timelineStartMs, other.durationMs)
             };
             for (qint64 edge : edges) {
                 const qint64 distance = qAbs(edge - movingTime);
@@ -4277,7 +4276,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
 
         clip.timelineStartMs = qMax<qint64>(0, proposedStart);
         const qint64 guideTime = (startDistance <= endDistance)
-            ? clip.timelineStartMs : clip.timelineStartMs + clip.durationMs;
+            ? clip.timelineStartMs : saturatingAdd(clip.timelineStartMs, clip.durationMs);
         setProperty("editSnapGuideValid",
                     startDistance <= snapToleranceMs || endDistance <= snapToleranceMs);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(guideTime));
@@ -4437,8 +4436,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
     } else if (m_dragMode == DragMode::RateStretchRight) {
         const qint64 sourceSpanMs = qRound64(
             m_dragSnapshot.durationMs * m_dragSnapshot.playbackRate);
-        qint64 proposedEnd = m_dragSnapshot.timelineStartMs
-            + m_dragSnapshot.durationMs + deltaMs;
+        qint64 proposedEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs) + deltaMs;
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
         const bool snapRequested = snappedEnd != proposedEnd
             && qAbs(snappedEnd - proposedEnd) <= snapToleranceMs;
@@ -4462,8 +4460,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         }
     } else if (m_dragMode == DragMode::TrimRight
                || m_dragMode == DragMode::RippleTrimRight) {
-        qint64 proposedEnd = m_dragSnapshot.timelineStartMs
-            + m_dragSnapshot.durationMs + deltaMs;
+        qint64 proposedEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs) + deltaMs;
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
         const bool snapRequested = snappedEnd != proposedEnd
             && qAbs(snappedEnd - proposedEnd) <= snapToleranceMs;
@@ -4486,8 +4483,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(finalEnd));
         const qint64 durationDelta = newDuration - m_dragSnapshot.durationMs;
         if (m_dragMode == DragMode::RippleTrimRight && durationDelta != 0) {
-            const qint64 oldEnd = m_dragSnapshot.timelineStartMs
-                + m_dragSnapshot.durationMs;
+            const qint64 oldEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs);
             // The edited track always ripples. Additional sync-locked tracks
             // follow the same delta; validate all of them before changing any clip.
             for (const Clip &other : m_clips) {
@@ -4656,7 +4652,7 @@ void TimelineWidget::keyPressEvent(QKeyEvent *event)
         for (const Clip &clip : m_clips) {
             const qint64 editPoints[] = {
                 clip.timelineStartMs,
-                clip.timelineStartMs + clip.durationMs
+                saturatingAdd(clip.timelineStartMs, clip.durationMs)
             };
             for (qint64 point : editPoints) {
                 if (forward && point > m_playheadMs && point < target)
