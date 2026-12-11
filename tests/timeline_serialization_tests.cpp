@@ -122,10 +122,10 @@ int main(int argc, char **argv)
     // overflow qint64 if calculated by direct addition.
     assert(KadrisAudio::validVideoCrossDissolve(
         maxTimestamp - 100, 1000, 0, 50,
-        maxTimestamp - 50, 100, 1, 50));
+        maxTimestamp - 50, 50, 1, 50));
     assert(!KadrisAudio::validVideoCrossDissolve(
         maxTimestamp - 100, 1000, 0, 51,
-        maxTimestamp - 50, 100, 1, 51));
+        maxTimestamp - 50, 50, 1, 51));
     assert(!KadrisAudio::validVideoCrossDissolve(
         minTimestamp, 100, 0, 50,
         maxTimestamp - 50, 100, 1, 50));
