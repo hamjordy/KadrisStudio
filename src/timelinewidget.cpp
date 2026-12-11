@@ -433,14 +433,31 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
     for (const QJsonValue &value : markers) {
         if (!value.isObject()) continue;
         const QJsonObject item = value.toObject();
+        const double rawTime = item.value("timeMs").toDouble(-1.0);
+        if (!std::isfinite(rawTime) || rawTime < 0.0
+            || rawTime > static_cast<double>(std::numeric_limits<qint64>::max()))
+            continue;
+
         Marker marker;
         marker.timeMs = m_timebase.snapMilliseconds(
-            qMax<qint64>(0, static_cast<qint64>(item.value("timeMs").toDouble())));
-        marker.label = item.value("label").toString();
+            static_cast<qint64>(rawTime));
+        marker.label = item.value("label").toString().trimmed();
         if (marker.label.isEmpty())
             marker.label = timelineText("Marker %1").arg(m_markers.size() + 1);
         m_markers.append(marker);
     }
+
+    // Projects may have been edited externally or saved by older builds.
+    // Normalize marker order and discard duplicate frame positions on load.
+    std::stable_sort(m_markers.begin(), m_markers.end(),
+        [](const Marker &left, const Marker &right) {
+            return left.timeMs < right.timeMs;
+        });
+    for (int i = m_markers.size() - 1; i > 0; --i) {
+        if (m_markers.at(i).timeMs == m_markers.at(i - 1).timeMs)
+            m_markers.removeAt(i);
+    }
+
     update();
     emit markersChanged();
 }
