@@ -21,7 +21,8 @@ int main()
     assert(!KadrisProject::isRecoveryNewer(false, saved, newer));
     assert(!KadrisProject::isRecoveryNewer(true, saved, saved));
     assert(!KadrisProject::isRecoveryNewer(true, saved, older));
-    assert(!KadrisProject::isRecoveryNewer(true, QDateTime{}, newer));
+    assert(KadrisProject::isRecoveryNewer(true, QDateTime{}, newer));
+    assert(!KadrisProject::isRecoveryNewer(true, QDateTime{}, QDateTime{}));
     assert(!KadrisProject::isRecoveryNewer(true, saved, QDateTime{}));
 
     const QStringList backups{
