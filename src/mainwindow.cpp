@@ -4301,6 +4301,7 @@ void MainWindow::buildMenus()
     workspaceToolbar->setMovable(false);
     workspaceToolbar->addWidget(new QLabel("WORKSPACE"));
     workspaceToolbar->addAction(editingWorkspace);
+    workspaceToolbar->addAction(effectsWorkspace);
     workspaceToolbar->addAction(colorWorkspace);
     workspaceToolbar->addAction(audioWorkspace);
 
