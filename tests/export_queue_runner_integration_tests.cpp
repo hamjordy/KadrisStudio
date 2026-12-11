@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QVector>
 
 #include <cassert>
 
@@ -50,6 +51,9 @@ int main(int argc, char **argv)
     };
 
     ExportQueueRunner runner;
+    QVector<int> progressValues;
+    QObject::connect(&runner, &ExportQueueRunner::progressChanged, &app,
+        [&](int permille) { progressValues.append(permille); });
     QEventLoop loop;
     QTimer timeout;
     timeout.setSingleShot(true);
@@ -85,6 +89,7 @@ int main(int argc, char **argv)
     QJsonObject failedSettings = settings;
     failedSettings.insert("timeline", QJsonArray{failedClip});
     QString startError;
+    progressValues.clear();
     const QString missingFolderDestination = directory.filePath(
         QStringLiteral("missing-folder/output.mp4"));
     assert(!runner.start(settings, missingFolderDestination, &startError));
@@ -103,6 +108,7 @@ int main(int argc, char **argv)
     assert(!succeeded);
     assert(!cancelled);
     assert(!exportError.isEmpty());
+    assert(!progressValues.isEmpty() && progressValues.last() == 0);
     QFile preserved(destination);
     assert(preserved.open(QIODevice::ReadOnly));
     assert(preserved.readAll() == previousContents);
@@ -113,6 +119,7 @@ int main(int argc, char **argv)
     succeeded = false;
     cancelled = false;
     exportError.clear();
+    progressValues.clear();
     QJsonObject cancelSettings = settings;
     cancelSettings.insert("width", 3840);
     cancelSettings.insert("height", 2160);
@@ -133,6 +140,7 @@ int main(int argc, char **argv)
     assert(completed);
     assert(!succeeded);
     assert(cancelled);
+    assert(!progressValues.isEmpty() && progressValues.last() == 0);
     QFile preservedAfterCancel(destination);
     assert(preservedAfterCancel.open(QIODevice::ReadOnly));
     assert(preservedAfterCancel.readAll() == previousContents);
@@ -143,6 +151,7 @@ int main(int argc, char **argv)
     succeeded = false;
     cancelled = false;
     exportError.clear();
+    progressValues.clear();
     assert(runner.start(settings, destination, &startError));
     timeout.start(60000);
     loop.exec();
@@ -150,6 +159,9 @@ int main(int argc, char **argv)
     assert(succeeded);
     assert(!cancelled);
     assert(exportError.isEmpty());
+    assert(!progressValues.isEmpty() && progressValues.last() == 1000);
+    for (qsizetype i = 1; i < progressValues.size(); ++i)
+        assert(progressValues.at(i) >= progressValues.at(i - 1));
     assert(QFileInfo(destination).size() > 0);
 
     QProcess probe;
