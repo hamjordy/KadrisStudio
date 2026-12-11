@@ -17,6 +17,13 @@ static qint64 nonNegativeTimeDifference(qint64 value, qint64 origin)
     return value - origin;
 }
 
+static qint64 absoluteTimeDifference(qint64 left, qint64 right)
+{
+    return left >= right
+        ? nonNegativeTimeDifference(left, right)
+        : nonNegativeTimeDifference(right, left);
+}
+
 static double cubicBezier(double p1, double p2, double t)
 {
     const double inverse = 1.0 - t;
@@ -314,7 +321,7 @@ void TimelineWidget::removeNearestMarker()
     int nearestIndex = -1;
     qint64 nearestDistance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < m_markers.size(); ++i) {
-        const qint64 distance = qAbs(m_markers.at(i).timeMs - m_playheadMs);
+        const qint64 distance = absoluteTimeDifference(m_markers.at(i).timeMs, m_playheadMs);
         if (distance < nearestDistance) {
             nearestDistance = distance;
             nearestIndex = i;
@@ -948,7 +955,7 @@ bool TimelineWidget::removeBrightnessKeyframeAt(int clipId, qint64 timelineTimeM
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.brightnessKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.brightnessKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.brightnessKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1023,7 +1030,7 @@ bool TimelineWidget::removeContrastKeyframeAt(int clipId, qint64 timelineTimeMs)
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.contrastKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.contrastKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.contrastKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1102,7 +1109,7 @@ bool TimelineWidget::removeSaturationKeyframeAt(int clipId, qint64 timelineTimeM
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.saturationKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.saturationKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.saturationKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1264,7 +1271,7 @@ bool TimelineWidget::removeAudioVolumeKeyframeAt(int clipId, qint64 timelineTime
     const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1; qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.audioVolumeKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.audioVolumeKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1284,7 +1291,7 @@ bool TimelineWidget::setAudioVolumeKeyframeInterpolation(int clipId, qint64 time
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.audioVolumeKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.audioVolumeKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1309,7 +1316,7 @@ bool TimelineWidget::audioVolumeKeyframeSettings(int clipId, qint64 timelineTime
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.audioVolumeKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.audioVolumeKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.audioVolumeKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1378,7 +1385,7 @@ bool TimelineWidget::setOpacityKeyframeInterpolation(int clipId, qint64 timeline
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.opacityKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.opacityKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.opacityKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1401,7 +1408,7 @@ bool TimelineWidget::removeOpacityKeyframeAt(int clipId, qint64 timelineTimeMs)
     const qint64 localTime = qMax<qint64>(0, nonNegativeTimeDifference(timelineTimeMs, clip.timelineStartMs));
     int nearest = -1; qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.opacityKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.opacityKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.opacityKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1488,7 +1495,7 @@ bool TimelineWidget::setTransformKeyframeInterpolation(int clipId, qint64 timeli
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.transformKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.transformKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1513,7 +1520,7 @@ bool TimelineWidget::transformKeyframeSettings(int clipId, qint64 timelineTimeMs
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.transformKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.transformKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -1535,7 +1542,7 @@ bool TimelineWidget::removeTransformKeyframeAt(int clipId, qint64 timelineTimeMs
     int nearest = -1;
     qint64 distance = std::numeric_limits<qint64>::max();
     for (int i = 0; i < clip.transformKeyframes.size(); ++i) {
-        const qint64 candidate = qAbs(clip.transformKeyframes.at(i).timeMs - localTime);
+        const qint64 candidate = absoluteTimeDifference(clip.transformKeyframes.at(i).timeMs, localTime);
         if (candidate < distance) { distance = candidate; nearest = i; }
     }
     if (nearest < 0 || distance > qMax<qint64>(80, frameDurationMs() * 2)) return false;
@@ -4250,7 +4257,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         }
         // Timeline markers are useful alignment targets when arranging clips.
         for (const Marker &marker : m_markers) {
-            const qint64 distance = qAbs(marker.timeMs - movingTime);
+            const qint64 distance = absoluteTimeDifference(marker.timeMs, movingTime);
             if (distance <= snapToleranceMs && distance < bestDistance) {
                 bestDistance = distance;
                 bestTime = marker.timeMs;

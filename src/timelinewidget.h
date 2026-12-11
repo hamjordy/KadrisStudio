@@ -40,6 +40,7 @@ public:
     };
 
     static qint64 saturatingAdd(qint64 left, qint64 right);
+    static qint64 absoluteTimeDifference(qint64 left, qint64 right);
 
     static double evaluateKeyframeInterpolation(double t, int mode,
         double x1 = 0.25, double y1 = 0.1, double x2 = 0.25, double y2 = 1.0);
