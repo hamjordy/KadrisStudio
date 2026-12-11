@@ -113,6 +113,8 @@ int main(int argc, char **argv)
     assert(preserved.open(QIODevice::ReadOnly));
     assert(preserved.readAll() == previousContents);
     preserved.close();
+    assert(QDir(directory.path()).entryList(
+        {QStringLiteral("rendered.mp4.kadris-queue-*.mp4")}, QDir::Files).isEmpty());
 
     // Cancelling a live render must report cancellation and preserve the previous export.
     completed = false;
@@ -145,6 +147,8 @@ int main(int argc, char **argv)
     assert(preservedAfterCancel.open(QIODevice::ReadOnly));
     assert(preservedAfterCancel.readAll() == previousContents);
     preservedAfterCancel.close();
+    assert(QDir(directory.path()).entryList(
+        {QStringLiteral("rendered.mp4.kadris-queue-*.mp4")}, QDir::Files).isEmpty());
 
     // A subsequent valid render must replace the old export only after probing succeeds.
     completed = false;
@@ -163,6 +167,10 @@ int main(int argc, char **argv)
     for (qsizetype i = 1; i < progressValues.size(); ++i)
         assert(progressValues.at(i) >= progressValues.at(i - 1));
     assert(QFileInfo(destination).size() > 0);
+    // A committed export must not leave temporary render or backup files behind.
+    assert(QDir(directory.path()).entryList(
+        {QStringLiteral("rendered.mp4.kadris-queue-*.mp4"),
+         QStringLiteral("rendered.mp4.kadris-backup-*")}, QDir::Files).isEmpty());
 
     QProcess probe;
     probe.start(ffprobe, {QStringLiteral("-v"), QStringLiteral("error"),
