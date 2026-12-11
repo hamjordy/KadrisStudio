@@ -180,7 +180,7 @@ bool ExportQueueRunner::verifyAndInstall(QString *error)
 
     QProcess verifier;
     verifier.start(ffprobe, {QStringLiteral("-v"), QStringLiteral("error"),
-        QStringLiteral("-show_entries"), QStringLiteral("format=duration:stream=codec_type"),
+        QStringLiteral("-show_entries"), QStringLiteral("format=duration:stream=codec_type,width,height"),
         QStringLiteral("-of"), QStringLiteral("json"), m_tempPath});
     if (!verifier.waitForStarted(5000) || !verifier.waitForFinished(30000)) {
         verifier.kill();
