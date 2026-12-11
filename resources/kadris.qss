@@ -248,3 +248,75 @@ QToolBar#workspaceToolbar QToolButton:pressed {
     background: #493265;
     color: #ffffff;
 }
+
+
+/* Premium spacing and typography pass: keep text comfortably away from edges. */
+QWidget {
+    font-size: 9.5pt;
+}
+QLabel {
+    padding: 2px 4px;
+}
+QLabel#sectionTitle {
+    padding: 4px 6px;
+    font-size: 8.5pt;
+    letter-spacing: 0.8px;
+}
+QLabel#mutedLabel {
+    padding: 2px 5px;
+}
+QLabel#timecodeLabel {
+    padding: 3px 7px;
+}
+QPushButton, QToolButton {
+    padding: 8px 14px;
+    min-height: 22px;
+}
+QPushButton#primaryButton {
+    padding: 9px 16px;
+    min-height: 24px;
+}
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+    padding: 8px 10px;
+    min-height: 20px;
+}
+QGroupBox {
+    margin-top: 12px;
+    padding: 12px 12px 10px 12px;
+}
+QGroupBox::title {
+    left: 12px;
+    padding: 0 7px;
+}
+QDockWidget::title {
+    padding: 10px 14px;
+}
+QTreeWidget::item {
+    padding: 7px 6px;
+}
+QHeaderView::section {
+    padding: 8px 10px;
+}
+QMenuBar::item {
+    padding: 7px 12px;
+}
+QMenu::item {
+    padding: 8px 32px 8px 14px;
+}
+QTabBar::tab {
+    padding: 9px 17px;
+    min-height: 22px;
+}
+QToolBar#workspaceToolbar {
+    padding: 6px 12px;
+    spacing: 8px;
+}
+QToolBar#workspaceToolbar QToolButton {
+    padding: 7px 14px;
+}
+QStatusBar {
+    padding: 3px 8px;
+}
+QToolTip {
+    padding: 7px 10px;
+}
