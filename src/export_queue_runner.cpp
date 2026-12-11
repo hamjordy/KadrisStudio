@@ -48,7 +48,7 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
         return false;
     }
 
-    // Fail before rendering when the selected H.264 encoder or verifier is unavailable.
+    // FFmpeg writes its encoder listing to stderr on some builds; capture both streams.
     QProcess encoderCheck;
     encoderCheck.start(m_ffmpegPath, {QStringLiteral("-hide_banner"), QStringLiteral("-encoders")});
     if (!encoderCheck.waitForStarted(5000) || !encoderCheck.waitForFinished(15000)) {
@@ -57,7 +57,9 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
         if (error) *error = QStringLiteral("FFmpeg could not list its available encoders.");
         return false;
     }
-    const QString encoderList = QString::fromLocal8Bit(encoderCheck.readAllStandardOutput());
+    const QByteArray encoderOutput = encoderCheck.readAllStandardOutput()
+        + encoderCheck.readAllStandardError();
+    const QString encoderList = QString::fromLocal8Bit(encoderOutput);
     if (encoderCheck.exitStatus() != QProcess::NormalExit || encoderCheck.exitCode() != 0
         || !KadrisTools::outputListsEncoder(encoderList, QStringLiteral("libx264"))) {
         if (error) *error = QStringLiteral(
