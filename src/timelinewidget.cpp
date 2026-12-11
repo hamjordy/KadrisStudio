@@ -1361,7 +1361,9 @@ bool TimelineWidget::setOpacityKeyframeInterpolation(int clipId, qint64 timeline
 {
     const int index = indexForClipId(clipId);
     if (index < 0 || static_cast<int>(interpolation) < 0
-        || static_cast<int>(interpolation) > 4) return false;
+        || static_cast<int>(interpolation) > 4
+        || !std::isfinite(x1) || !std::isfinite(y1)
+        || !std::isfinite(x2) || !std::isfinite(y2)) return false;
     Clip &clip = m_clips[index];
     const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
     int nearest = -1;

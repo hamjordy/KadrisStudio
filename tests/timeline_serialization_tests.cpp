@@ -1439,6 +1439,13 @@ int main(int argc, char **argv)
     assert(perKeyframeInterpolation.evaluatedOpacity(610, 2000) == 25);
     assert(perKeyframeInterpolation.setOpacityKeyframeInterpolation(
         610, 0, TimelineWidget::KeyframeInterpolation::Bezier, 0.42, 0.0, 0.58, 1.0));
+    const double infiniteBezierValue = std::numeric_limits<double>::infinity();
+    assert(!perKeyframeInterpolation.setOpacityKeyframeInterpolation(
+        610, 0, TimelineWidget::KeyframeInterpolation::Bezier,
+        0.42, invalidBezierValue, 0.58, 1.0));
+    assert(!perKeyframeInterpolation.setOpacityKeyframeInterpolation(
+        610, 0, TimelineWidget::KeyframeInterpolation::Bezier,
+        0.42, 0.0, infiniteBezierValue, 1.0));
     const QJsonArray perKeyframeSaved = perKeyframeInterpolation.toJson();
     TimelineWidget perKeyframeRestored;
     perKeyframeRestored.fromJson(perKeyframeSaved);
