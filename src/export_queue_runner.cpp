@@ -69,8 +69,10 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
             bool ok = false;
             const qint64 renderedUs = match.captured(1).toLongLong(&ok);
             if (!ok || renderedUs < 0 || m_totalDurationUs <= 0) continue;
-            const int permille = qBound(0, static_cast<int>(qMin<qint64>(
-                999, (renderedUs * 1000LL) / m_totalDurationUs)), 999);
+            const long double ratio = static_cast<long double>(renderedUs)
+                / static_cast<long double>(m_totalDurationUs);
+            const int permille = qBound(0, static_cast<int>(qMin<long double>(
+                999.0L, ratio * 1000.0L)), 999);
             if (permille <= m_lastProgressPermille) continue;
             m_lastProgressPermille = permille;
             emit progressChanged(permille);

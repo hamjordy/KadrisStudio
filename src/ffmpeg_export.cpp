@@ -143,7 +143,8 @@ qint64 FfmpegExport::durationMsFromJob(const QJsonObject &jobSettings)
             return 0;
         durationMs = qMax(durationMs, startMs + clipDurationMs);
     }
-    if (durationMs <= 0.0 || durationMs > static_cast<double>(std::numeric_limits<qint64>::max()))
+    if (durationMs <= 0.0
+        || durationMs > static_cast<double>(std::numeric_limits<qint64>::max() / 1000))
         return 0;
     return qRound64(durationMs);
 }
