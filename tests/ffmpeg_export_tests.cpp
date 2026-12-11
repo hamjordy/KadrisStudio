@@ -27,11 +27,18 @@ int main()
 
     QJsonObject queueSettings{
         {"schemaVersion", 1},
-        {"timeline", QJsonArray{QJsonObject{
-            {"id", 1}, {"path", "ffmpeg-export-fixture.mp4"}, {"track", 0},
-            {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000},
-            {"playbackRate", 1}
-        }}},
+        {"timeline", QJsonArray{
+            QJsonObject{
+                {"id", 1}, {"path", "ffmpeg-export-fixture.mp4"}, {"track", 0},
+                {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000},
+                {"playbackRate", 1}
+            },
+            QJsonObject{
+                {"id", 2}, {"path", "ffmpeg-export-fixture.mp4"}, {"track", 3},
+                {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 1000},
+                {"playbackRate", 1}
+            }
+        }},
         {"width", 1920}, {"height", 1080},
         {"fpsNumerator", 25}, {"fpsDenominator", 1},
         {"qualityCrf", 23}, {"encodingPreset", "medium"},
