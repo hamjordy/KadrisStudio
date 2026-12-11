@@ -22,6 +22,12 @@ static QString createFakeFfmpeg(const QString &root, const QString &relativePath
 
 int main()
 {
+    assert(KadrisTools::outputListsEncoder(
+        QStringLiteral(" V..... libx264 H.264 / AVC / MPEG-4 AVC"), QStringLiteral("libx264")));
+    assert(!KadrisTools::outputListsEncoder(
+        QStringLiteral(" V..... h264_mf Media Foundation H.264"), QStringLiteral("libx264")));
+    assert(!KadrisTools::outputListsEncoder(QStringLiteral("encoder list"), QString()));
+
     QTemporaryDir temporary;
     assert(temporary.isValid());
 
