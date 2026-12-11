@@ -13,9 +13,9 @@ inline bool outputListsEncoder(const QString &encoderOutput, const QString &enco
 {
     if (encoderName.trimmed().isEmpty())
         return false;
-    const QRegularExpression token(QStringLiteral(R"((^|\\s)%1(\\s|$))")
+    const QRegularExpression token(QStringLiteral(R"((^|\s)%1(\s|$))")
         .arg(QRegularExpression::escape(encoderName)));
-    const QStringList lines = encoderOutput.split(QLatin1Char('\\n'));
+    const QStringList lines = encoderOutput.split(QLatin1Char('\n'));
     for (const QString &line : lines) {
         if (token.match(line).hasMatch())
             return true;
