@@ -3783,6 +3783,38 @@ void TimelineWidget::mouseDoubleClickEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton) {
         const QPoint pos = event->position().toPoint();
+
+        // Double-click a marker flag to give the edit point a meaningful name.
+        if (pos.y() <= kHeaderHeight + 20) {
+            int nearestMarker = -1;
+            int nearestDistance = 9;
+            for (int i = 0; i < m_markers.size(); ++i) {
+                const int markerX = kTimelineStartX
+                    + qRound(static_cast<double>(m_markers.at(i).timeMs)
+                        * m_pixelsPerSecond / 1000.0);
+                const int distance = qAbs(pos.x() - markerX);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestMarker = i;
+                }
+            }
+            if (nearestMarker >= 0) {
+                bool accepted = false;
+                const QString name = QInputDialog::getText(
+                    this, timelineText("Rename marker"),
+                    timelineText("Marker name"), QLineEdit::Normal,
+                    m_markers.at(nearestMarker).label, &accepted).trimmed();
+                if (accepted && !name.isEmpty()
+                    && name != m_markers.at(nearestMarker).label) {
+                    m_markers[nearestMarker].label = name;
+                    update();
+                    emit markersChanged();
+                    emit timelineEdited();
+                }
+                event->accept();
+                return;
+            }
+        }
         const int clipIndex = clipIndexAt(pos);
         if (clipIndex >= 0) {
             const Clip &candidate = m_clips.at(clipIndex);
