@@ -1217,8 +1217,9 @@ bool TimelineWidget::applyCrossDissolveToSelectedClips()
     // overlaps remain untouched unless both clips are selected.
     if (incoming->track <= outgoing->track) return false;
     const qint64 overlapStart = incoming->timelineStartMs;
-    const qint64 overlapEnd = qMin(outgoing->timelineStartMs + outgoing->durationMs,
-                                   incoming->timelineStartMs + incoming->durationMs);
+    const qint64 overlapEnd = qMin(
+        saturatingAdd(outgoing->timelineStartMs, outgoing->durationMs),
+        saturatingAdd(incoming->timelineStartMs, incoming->durationMs));
     const qint64 overlapMs = overlapEnd - overlapStart;
     if (overlapMs < kMinimumClipDurationMs || overlapMs > 5000) return false;
 
@@ -1593,7 +1594,7 @@ bool TimelineWidget::clipAtTime(qint64 positionMs, ClipInfo *result) const
         const Clip &clip = m_clips.at(i);
         if (clip.track >= 3) continue;
 
-        const qint64 clipEnd = clip.timelineStartMs + clip.durationMs;
+        const qint64 clipEnd = saturatingAdd(clip.timelineStartMs, clip.durationMs);
         if (positionMs >= clip.timelineStartMs && positionMs < clipEnd
             && clip.track > bestTrack) {
             bestIndex = i;
