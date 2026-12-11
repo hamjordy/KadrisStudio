@@ -12,6 +12,7 @@
 #include <QPushButton>
 #include <QTreeWidget>
 #include <QTimer>
+#include <utility>
 #include <QVBoxLayout>
 
 namespace {
