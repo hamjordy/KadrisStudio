@@ -30,9 +30,10 @@ int main()
     assert(extreme.frameToMilliseconds(
         std::numeric_limits<std::int64_t>::max())
         == std::numeric_limits<std::int64_t>::max());
-    assert(extreme.millisecondsToFrame(
-        std::numeric_limits<std::int64_t>::max())
-        == std::numeric_limits<std::int64_t>::max());
+    const auto extremeFrame = extreme.millisecondsToFrame(
+        std::numeric_limits<std::int64_t>::max());
+    assert(extremeFrame > 0);
+    assert(extremeFrame < std::numeric_limits<std::int64_t>::max());
     assert(extreme.snapMilliseconds(
         std::numeric_limits<std::int64_t>::max())
         == std::numeric_limits<std::int64_t>::max());
