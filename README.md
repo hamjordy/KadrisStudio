@@ -53,7 +53,7 @@ KadrisStudio is an independent, open-source Windows desktop video-editor project
 
 ## Build on Windows 11
 
-Requirements: Visual Studio 2022 C++ tools, CMake 3.24+, Ninja, and Qt 6.8+ with Widgets, Multimedia, MultimediaWidgets, and Svg. FFmpeg and FFprobe must also be available on `PATH` for timeline export and output verification (the standard FFmpeg Windows package includes both).
+Requirements: Visual Studio 2022 C++ tools, CMake 3.24+, Ninja, and Qt 6.8+ with Widgets, Multimedia, MultimediaWidgets, and Svg. FFmpeg and FFprobe must also be available for timeline export and output verification. The current H.264 export path requires an FFmpeg build with the `libx264` encoder; an LGPL-only build that omits x264 will not work. See [docs/FFMPEG_WINDOWS.md](docs/FFMPEG_WINDOWS.md) for the exact requirement and current redistribution status.
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64"
