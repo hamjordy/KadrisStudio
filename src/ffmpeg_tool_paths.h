@@ -3,10 +3,25 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 
 namespace KadrisTools {
+
+inline bool outputListsEncoder(const QString &encoderOutput, const QString &encoderName)
+{
+    if (encoderName.trimmed().isEmpty())
+        return false;
+    const QRegularExpression token(QStringLiteral("(^|\\\\s)%1(\\\\s|$)")
+        .arg(QRegularExpression::escape(encoderName)));
+    const QStringList lines = encoderOutput.split(QLatin1Char('\\n'));
+    for (const QString &line : lines) {
+        if (token.match(line).hasMatch())
+            return true;
+    }
+    return false;
+}
 
 inline QString findFfmpegExecutable(const QString &applicationDirectory)
 {
