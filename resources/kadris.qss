@@ -380,3 +380,47 @@ QWidget#programMonitorSurface {
 QWidget#programMonitorSurface:focus {
     border: 2px solid #9869d2;
 }
+
+
+/* Media bin and Inspector: polished panel hierarchy and readable controls. */
+QDockWidget#mediaDock, QDockWidget#inspectorDock {
+    background: #111720;
+}
+QDockWidget#mediaDock::title, QDockWidget#inspectorDock::title {
+    background: #1c222d;
+    color: #eee8f8;
+    border-bottom: 1px solid #373044;
+    padding: 11px 15px;
+    font-weight: 700;
+}
+QDockWidget#mediaDock QTreeWidget {
+    background: #0e141c;
+    alternate-background-color: #141c26;
+    border: 1px solid #2d3744;
+    border-radius: 5px;
+    padding: 5px;
+}
+QDockWidget#mediaDock QTreeWidget::item {
+    padding: 8px 7px;
+    border-radius: 3px;
+}
+QDockWidget#mediaDock QTreeWidget::item:selected {
+    background: #493265;
+    color: #ffffff;
+}
+QDockWidget#inspectorDock QGroupBox {
+    background: #151c26;
+    border: 1px solid #343d4a;
+    border-radius: 6px;
+    padding: 14px 12px 10px 12px;
+}
+QDockWidget#inspectorDock QGroupBox::title {
+    color: #c9a9f3;
+    left: 12px;
+    padding: 0 7px;
+}
+QDockWidget#inspectorDock QLabel#sectionTitle {
+    padding: 5px 7px;
+    color: #c9a9f3;
+    font-weight: 800;
+}
