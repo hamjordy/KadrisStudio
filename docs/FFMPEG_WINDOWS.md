@@ -3,47 +3,58 @@
 KadrisStudio uses the FFmpeg command-line tools to render queued video exports and
 FFprobe to validate the completed MP4 before it replaces an existing destination.
 
-## Install the tools
+## Required encoder support
 
-FFmpeg's official download page provides source code and links to independent
-Windows executable providers: https://ffmpeg.org/download.html
+The current H.264 export pipeline explicitly selects FFmpeg's `libx264` encoder.
+A build labelled LGPL that omits GPL-only external libraries such as x264 is
+therefore **not compatible with the current export settings**. It may start, but
+the H.264 export will fail with an encoder-not-found error.
 
-One published Windows x64 option is the FFmpeg-Builds LGPL static variant. The
-following exact upstream build was inspected as a candidate (not bundled by this
-KadrisStudio build):
+FFmpeg's own legal documentation says that enabling GPL components changes the
+applicable FFmpeg license. The x264 project publishes its open-source encoder
+under GPL version 2. These are separate command-line tools launched by
+KadrisStudio; do not treat them as libraries linked into the KadrisStudio
+executable. Redistribution of an FFmpeg build still requires a separate review
+of its exact configuration, all included third-party components, and the
+corresponding source and notices.
 
-- FFmpeg version: 9.1, build revision `n9.1-34-g0cad0744d7`
-- Asset: `ffmpeg-n9.1-34-g0cad0744d7-win64-lgpl-9.1.zip`
-- Upstream release: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-10-15-30
-- SHA-256: `aedf9ff363f2b12269b91a97e7c8efacda95504ab822f157ae9888ca27c74ef7`
+## Install tools for development/testing
 
-After obtaining a compatible Windows build, keep `ffmpeg.exe` and `ffprobe.exe`
-together. Either add their `bin` directory to PATH, or place both files beside
-the extracted KadrisStudio executable at:
+For local development, use a Windows x64 FFmpeg distribution whose
+`ffmpeg -encoders` output includes `libx264`, and which includes FFprobe.
+Keep `ffmpeg.exe` and `ffprobe.exe` together. Either add their `bin` directory
+to PATH, or place both files at:
 
 `tools/ffmpeg/bin/ffmpeg.exe`
 `tools/ffmpeg/bin/ffprobe.exe`
 
 KadrisStudio searches its portable tools folder before PATH.
 
-## Licensing and redistribution
+To check the encoder before exporting:
 
-FFmpeg is a separate project and is not included in this KadrisStudio build.
-FFmpeg's default licensing is LGPL 2.1-or-later, but optional GPL components
-change the applicable license. The exact build configuration and every included
-third-party library must be checked; the label "LGPL" alone is not a complete
-redistribution review.
+```powershell
+ffmpeg -hide_banner -encoders | Select-String libx264
+ffprobe -version
+```
 
-FFmpeg's legal guidance explains the build flags, source-code correspondence,
-and other obligations: https://ffmpeg.org/legal.html
-FFmpeg source releases and verification information:
-https://ffmpeg.org/download.html
-FFmpeg-Builds release assets and checksums:
-https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases
+## Redistribution status
 
-Do not redistribute the candidate binaries until their exact build configuration,
-third-party notices, corresponding source availability, and applicable license
-conditions have been reviewed. The LGPL static package is also a large download
-(about 170 MiB compressed), so bundling it materially increases the portable ZIP.
+FFmpeg is **not bundled** in the current KadrisStudio portable build. The
+previously documented LGPL static candidate is not suitable for the current
+H.264 export path because the LGPL variant omits x264.
 
-KadrisStudio does not provide, modify, or claim ownership of FFmpeg.
+A GPL-enabled FFmpeg distribution is the technical candidate to investigate,
+but no third-party binary is approved for bundling yet. Before choosing one,
+verify and pin its exact release asset, build configuration, SHA-256, full
+dependency/license inventory, corresponding source archive and source revision.
+Include the required license texts and notices in the portable package. Do not
+use floating `latest` download URLs for a release build.
+
+Official references:
+- FFmpeg downloads: https://ffmpeg.org/download.html
+- FFmpeg legal and licensing guidance: https://ffmpeg.org/legal.html
+- FFmpeg-Builds release assets: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases
+- x264 licensing: https://x264.org/licensing/
+
+This is a technical project note, not legal advice. KadrisStudio does not claim
+ownership of FFmpeg or x264.
