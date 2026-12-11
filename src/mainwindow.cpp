@@ -1232,7 +1232,7 @@ void MainWindow::buildInterface()
     m_mediaList->setAlternatingRowColors(true);
     m_mediaList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_mediaList->setColumnWidth(0, 150);
-    m_mediaList->setColumnWidth(1, 60);
+    m_mediaList->setColumnWidth(1, 88);
     m_mediaList->setSortingEnabled(true);
     m_mediaList->setDragEnabled(true);
     m_mediaList->setDragDropMode(QAbstractItemView::DragDrop);
@@ -3306,18 +3306,6 @@ void MainWindow::buildMenus()
     connect(syncReportAction, &QAction::triggered,
             this, &MainWindow::showLastMulticamAudioSyncReport);
 
-    QMenu *workspaceMenu = menuBar()->addMenu(uiText("&Window"));
-    auto *resetWorkspaceAction = workspaceMenu->addAction(uiText("Reset Workspace Layout"));
-    resetWorkspaceAction->setShortcut(QKeySequence("Ctrl+Alt+0"));
-    resetWorkspaceAction->setStatusTip(uiText("Restore the default Media, Monitor, Inspector and Timeline panel layout"));
-    connect(resetWorkspaceAction, &QAction::triggered, this, [this]() {
-        if (m_defaultWorkspaceState.isEmpty() || !restoreState(m_defaultWorkspaceState)) {
-            statusBar()->showMessage("The default workspace layout could not be restored", 5000);
-            return;
-        }
-        statusBar()->showMessage("Workspace layout restored", 3000);
-    });
-
     QMenu *file = menuBar()->addMenu(uiText("&File"));
     auto *newAction = file->addAction(uiText("&New Project"));
     newAction->setShortcut(QKeySequence::New);
@@ -3922,6 +3910,17 @@ void MainWindow::buildMenus()
     });
 
     QMenu *windowMenu = menuBar()->addMenu(uiText("&Window"));
+    auto *resetWorkspaceAction = windowMenu->addAction(uiText("Reset Workspace Layout"));
+    resetWorkspaceAction->setShortcut(QKeySequence("Ctrl+Alt+0"));
+    resetWorkspaceAction->setStatusTip(uiText("Restore the default Media, Monitor, Inspector and Timeline panel layout"));
+    connect(resetWorkspaceAction, &QAction::triggered, this, [this]() {
+        if (m_defaultWorkspaceState.isEmpty() || !restoreState(m_defaultWorkspaceState)) {
+            statusBar()->showMessage("The default workspace layout could not be restored", 5000);
+            return;
+        }
+        statusBar()->showMessage("Workspace layout restored", 3000);
+    });
+    windowMenu->addSeparator();
     for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
