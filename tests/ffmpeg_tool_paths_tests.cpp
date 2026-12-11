@@ -24,8 +24,15 @@ int main()
 {
     assert(KadrisTools::outputListsEncoder(
         QStringLiteral(" V..... libx264 H.264 / AVC / MPEG-4 AVC"), QStringLiteral("libx264")));
+    assert(KadrisTools::outputListsEncoder(
+        QStringLiteral("A..... aac\r\n V.....\tlibx264\tH.264 encoder"),
+        QStringLiteral("libx264")));
     assert(!KadrisTools::outputListsEncoder(
         QStringLiteral(" V..... h264_mf Media Foundation H.264"), QStringLiteral("libx264")));
+    assert(!KadrisTools::outputListsEncoder(
+        QStringLiteral(" V..... libx264rgb H.264 RGB encoder"), QStringLiteral("libx264")));
+    assert(!KadrisTools::outputListsEncoder(
+        QStringLiteral(" V..... notlibx264 H.264 encoder"), QStringLiteral("libx264")));
     assert(!KadrisTools::outputListsEncoder(QStringLiteral("encoder list"), QString()));
 
     QTemporaryDir temporary;
@@ -52,7 +59,6 @@ int main()
         temporary.path(), QStringLiteral("tools/ffmpeg/bin/") + executable);
     assert(!toolsBinary.isEmpty());
     assert(KadrisTools::findFfmpegExecutable(temporary.path()) == toolsBinary);
-
 
     const QString ffprobeName =
 #ifdef Q_OS_WIN
