@@ -386,7 +386,7 @@ void TimelineWidget::trackStatesFromJson(const QJsonArray &states)
         m_trackMuted[track] = state.value("muted").toBool(false);
         m_trackTargeted[track] = state.value("targeted").toBool(true);
         m_trackSyncLocked[track] = state.value("syncLocked").toBool(false);
-        m_trackGroups[track] = state.value("group").toString();
+        m_trackGroups[track] = state.value("group").toString().trimmed().left(32);
     }
     update();
     for (int track = 0; track < kTrackCount; ++track)

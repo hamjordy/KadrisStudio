@@ -181,6 +181,18 @@ int main(int argc, char **argv)
     assert(timeline.isTrackSyncLocked(0));
     assert(timeline.trackGroup(0) == "Dialogue");
 
+    // Loading project files must apply the same track-group limits as editing
+    // them in the UI, including trimming whitespace and rejecting non-strings.
+    TimelineWidget sanitizedTrackGroups;
+    sanitizedTrackGroups.trackStatesFromJson(QJsonArray{
+        QJsonObject{{"group", QString(48, QLatin1Char('A'))}},
+        QJsonObject{{"group", "   "}},
+        QJsonObject{{"group", 123}}
+    });
+    assert(sanitizedTrackGroups.trackGroup(0) == QString(32, QLatin1Char('A')));
+    assert(sanitizedTrackGroups.trackGroup(1).isEmpty());
+    assert(sanitizedTrackGroups.trackGroup(2).isEmpty());
+
     QTemporaryDir temporaryDirectory;
     assert(temporaryDirectory.isValid());
     const QString replacementPath = temporaryDirectory.filePath("replacement.mp4");
