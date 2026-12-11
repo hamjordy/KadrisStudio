@@ -1735,7 +1735,7 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
     collectNested = [&](const QJsonArray &children, const QJsonArray &trackStates,
                         qint64 localPosition, qint64 absoluteOffset,
                         int parentTrack, int depth, double accumulatedRate, bool inMulticam) {
-        if (depth > 8 || accumulatedRate <= 0.0) return;
+        if (depth > 8 || !std::isfinite(accumulatedRate) || accumulatedRate <= 0.0) return;
         for (const QJsonValue &value : children) {
             if (!value.isObject()) continue;
             const QJsonObject item = value.toObject();
@@ -1750,13 +1750,15 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
                 qRound64(start / accumulatedRate));
             if (item.value("nestedSequence").toBool(false)) {
                 const double nestedRate = item.value("playbackRate").toDouble(1.0);
-                if (nestedRate <= 0.0) continue;
+                const double combinedRate = accumulatedRate * nestedRate;
+                if (!std::isfinite(nestedRate) || nestedRate <= 0.0
+                    || !std::isfinite(combinedRate) || combinedRate <= 0.0) continue;
                 collectNested(item.value("nestedClips").toArray(),
                     item.value("nestedTrackStates").toArray(),
                     qRound64(static_cast<double>(nonNegativeTimeDifference(localPosition, start))
                         * nestedRate),
                     absoluteStart, parentTrack, depth + 1,
-                    accumulatedRate * nestedRate,
+                    combinedRate,
                     inMulticam || item.value("multicamSource").toBool(false));
                 continue;
             }
