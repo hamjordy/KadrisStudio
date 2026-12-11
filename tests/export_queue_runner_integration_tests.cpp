@@ -67,7 +67,41 @@ int main(int argc, char **argv)
         });
     QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
 
+    // A corrupt but present media file makes FFmpeg fail after the process starts.
+    // The existing destination must remain untouched on that failed render.
+    const QString corruptSource = directory.filePath(QStringLiteral("corrupt.mp4"));
+    QFile corrupt(corruptSource);
+    assert(corrupt.open(QIODevice::WriteOnly));
+    corrupt.write("not a real video stream");
+    corrupt.close();
+    QFile previous(destination);
+    assert(previous.open(QIODevice::WriteOnly));
+    const QByteArray previousContents("keep-the-previous-export");
+    previous.write(previousContents);
+    previous.close();
+
+    QJsonObject failedClip = clip;
+    failedClip.insert("path", corruptSource);
+    QJsonObject failedSettings = settings;
+    failedSettings.insert("timeline", QJsonArray{failedClip});
     QString startError;
+    assert(runner.start(failedSettings, destination, &startError));
+    timeout.start(60000);
+    loop.exec();
+    assert(completed);
+    assert(!succeeded);
+    assert(!cancelled);
+    assert(!exportError.isEmpty());
+    QFile preserved(destination);
+    assert(preserved.open(QIODevice::ReadOnly));
+    assert(preserved.readAll() == previousContents);
+    preserved.close();
+
+    // A subsequent valid render must replace the old export only after probing succeeds.
+    completed = false;
+    succeeded = false;
+    cancelled = false;
+    exportError.clear();
     assert(runner.start(settings, destination, &startError));
     timeout.start(60000);
     loop.exec();
