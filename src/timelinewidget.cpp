@@ -442,8 +442,6 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
         marker.timeMs = m_timebase.snapMilliseconds(
             static_cast<qint64>(rawTime));
         marker.label = item.value("label").toString().trimmed();
-        if (marker.label.isEmpty())
-            marker.label = timelineText("Marker %1").arg(m_markers.size() + 1);
         m_markers.append(marker);
     }
 
@@ -456,6 +454,12 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
     for (int i = m_markers.size() - 1; i > 0; --i) {
         if (m_markers.at(i).timeMs == m_markers.at(i - 1).timeMs)
             m_markers.removeAt(i);
+    }
+    // Assign fallback labels only after sorting and deduplication so numbering
+    // follows the final chronological marker order.
+    for (int i = 0; i < m_markers.size(); ++i) {
+        if (m_markers[i].label.isEmpty())
+            m_markers[i].label = timelineText("Marker %1").arg(i + 1);
     }
 
     update();
