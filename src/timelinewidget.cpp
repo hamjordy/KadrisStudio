@@ -1931,16 +1931,17 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
     const Clip original = m_clips.at(m_selectedClip);
     if (isTrackLocked(original.track)) return false;
     const qint64 clipEnd = saturatingAdd(original.timelineStartMs, original.durationMs);
-    if (m_playheadMs <= original.timelineStartMs + kMinimumClipDurationMs
+    if (m_playheadMs <= saturatingAdd(original.timelineStartMs, kMinimumClipDurationMs)
         || m_playheadMs >= clipEnd - kMinimumClipDurationMs) {
         return false;
     }
 
-    const qint64 leftDuration = m_playheadMs - original.timelineStartMs;
+    const qint64 leftDuration = nonNegativeTimeDifference(m_playheadMs, original.timelineStartMs);
     Clip right = original;
     right.id = m_nextClipId++;
     right.timelineStartMs = m_playheadMs;
-    right.sourceInMs += qRound64(leftDuration * original.playbackRate);
+    right.sourceInMs = saturatingAdd(right.sourceInMs,
+        qRound64(leftDuration * original.playbackRate));
     right.durationMs -= leftDuration;
 
     m_clips[m_selectedClip].durationMs = leftDuration;
@@ -1969,10 +1970,10 @@ int TimelineWidget::splitAllClipsAtPlayhead()
         if (isTrackLocked(original.track) || !isTrackTargeted(original.track)) continue;
 
         const qint64 clipEnd = saturatingAdd(original.timelineStartMs, original.durationMs);
-        if (splitTime <= original.timelineStartMs + kMinimumClipDurationMs
+        if (splitTime <= saturatingAdd(original.timelineStartMs, kMinimumClipDurationMs)
             || splitTime >= clipEnd - kMinimumClipDurationMs) continue;
 
-        const qint64 leftDuration = splitTime - original.timelineStartMs;
+        const qint64 leftDuration = nonNegativeTimeDifference(splitTime, original.timelineStartMs);
         Clip right = original;
         right.id = m_nextClipId++;
         right.timelineStartMs = splitTime;
@@ -2381,7 +2382,7 @@ bool TimelineWidget::nudgeSelectedClip(int frameDirection)
     for (Clip &clip : m_clips) {
         if (ids.contains(clip.id))
             clip.timelineStartMs = m_timebase.snapMilliseconds(
-                qMax<qint64>(0, clip.timelineStartMs + delta));
+                qMax<qint64>(0, saturatingAdd(clip.timelineStartMs, delta)));
     }
 
     updateCanvasSize();
@@ -3919,7 +3920,7 @@ void TimelineWidget::mouseDoubleClickEvent(QMouseEvent *event)
                     const int clipId = candidate.id;
                     const QString clipPath = candidate.path;
                     const int track = candidate.track;
-                    const qint64 timelineTime = candidate.timelineStartMs + localTime;
+                    const qint64 timelineTime = saturatingAdd(candidate.timelineStartMs, localTime);
                     m_selectedClip = clipIndex;
                     m_selectedClipIds.clear();
                     m_selectedClipIds.insert(clipId);
@@ -4217,7 +4218,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             considerSnap(marker.timeMs);
         bestDelta = qMax<qint64>(-groupStart, bestDelta);
         setProperty("editSnapGuideValid", bestDistance <= snapToleranceMs);
-        setProperty("editSnapGuideTimeMs", QVariant::fromValue(groupStart + bestDelta));
+        setProperty("editSnapGuideTimeMs", QVariant::fromValue(saturatingAdd(groupStart, bestDelta)));
 
         // A grouped drag may also change tracks. Preserve each clip's
         // relative track offset and reject the entire move if any destination
@@ -4237,7 +4238,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         for (const Clip &snapshot : m_dragGroupSnapshot) {
             const int targetIndex = indexForClipId(snapshot.id);
             if (targetIndex >= 0) {
-                m_clips[targetIndex].timelineStartMs = snapshot.timelineStartMs + bestDelta;
+                m_clips[targetIndex].timelineStartMs = saturatingAdd(snapshot.timelineStartMs, bestDelta);
                 m_clips[targetIndex].track = snapshot.track + trackDelta;
             }
         }
