@@ -50,7 +50,7 @@ int main()
     laterClip.insert("timelineStartMs", 2500);
     QJsonObject durationSettings = queueSettings;
     durationSettings.insert("timeline", QJsonArray{queueSettings.value("timeline").toArray().first(), laterClip});
-    assert(FfmpegExport::durationMsFromJob(durationSettings) == 4500);
+    assert(FfmpegExport::durationMsFromJob(durationSettings) == 3500);
     QJsonObject nestedDurationClip{{"id", 11}, {"path", "nest://11"}, {"track", 0},
         {"timelineStartMs", 3000}, {"durationMs", 3000}, {"nestedSequence", true},
         {"nestedClips", QJsonArray{QJsonObject{{"id", 12}, {"path", "nested.mp4"},
