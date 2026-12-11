@@ -1098,7 +1098,7 @@ void MainWindow::buildInterface()
     m_monitor = new ProgramMonitorWidget(central);
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(300, 220);
+    m_monitor->setMinimumSize(260, 160);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
 
@@ -2794,7 +2794,7 @@ void MainWindow::buildInterface()
     // accidentally and needs enough vertical room for its toolbar and tracks.
     timelineDock->setFeatures(QDockWidget::DockWidgetMovable
                               | QDockWidget::DockWidgetFloatable);
-    timelineDock->setMinimumHeight(330);
+    timelineDock->setMinimumHeight(180);
     auto *timelinePanel = new QWidget(timelineDock);
     auto *timelineLayout = new QVBoxLayout(timelinePanel);
     timelineLayout->setContentsMargins(8, 6, 8, 8);
@@ -2843,7 +2843,7 @@ void MainWindow::buildInterface()
 
     auto *scroll = new QScrollArea(timelinePanel);
     scroll->setWidgetResizable(true);
-    scroll->setMinimumHeight(270);
+    scroll->setMinimumHeight(110);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_timeline = new TimelineWidget(scroll);
@@ -2852,7 +2852,7 @@ void MainWindow::buildInterface()
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);
     timelineDock->raise();
-    resizeDocks({timelineDock}, {340}, Qt::Vertical);
+    resizeDocks({timelineDock}, {220}, Qt::Vertical);
 
     auto *markerDock = new QDockWidget("Timeline Markers", this);
     markerDock->setObjectName("timelineMarkersDock");
@@ -2924,9 +2924,9 @@ void MainWindow::buildInterface()
 
     // Give the media bin and Inspector enough room for readable labels and
     // controls, while preserving a generous central monitor and timeline.
-    mediaDock->setMinimumWidth(220);
-    inspectorDock->setMinimumWidth(280);
-    resizeDocks({mediaDock, inspectorDock}, {270, 320}, Qt::Horizontal);
+    mediaDock->setMinimumWidth(180);
+    inspectorDock->setMinimumWidth(220);
+    resizeDocks({mediaDock, inspectorDock}, {230, 250}, Qt::Horizontal);
     resizeDocks({timelineDock}, {340}, Qt::Vertical);
     m_defaultWorkspaceState = saveState();
 }
