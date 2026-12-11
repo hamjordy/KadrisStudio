@@ -6135,7 +6135,10 @@ void MainWindow::openExportQueue()
         m_timeline->toJson().toVariantList()));
     jobSettings.insert("fpsNumerator", m_sequenceFpsNumerator);
     jobSettings.insert("fpsDenominator", m_sequenceFpsDenominator);
-    ExportQueueDialog dialog(m_exportQueue, jobSettings, this);
+    ExportQueueDialog dialog(m_exportQueue, jobSettings, [this]() {
+        if (m_exportQueueRunner && m_exportQueueRunner->isRunning())
+            m_exportQueueRunner->cancel();
+    }, this);
     dialog.exec();
     persistExportQueue();
     startNextExportQueueJob();

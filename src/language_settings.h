@@ -79,6 +79,7 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Add MP4 destination...")) return QStringLiteral("MP4-bestemming toevoegen...");
     if (source == QStringLiteral("Retry failed")) return QStringLiteral("Mislukte opnieuw proberen");
     if (source == QStringLiteral("Cancel pending")) return QStringLiteral("Openstaande annuleren");
+    if (source == QStringLiteral("Cancel active export")) return QStringLiteral("Actieve export annuleren");
     if (source == QStringLiteral("Close")) return QStringLiteral("Sluiten");
     if (source == QStringLiteral("Output file")) return QStringLiteral("Uitvoerbestand");
     if (source == QStringLiteral("Status")) return QStringLiteral("Status");

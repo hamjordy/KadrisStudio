@@ -11,6 +11,7 @@
 #include <QInputDialog>
 #include <QPushButton>
 #include <QTreeWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 
 namespace {
@@ -33,8 +34,10 @@ QString displayStatus(ExportQueue::Status status)
 }
 }
 
-ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobSettings, QWidget *parent)
-    : QDialog(parent), m_queue(queue), m_jobSettings(jobSettings)
+ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobSettings,
+                                     std::function<void()> cancelActive, QWidget *parent)
+    : QDialog(parent), m_queue(queue), m_jobSettings(jobSettings),
+      m_cancelActive(std::move(cancelActive))
 {
     setWindowTitle(queueText("Export Queue"));
     setMinimumSize(760, 420);
@@ -59,10 +62,12 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     auto *addButton = new QPushButton(queueText("Add MP4 destination..."), this);
     auto *retryButton = new QPushButton(queueText("Retry failed"), this);
     auto *cancelButton = new QPushButton(queueText("Cancel pending"), this);
+    m_cancelActiveButton = new QPushButton(queueText("Cancel active export"), this);
     auto *closeButton = new QPushButton(queueText("Close"), this);
     buttons->addWidget(addButton);
     buttons->addWidget(retryButton);
     buttons->addWidget(cancelButton);
+    buttons->addWidget(m_cancelActiveButton);
     buttons->addStretch();
     buttons->addWidget(closeButton);
     layout->addLayout(buttons);
@@ -76,7 +81,12 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     connect(addButton, &QPushButton::clicked, this, [this]() { addDestination(); });
     connect(retryButton, &QPushButton::clicked, this, [this]() { retryFailed(); });
     connect(cancelButton, &QPushButton::clicked, this, [this]() { cancelPending(); });
+    connect(m_cancelActiveButton, &QPushButton::clicked, this, [this]() { cancelActive(); });
     connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
+    m_refreshTimer = new QTimer(this);
+    m_refreshTimer->setInterval(500);
+    connect(m_refreshTimer, &QTimer::timeout, this, [this]() { refresh(); });
+    m_refreshTimer->start();
     refresh();
 }
 
@@ -93,11 +103,14 @@ void ExportQueueDialog::refresh()
         item->setToolTip(0, job.outputPath);
         item->setToolTip(3, job.error);
     }
-    m_summary->setText(QString("%1  |  %2: %3  |  %4: %5  |  %6: %7")
+    m_summary->setText(QString("%1  |  %2: %3  |  %4: %5  |  %6: %7  |  %8: %9")
         .arg(jobs.size())
         .arg(queueText("Queued")).arg(m_queue.count(ExportQueue::Status::Queued))
+        .arg(queueText("Running")).arg(m_queue.count(ExportQueue::Status::Running))
         .arg(queueText("Succeeded")).arg(m_queue.count(ExportQueue::Status::Succeeded))
         .arg(queueText("Failed")).arg(m_queue.count(ExportQueue::Status::Failed)));
+    m_cancelActiveButton->setEnabled(
+        m_queue.count(ExportQueue::Status::Running) > 0 && static_cast<bool>(m_cancelActive));
 }
 
 void ExportQueueDialog::addDestination()
@@ -156,4 +169,11 @@ void ExportQueueDialog::cancelPending()
 {
     m_queue.cancelPending();
     refresh();
+}
+
+void ExportQueueDialog::cancelActive()
+{
+    if (!m_cancelActive || m_queue.count(ExportQueue::Status::Running) == 0) return;
+    m_cancelActive();
+    m_cancelActiveButton->setEnabled(false);
 }

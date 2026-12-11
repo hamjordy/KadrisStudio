@@ -4,24 +4,31 @@
 
 #include <QDialog>
 #include <QJsonObject>
+#include <functional>
 
 class QTreeWidget;
 class QLabel;
+class QTimer;
+class QPushButton;
 
 class ExportQueueDialog final : public QDialog
 {
 public:
     explicit ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobSettings,
-                              QWidget *parent = nullptr);
+                              std::function<void()> cancelActive, QWidget *parent = nullptr);
 
 private:
     void refresh();
     void addDestination();
     void retryFailed();
     void cancelPending();
+    void cancelActive();
 
     ExportQueue &m_queue;
     QJsonObject m_jobSettings;
+    std::function<void()> m_cancelActive;
+    QTimer *m_refreshTimer = nullptr;
+    QPushButton *m_cancelActiveButton = nullptr;
     QTreeWidget *m_jobs = nullptr;
     QLabel *m_summary = nullptr;
 };
