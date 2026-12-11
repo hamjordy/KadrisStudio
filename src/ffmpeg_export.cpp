@@ -280,6 +280,8 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         if (path.isEmpty() || !QFileInfo::exists(path))
             return fail(QString("Media file is missing: %1").arg(path));
         if (track < 0 || track > 4 || startMs < 0.0 || durationMs <= 0.0
+            || !qIsFinite(startMs) || !qIsFinite(durationMs)
+            || !qIsFinite(sourceInMs) || !qIsFinite(startMs + durationMs)
             || rate <= 0.0 || !qIsFinite(rate))
             return fail(QString("Clip %1 has invalid timing or track data.")
                         .arg(clip.value("id").toInt()));
