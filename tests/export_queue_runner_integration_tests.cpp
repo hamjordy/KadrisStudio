@@ -127,6 +127,12 @@ int main(int argc, char **argv)
     cancelSettings.insert("height", 2160);
     cancelSettings.insert("encodingPreset", "veryslow");
     assert(runner.start(cancelSettings, destination, &startError));
+    QString concurrentStartError;
+    const QString secondDestination = directory.filePath(QStringLiteral("second-export.mp4"));
+    assert(!runner.start(settings, secondDestination, &concurrentStartError));
+    assert(concurrentStartError.contains("already running"));
+    assert(runner.isRunning());
+    assert(!QFileInfo::exists(secondDestination));
     QTimer cancelTimer;
     cancelTimer.setInterval(5);
     QObject::connect(&cancelTimer, &QTimer::timeout, &loop, [&]() {
