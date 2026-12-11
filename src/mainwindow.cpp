@@ -3328,7 +3328,7 @@ void MainWindow::buildMenus()
     connect(exportQueueAction, &QAction::triggered, this, &MainWindow::openExportQueue);
     auto *cancelQueueAction = file->addAction(uiText("Cancel Active Queue Export"));
     cancelQueueAction->setStatusTip(uiText("Stop the currently rendering queued export"));
-    connect(cancelQueueAction, &QAction::triggered, this, [this]() {
+    connect(cancelQueueAction, &QAction::triggered, this, [this, uiText]() {
         if (m_exportQueueRunner && m_exportQueueRunner->isRunning())
             m_exportQueueRunner->cancel();
         else
