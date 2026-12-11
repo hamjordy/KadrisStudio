@@ -22,7 +22,7 @@ public:
     int enqueue(const QString &label, const QString &outputPath,
                 const QJsonObject &settings = {});
     int startNext();
-    bool finish(int index, bool succeeded, const QString &error = {});
+    bool finish(int index, bool succeeded, const QString &error = {}, bool cancelled = false);
     int retryFailed();
     int cancelPending();
     bool hasRunningJob() const;
