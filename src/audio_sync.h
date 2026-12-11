@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <vector>
 
 namespace KadrisAudioSync {
@@ -14,6 +15,16 @@ struct CorrelationResult {
     std::size_t comparedSamples = 0;
 };
 
+// Saturating subtraction keeps timeline placement deterministic at signed limits.
+inline long long saturatingSubtract(long long left, long long right)
+{
+    constexpr long long minimum = std::numeric_limits<long long>::min();
+    constexpr long long maximum = std::numeric_limits<long long>::max();
+    if (right > 0 && left < minimum + right) return minimum;
+    if (right < 0 && left > maximum + right) return maximum;
+    return left - right;
+}
+
 // Convert a source-audio correlation delay into a timeline adjustment.
 // The adjustment is applied to every clip on the candidate camera angle.
 inline long long timelineAdjustment(
@@ -21,7 +32,9 @@ inline long long timelineAdjustment(
     long long candidateTimelineStartMs,
     long long correlationOffsetMs)
 {
-    return referenceTimelineStartMs - candidateTimelineStartMs - correlationOffsetMs;
+    return saturatingSubtract(
+        saturatingSubtract(referenceTimelineStartMs, candidateTimelineStartMs),
+        correlationOffsetMs);
 }
 
 // Finds the delay of candidate relative to reference. Positive offsets mean
