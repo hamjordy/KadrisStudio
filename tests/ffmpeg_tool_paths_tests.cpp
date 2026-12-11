@@ -62,6 +62,18 @@ int main()
     assert(KadrisTools::findFfmpegExecutable(temporary.path()) == nestedBinary);
 
     QFile::remove(nestedBinary);
+    const QString ffmpegBin = createFakeFfmpeg(
+        temporary.path(), QStringLiteral("ffmpeg/bin/") + executable);
+    assert(!ffmpegBin.isEmpty());
+    assert(KadrisTools::findFfmpegExecutable(temporary.path()) == ffmpegBin);
+
+    QFile::remove(ffmpegBin);
+    const QString binBinary = createFakeFfmpeg(
+        temporary.path(), QStringLiteral("bin/") + executable);
+    assert(!binBinary.isEmpty());
+    assert(KadrisTools::findFfmpegExecutable(temporary.path()) == binBinary);
+
+    QFile::remove(binBinary);
     const QString toolsBinary = createFakeFfmpeg(
         temporary.path(), QStringLiteral("tools/ffmpeg/bin/") + executable);
     assert(!toolsBinary.isEmpty());
@@ -77,6 +89,22 @@ int main()
         QFileInfo(toolsBinary).absolutePath(), ffprobeName);
     assert(!siblingProbe.isEmpty());
     assert(KadrisTools::findFfprobeExecutable(toolsBinary) == siblingProbe);
+
+    // If FFprobe is not beside FFmpeg, the executable search path is used.
+    QFile::remove(siblingProbe);
+    const QString fallbackDirectory = QDir(temporary.path()).filePath("fallback");
+    const QString fallbackProbe = createFakeFfmpeg(fallbackDirectory, ffprobeName);
+    assert(!fallbackProbe.isEmpty());
+    const QByteArray previousPath = qgetenv("PATH");
+    qputenv("PATH", QFile::encodeName(fallbackDirectory)
+#ifdef Q_OS_WIN
+        + ";" + previousPath
+#else
+        + ":" + previousPath
+#endif
+    );
+    assert(KadrisTools::findFfprobeExecutable(toolsBinary) == fallbackProbe);
+    qputenv("PATH", previousPath);
 
     return 0;
 }
