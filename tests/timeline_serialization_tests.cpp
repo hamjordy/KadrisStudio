@@ -1475,5 +1475,28 @@ int main(int argc, char **argv)
     assert(!inspectorTimingTimeline.setClipTimingSettings(600, 4000, 1000, 2000));
     assert(inspectorTimingTimeline.toJson() == inspectorTimingBeforeLocked);
 
+
+    // Marker loading normalizes ordering and labels, deduplicates frame
+    // positions, and rejects malformed or out-of-range timestamps.
+    TimelineWidget normalizedMarkers;
+    normalizedMarkers.setFrameRate(30, 1);
+    normalizedMarkers.markersFromJson(QJsonArray{
+        QJsonObject{{"timeMs", 3000}, {"label", " Later "}},
+        QJsonObject{{"timeMs", 1000}, {"label", "   "}},
+        QJsonObject{{"timeMs", 1001}, {"label", "Duplicate frame"}},
+        QJsonObject{{"timeMs", 2000}, {"label", "  Middle  "}},
+        QJsonObject{{"timeMs", -1}, {"label", "Negative"}},
+        QJsonObject{{"timeMs", "not-a-time"}, {"label", "Invalid"}},
+        QJsonObject{{"timeMs", 9.223372036854776e18}, {"label", "Overflow"}}
+    });
+    const QJsonArray normalizedMarkerData = normalizedMarkers.markersToJson();
+    assert(normalizedMarkerData.size() == 3);
+    assert(normalizedMarkerData.at(0).toObject().value("timeMs").toDouble() == 1000.0);
+    assert(normalizedMarkerData.at(0).toObject().value("label").toString() == "Marker 1");
+    assert(normalizedMarkerData.at(1).toObject().value("timeMs").toDouble() == 2000.0);
+    assert(normalizedMarkerData.at(1).toObject().value("label").toString() == "Middle");
+    assert(normalizedMarkerData.at(2).toObject().value("timeMs").toDouble() == 3000.0);
+    assert(normalizedMarkerData.at(2).toObject().value("label").toString() == "Later");
+
     return 0;
 }

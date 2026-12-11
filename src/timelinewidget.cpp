@@ -435,7 +435,7 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
         const QJsonObject item = value.toObject();
         const double rawTime = item.value("timeMs").toDouble(-1.0);
         if (!std::isfinite(rawTime) || rawTime < 0.0
-            || rawTime > static_cast<double>(std::numeric_limits<qint64>::max()))
+            || rawTime >= 9223372036854775808.0)
             continue;
 
         Marker marker;
