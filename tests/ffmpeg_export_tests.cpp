@@ -21,9 +21,17 @@ int main()
     QStringList args;
     QString error;
     assert(FfmpegExport::validateProbeOutput(
-        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]})",
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":1280,"height":720},{"codec_type":"audio"}]})",
         &validationError));
     assert(validationError.isEmpty());
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":0,"height":720}]})",
+        &validationError));
+    assert(validationError.contains("dimensions"));
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":1280}]})",
+        &validationError));
+    assert(validationError.contains("dimensions"));
 
     QJsonObject queueSettings{
         {"schemaVersion", 1},
@@ -67,19 +75,19 @@ int main()
     assert(validationError.contains("version"));
 
     assert(!FfmpegExport::validateProbeOutput(
-        R"({"format":{"duration":"0"},"streams":[{"codec_type":"video"}]})",
+        R"({"format":{"duration":"0"},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
         &validationError));
     assert(validationError.contains("duration"));
     assert(!FfmpegExport::validateProbeOutput(
-        R"({"format":{"duration":"-1.25"},"streams":[{"codec_type":"video"}]})",
+        R"({"format":{"duration":"-1.25"},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
         &validationError));
     assert(validationError.contains("duration"));
     assert(!FfmpegExport::validateProbeOutput(
-        R"({"format":{"duration":"NaN"},"streams":[{"codec_type":"video"}]})",
+        R"({"format":{"duration":"NaN"},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
         &validationError));
     assert(validationError.contains("duration"));
     assert(!FfmpegExport::validateProbeOutput(
-        R"({"streams":[{"codec_type":"video"}]})",
+        R"({"streams":[{"codec_type":"video","width":1280,"height":720}]})",
         &validationError));
     assert(validationError.contains("duration"));
     assert(!FfmpegExport::validateProbeOutput(
