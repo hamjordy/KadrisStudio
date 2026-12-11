@@ -4268,8 +4268,8 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
 
     if (m_dragMode == DragMode::Move) {
         qint64 proposedStart = qMax<qint64>(
-            0, m_dragSnapshot.timelineStartMs + deltaMs);
-        const qint64 proposedEnd = proposedStart + m_dragSnapshot.durationMs;
+            0, saturatingAdd(m_dragSnapshot.timelineStartMs, deltaMs));
+        const qint64 proposedEnd = saturatingAdd(proposedStart, m_dragSnapshot.durationMs);
         const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
 
@@ -4443,18 +4443,19 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
     } else if (m_dragMode == DragMode::RateStretchRight) {
         const qint64 sourceSpanMs = qRound64(
             m_dragSnapshot.durationMs * m_dragSnapshot.playbackRate);
-        qint64 proposedEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs) + deltaMs;
+        qint64 proposedEnd = saturatingAdd(
+            saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs), deltaMs);
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
         const bool snapRequested = snappedEnd != proposedEnd
             && absoluteTimeDifference(snappedEnd, proposedEnd) <= snapToleranceMs;
         if (snapRequested)
             proposedEnd = snappedEnd;
         const qint64 proposedDuration = qMax<qint64>(kMinimumClipDurationMs,
-            proposedEnd - m_dragSnapshot.timelineStartMs);
+            nonNegativeTimeDifference(proposedEnd, m_dragSnapshot.timelineStartMs));
         const qint64 newDuration = qMax<qint64>(kMinimumClipDurationMs,
             m_timebase.snapMilliseconds(proposedDuration));
         const double nextRate = static_cast<double>(sourceSpanMs) / newDuration;
-        const qint64 finalEnd = m_dragSnapshot.timelineStartMs + newDuration;
+        const qint64 finalEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, newDuration);
         const bool snapApplied = snapRequested && finalEnd == snappedEnd;
         setProperty("editSnapGuideValid", snapApplied);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(finalEnd));
@@ -4467,14 +4468,15 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         }
     } else if (m_dragMode == DragMode::TrimRight
                || m_dragMode == DragMode::RippleTrimRight) {
-        qint64 proposedEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs) + deltaMs;
+        qint64 proposedEnd = saturatingAdd(
+            saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs), deltaMs);
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
         const bool snapRequested = snappedEnd != proposedEnd
             && absoluteTimeDifference(snappedEnd, proposedEnd) <= snapToleranceMs;
         if (snapRequested)
             proposedEnd = snappedEnd;
-        qint64 newDuration = qMax(kMinimumClipDurationMs,
-            proposedEnd - m_dragSnapshot.timelineStartMs);
+        qint64 newDuration = qMax<qint64>(kMinimumClipDurationMs,
+            nonNegativeTimeDifference(proposedEnd, m_dragSnapshot.timelineStartMs));
         if (m_dragSnapshot.playbackRate <= 0.0) return;
         if (m_dragSnapshot.durationKnown && m_dragSnapshot.sourceDurationMs > 0) {
             const qint64 availableSource = m_dragSnapshot.sourceDurationMs
@@ -4484,7 +4486,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             newDuration = qMin(newDuration, maximumDuration);
         }
         if (newDuration < kMinimumClipDurationMs) return;
-        const qint64 finalEnd = m_dragSnapshot.timelineStartMs + newDuration;
+        const qint64 finalEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, newDuration);
         const bool snapApplied = snapRequested && finalEnd == snappedEnd;
         setProperty("editSnapGuideValid", snapApplied);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(finalEnd));
