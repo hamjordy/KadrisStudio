@@ -2062,12 +2062,14 @@ bool TimelineWidget::slipClip(int clipId, qint64 deltaMs)
     // Work in long double until the requested source position is clamped.
     // In particular, negating INT64_MIN and multiplying a very large drag
     // distance by the playback rate must never overflow an integer.
-    const long double maxInteger =
-        static_cast<long double>(std::numeric_limits<qint64>::max());
-    const long double requestedMagnitude = std::min(
-        std::abs(static_cast<long double>(deltaMs)), maxInteger);
-    const qint64 snappedMagnitude = m_timebase.snapMilliseconds(
-        static_cast<qint64>(requestedMagnitude));
+    const std::uint64_t requestedMagnitude = deltaMs < 0
+        ? static_cast<std::uint64_t>(-(deltaMs + 1)) + 1u
+        : static_cast<std::uint64_t>(deltaMs);
+    const std::uint64_t maximumSignedMagnitude =
+        static_cast<std::uint64_t>(std::numeric_limits<qint64>::max());
+    const qint64 snapInput = static_cast<qint64>(
+        std::min(requestedMagnitude, maximumSignedMagnitude));
+    const qint64 snappedMagnitude = m_timebase.snapMilliseconds(snapInput);
     const long double snappedDelta = deltaMs < 0
         ? -static_cast<long double>(snappedMagnitude)
         : static_cast<long double>(snappedMagnitude);
