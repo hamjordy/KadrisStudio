@@ -9,6 +9,12 @@ static QString timelineText(const QString &source)
     return KadrisLanguage::uiText(language, source);
 }
 
+static qint64 positiveTimeMagnitude(qint64 value)
+{
+    return value == std::numeric_limits<qint64>::min()
+        ? std::numeric_limits<qint64>::max() : -value;
+}
+
 static qint64 nonNegativeTimeDifference(qint64 value, qint64 origin)
 {
     if (value <= origin) return 0;
@@ -2154,7 +2160,7 @@ bool TimelineWidget::slideClip(int clipId, qint64 deltaMs)
     if (minimumDelta > maximumDelta) return false;
 
     const qint64 snappedDelta = deltaMs < 0
-        ? -m_timebase.snapMilliseconds(-deltaMs)
+        ? -m_timebase.snapMilliseconds(positiveTimeMagnitude(deltaMs))
         : m_timebase.snapMilliseconds(deltaMs);
     const qint64 safeDelta = qBound(minimumDelta, snappedDelta, maximumDelta);
     if (safeDelta == 0) return false;
@@ -2235,7 +2241,7 @@ bool TimelineWidget::rollEditClip(int clipId, qint64 deltaMs)
 
     const qint64 boundedDelta = qBound(minimumDelta, deltaMs, maximumDelta);
     const qint64 snappedDelta = boundedDelta < 0
-        ? -m_timebase.snapMilliseconds(-boundedDelta)
+        ? -m_timebase.snapMilliseconds(positiveTimeMagnitude(boundedDelta))
         : m_timebase.snapMilliseconds(boundedDelta);
     const qint64 safeDelta = qBound(minimumDelta, snappedDelta, maximumDelta);
     if (safeDelta == 0) return false;
