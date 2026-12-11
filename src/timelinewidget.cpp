@@ -2231,8 +2231,9 @@ bool TimelineWidget::slideClip(int clipId, qint64 deltaMs)
     previousClip.durationMs += safeDelta;
     selectedClip.timelineStartMs += safeDelta;
     nextClip.timelineStartMs += safeDelta;
-    nextClip.sourceInMs += qRound64(safeDelta * nextClip.playbackRate);
-    nextClip.durationMs -= safeDelta;
+    nextClip.sourceInMs = saturatingAdd(nextClip.sourceInMs,
+        saturatingRoundedScale(safeDelta, nextClip.playbackRate));
+    nextClip.durationMs = saturatingTimeDifference(nextClip.durationMs, safeDelta);
     updateCanvasSize();
     update();
     emit timelineEdited();
@@ -2310,9 +2311,9 @@ bool TimelineWidget::rollEditClip(int clipId, qint64 deltaMs)
     Clip &incoming = m_clips[incomingIndex];
     outgoing.durationMs = saturatingAdd(outgoingSnapshot.durationMs, safeDelta);
     incoming.timelineStartMs = saturatingAdd(incomingSnapshot.timelineStartMs, safeDelta);
-    incoming.sourceInMs = incomingSnapshot.sourceInMs
-        + qRound64(safeDelta * incomingSnapshot.playbackRate);
-    incoming.durationMs = incomingSnapshot.durationMs - safeDelta;
+    incoming.sourceInMs = saturatingAdd(incomingSnapshot.sourceInMs,
+        saturatingRoundedScale(safeDelta, incomingSnapshot.playbackRate));
+    incoming.durationMs = saturatingTimeDifference(incomingSnapshot.durationMs, safeDelta);
 
     updateCanvasSize();
     update();
@@ -2327,7 +2328,8 @@ bool TimelineWidget::trimClipIn(int clipId, qint64 deltaMs)
     const Clip snapshot = m_clips.at(index);
     if (isTrackLocked(snapshot.track) || snapshot.playbackRate <= 0.0) return false;
     const qint64 requested = deltaMs < 0
-        ? -m_timebase.snapMilliseconds(-deltaMs) : m_timebase.snapMilliseconds(deltaMs);
+        ? -m_timebase.snapMilliseconds(positiveTimeMagnitude(deltaMs))
+        : m_timebase.snapMilliseconds(deltaMs);
     const qint64 minimumDelta = qMax<qint64>(
         -qFloor(static_cast<double>(snapshot.sourceInMs) / snapshot.playbackRate),
         -snapshot.timelineStartMs);
@@ -2336,8 +2338,9 @@ bool TimelineWidget::trimClipIn(int clipId, qint64 deltaMs)
     if (safeDelta == 0) return false;
     Clip &clip = m_clips[index];
     clip.timelineStartMs = saturatingAdd(clip.timelineStartMs, safeDelta);
-    clip.sourceInMs += qRound64(safeDelta * snapshot.playbackRate);
-    clip.durationMs -= safeDelta;
+    clip.sourceInMs = saturatingAdd(clip.sourceInMs,
+        saturatingRoundedScale(safeDelta, snapshot.playbackRate));
+    clip.durationMs = saturatingTimeDifference(clip.durationMs, safeDelta);
     updateCanvasSize();
     update();
     emit timelineEdited();
