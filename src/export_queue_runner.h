@@ -18,14 +18,15 @@ public:
 
 signals:
     void progressChanged(int permille);
-    void finished(bool succeeded, const QString &error);
+    void finished(bool succeeded, bool cancelled, const QString &error);
 
 private:
-    void complete(bool succeeded, const QString &error = {});
+    void complete(bool succeeded, const QString &error = {}, bool cancelled = false);
     bool verifyAndInstall(QString *error);
     QProcess *m_process = nullptr;
     QString m_outputPath;
     QString m_tempPath;
     QString m_ffmpegPath;
     bool m_completed = false;
+    bool m_cancelRequested = false;
 };
