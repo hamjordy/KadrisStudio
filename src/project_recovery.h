@@ -12,7 +12,7 @@ inline bool isRecoveryNewer(bool recoveryExists,
                             const QDateTime &recoveryModified)
 {
     return recoveryExists && recoveryModified.isValid()
-        && projectModified.isValid() && recoveryModified > projectModified;
+        && (!projectModified.isValid() || recoveryModified > projectModified);
 }
 
  
