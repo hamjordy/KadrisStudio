@@ -2845,9 +2845,15 @@ void MainWindow::buildInterface()
     markerList->setContextMenuPolicy(Qt::CustomContextMenu);
     markerDock->setWidget(markerList);
     addDockWidget(Qt::RightDockWidgetArea, markerDock);
-    // Keep secondary utility panels in one tab group so the Inspector retains
-    // usable width beside the program monitor.
+    // The default editing workspace should expose the four primary surfaces
+    // immediately. Secondary tools remain available from the Window menu.
     tabifyDockWidget(mixerDock, markerDock);
+    colorDock->hide();
+    effectsDock->hide();
+    audioClipDock->hide();
+    mixerDock->hide();
+    markerDock->hide();
+    inspectorDock->show();
     inspectorDock->raise();
 
     const auto refreshMarkerList = [this, markerList]() {
@@ -2898,7 +2904,12 @@ void MainWindow::buildInterface()
         });
     refreshMarkerList();
 
-    resizeDocks({mediaDock, inspectorDock}, {260, 290}, Qt::Horizontal);
+    // Give the media bin and Inspector enough room for readable labels and
+    // controls, while preserving a generous central monitor and timeline.
+    mediaDock->setMinimumWidth(220);
+    inspectorDock->setMinimumWidth(280);
+    resizeDocks({mediaDock, inspectorDock}, {270, 320}, Qt::Horizontal);
+    resizeDocks({timelineDock}, {340}, Qt::Vertical);
     m_defaultWorkspaceState = saveState();
 }
 
