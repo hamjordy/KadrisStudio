@@ -1,0 +1,31 @@
+#pragma once
+
+#include <QObject>
+#include <QJsonObject>
+#include <QString>
+#include <QStringList>
+
+class QProcess;
+
+class ExportQueueRunner final : public QObject
+{
+    Q_OBJECT
+public:
+    explicit ExportQueueRunner(QObject *parent = nullptr);
+    bool start(const QJsonObject &settings, const QString &outputPath, QString *error = nullptr);
+    void cancel();
+    bool isRunning() const;
+
+signals:
+    void progressChanged(int permille);
+    void finished(bool succeeded, const QString &error);
+
+private:
+    void complete(bool succeeded, const QString &error = {});
+    bool verifyAndInstall(QString *error);
+    QProcess *m_process = nullptr;
+    QString m_outputPath;
+    QString m_tempPath;
+    QString m_ffmpegPath;
+    bool m_completed = false;
+};

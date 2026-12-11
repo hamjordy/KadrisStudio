@@ -31,6 +31,8 @@ qt_add_executable(kadris-studio WIN32
     src/export_queue.h
     src/export_queue_dialog.cpp
     src/export_queue_dialog.h
+    src/export_queue_runner.cpp
+    src/export_queue_runner.h
 )
 qt_add_resources(kadris-studio kadris_resources
     PREFIX "/"

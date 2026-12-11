@@ -1,0 +1,164 @@
+#include "export_queue_runner.h"
+#include "ffmpeg_export.h"
+
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QUuid>
+
+ExportQueueRunner::ExportQueueRunner(QObject *parent) : QObject(parent) {}
+
+bool ExportQueueRunner::isRunning() const
+{
+    return m_process && m_process->state() != QProcess::NotRunning;
+}
+
+bool ExportQueueRunner::start(const QJsonObject &settings, const QString &outputPath, QString *error)
+{
+    if (isRunning()) {
+        if (error) *error = QStringLiteral("An export is already running.");
+        return false;
+    }
+    m_ffmpegPath = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    if (m_ffmpegPath.isEmpty()) {
+        if (error) *error = QStringLiteral("FFmpeg was not found on PATH.");
+        return false;
+    }
+    if (outputPath.trimmed().isEmpty()) {
+        if (error) *error = QStringLiteral("The export destination is empty.");
+        return false;
+    }
+
+    m_outputPath = outputPath;
+    m_tempPath = outputPath + QStringLiteral(".kadris-queue-")
+        + QUuid::createUuid().toString(QUuid::WithoutBraces) + QStringLiteral(".mp4");
+    QStringList arguments;
+    if (!FfmpegExport::buildArgumentsFromJob(settings, m_tempPath, &arguments, error)) {
+        m_tempPath.clear();
+        return false;
+    }
+    arguments.insert(0, QStringLiteral("-progress"));
+    arguments.insert(1, QStringLiteral("pipe:1"));
+    arguments.insert(2, QStringLiteral("-nostats"));
+
+    m_completed = false;
+    m_process = new QProcess(this);
+    connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
+        static const QRegularExpression timePattern(
+            QStringLiteral(R"(^out_time_us=(\d+)$)"));
+        const QString output = QString::fromLocal8Bit(m_process->readAllStandardOutput());
+        const QStringList lines = output.split(QLatin1Char('\n'));
+        for (const QString &line : lines) {
+            const auto match = timePattern.match(line.trimmed());
+            if (!match.hasMatch()) continue;
+            bool ok = false;
+            const qint64 renderedUs = match.captured(1).toLongLong(&ok);
+            if (!ok) continue;
+            // The total duration is not known to the runner; emit a monotonic
+            // activity estimate and let the queue UI show indeterminate progress.
+            Q_UNUSED(renderedUs);
+            emit progressChanged(-1);
+        }
+    });
+    connect(m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
+        this, [this](int exitCode, QProcess::ExitStatus status) {
+            const QString diagnostics = QString::fromLocal8Bit(
+                m_process->readAllStandardError()).trimmed();
+            if (status != QProcess::NormalExit || exitCode != 0
+                || !QFileInfo::exists(m_tempPath) || QFileInfo(m_tempPath).size() <= 0) {
+                complete(false, diagnostics.isEmpty()
+                    ? QStringLiteral("FFmpeg failed with exit code %1.").arg(exitCode)
+                    : diagnostics.right(3000));
+                return;
+            }
+            QString installError;
+            if (!verifyAndInstall(&installError))
+                complete(false, installError);
+            else
+                complete(true);
+        });
+    connect(m_process, &QProcess::errorOccurred, this,
+        [this](QProcess::ProcessError processError) {
+            if (processError != QProcess::FailedToStart) return;
+            complete(false, QStringLiteral("FFmpeg could not start: %1")
+                .arg(m_process->errorString()));
+        });
+    m_process->setProgram(m_ffmpegPath);
+    m_process->setArguments(arguments);
+    m_process->start();
+    return true;
+}
+
+void ExportQueueRunner::cancel()
+{
+    if (isRunning()) m_process->kill();
+}
+
+bool ExportQueueRunner::verifyAndInstall(QString *error)
+{
+    QString ffprobe = QStandardPaths::findExecutable(QStringLiteral("ffprobe"));
+#ifdef Q_OS_WIN
+    if (ffprobe.isEmpty()) {
+        const QString besideFfmpeg = QFileInfo(m_ffmpegPath).dir().filePath(QStringLiteral("ffprobe.exe"));
+        if (QFileInfo::exists(besideFfmpeg)) ffprobe = besideFfmpeg;
+    }
+#endif
+    if (ffprobe.isEmpty()) {
+        if (error) *error = QStringLiteral("FFprobe was not found; the MP4 cannot be verified.");
+        return false;
+    }
+
+    QProcess verifier;
+    verifier.start(ffprobe, {QStringLiteral("-v"), QStringLiteral("error"),
+        QStringLiteral("-show_entries"), QStringLiteral("format=duration:stream=codec_type"),
+        QStringLiteral("-of"), QStringLiteral("json"), m_tempPath});
+    if (!verifier.waitForStarted(5000) || !verifier.waitForFinished(30000)) {
+        verifier.kill();
+        verifier.waitForFinished(1000);
+        if (error) *error = QStringLiteral("FFprobe could not finish verifying the MP4.");
+        return false;
+    }
+    if (verifier.exitStatus() != QProcess::NormalExit || verifier.exitCode() != 0) {
+        if (error) *error = QString::fromLocal8Bit(verifier.readAllStandardError()).trimmed();
+        if (error && error->isEmpty()) *error = QStringLiteral("FFprobe rejected the MP4.");
+        return false;
+    }
+    QString validationError;
+    if (!FfmpegExport::validateProbeOutput(verifier.readAllStandardOutput(), &validationError)) {
+        if (error) *error = validationError;
+        return false;
+    }
+
+    const QString backupPath = m_outputPath + QStringLiteral(".kadris-backup-")
+        + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const bool hadPrevious = QFileInfo::exists(m_outputPath);
+    const bool previousMoved = hadPrevious && QFile::rename(m_outputPath, backupPath);
+    if (hadPrevious && !previousMoved) {
+        if (error) *error = QStringLiteral("The previous export could not be protected; the new file was not installed.");
+        return false;
+    }
+    if (!QFile::rename(m_tempPath, m_outputPath)) {
+        if (previousMoved) QFile::rename(backupPath, m_outputPath);
+        if (error) *error = QStringLiteral("The verified MP4 could not be moved into place; the previous export was restored.");
+        return false;
+    }
+    if (previousMoved) QFile::remove(backupPath);
+    return true;
+}
+
+void ExportQueueRunner::complete(bool succeeded, const QString &error)
+{
+    if (m_completed) return;
+    m_completed = true;
+    if (!m_tempPath.isEmpty() && QFileInfo::exists(m_tempPath))
+        QFile::remove(m_tempPath);
+    if (m_process) {
+        m_process->deleteLater();
+        m_process = nullptr;
+    }
+    m_tempPath.clear();
+    emit progressChanged(succeeded ? 1000 : 0);
+    emit finished(succeeded, error);
+}
