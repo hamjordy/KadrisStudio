@@ -151,6 +151,24 @@ int main(int argc, char **argv)
     QApplication::sendEvent(&nonOverlappingDissolve, &selectSecondDissolve);
     assert(!nonOverlappingDissolve.applyCrossDissolveToSelectedClips());
 
+    // Project loading must discard clip times outside qint64 rather than
+    // converting huge JSON doubles into invalid timeline positions.
+    TimelineWidget invalidProjectTimes;
+    invalidProjectTimes.fromJson(QJsonArray{
+        QJsonObject{{"id", 490}, {"path", "overflow-start.mp4"}, {"track", 0},
+            {"timelineStartMs", 1.0e300}, {"durationMs", 1000}},
+        QJsonObject{{"id", 491}, {"path", "overflow-duration.mp4"}, {"track", 0},
+            {"timelineStartMs", 0}, {"durationMs", 1.0e300}},
+        QJsonObject{{"id", 492}, {"path", "valid-time.mp4"}, {"track", 0},
+            {"timelineStartMs", 250}, {"sourceInMs", 9000}, {"durationMs", 1000}}
+    });
+    const QJsonArray validatedProjectTimes = invalidProjectTimes.toJson();
+    assert(validatedProjectTimes.size() == 1);
+    assert(validatedProjectTimes.first().toObject()
+        .value("timelineStartMs").toDouble() == 250);
+    assert(validatedProjectTimes.first().toObject()
+        .value("sourceInMs").toDouble() == 9000);
+
     TimelineWidget timeline;
 
     timeline.addClip("missing-media.mp4");
