@@ -71,6 +71,18 @@ int main()
         &validationError));
     assert(validationError.contains("duration"));
     assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"-1.25"},"streams":[{"codec_type":"video"}]})",
+        &validationError));
+    assert(validationError.contains("duration"));
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"NaN"},"streams":[{"codec_type":"video"}]})",
+        &validationError));
+    assert(validationError.contains("duration"));
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"streams":[{"codec_type":"video"}]})",
+        &validationError));
+    assert(validationError.contains("duration"));
+    assert(!FfmpegExport::validateProbeOutput(
         R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"audio"}]})",
         &validationError));
     assert(validationError.contains("video stream"));
