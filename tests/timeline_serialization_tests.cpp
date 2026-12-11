@@ -157,6 +157,12 @@ int main(int argc, char **argv)
     assert(bezierInfo.bezierX1 == 0.0 && bezierInfo.bezierY1 == 2.0);
     assert(bezierInfo.bezierX2 == 1.0 && bezierInfo.bezierY2 == -2.0);
     assert(timeline.setClipBezierControlPoints(clipId, 0.0, 0.0, 1.0, 0.0));
+    const double invalidBezierValue = std::numeric_limits<double>::quiet_NaN();
+    assert(!timeline.setClipBezierControlPoints(
+        clipId, invalidBezierValue, 0.0, 1.0, 0.0));
+    assert(timeline.selectedClipInfo(&bezierInfo));
+    assert(bezierInfo.bezierX1 == 0.0 && bezierInfo.bezierY1 == 0.0
+        && bezierInfo.bezierX2 == 1.0 && bezierInfo.bezierY2 == 0.0);
     int animatedScale = 0, animatedX = 0, animatedY = 0;
     timeline.evaluatedTransform(clipId, 1600, &animatedScale, &animatedX, &animatedY);
     assert(animatedScale == 140 && animatedX == 25 && animatedY == -15);
@@ -166,6 +172,9 @@ int main(int argc, char **argv)
     assert(animatedScale == 155 && animatedX == 30 && animatedY == -5);
     assert(timeline.setTransformKeyframeInterpolation(
         clipId, 1600, TimelineWidget::KeyframeInterpolation::Bezier, 0.0, 0.0, 1.0, 0.0));
+    assert(!timeline.setTransformKeyframeInterpolation(
+        clipId, 1600, TimelineWidget::KeyframeInterpolation::Bezier,
+        0.0, invalidBezierValue, 1.0, 0.0));
     timeline.evaluatedTransform(clipId, 2600, &animatedScale, &animatedX, &animatedY);
     // Check that Bezier easing remains within the segment and differs from linear.
     assert(animatedScale > 140 && animatedScale < 155);

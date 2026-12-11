@@ -882,7 +882,8 @@ bool TimelineWidget::setClipBezierControlPoints(
     int clipId, double x1, double y1, double x2, double y2)
 {
     const int index = indexForClipId(clipId);
-    if (index < 0) return false;
+    if (index < 0 || !std::isfinite(x1) || !std::isfinite(y1)
+        || !std::isfinite(x2) || !std::isfinite(y2)) return false;
     Clip &clip = m_clips[index];
     clip.bezierX1 = qBound(0.0, x1, 1.0);
     clip.bezierY1 = qBound(-2.0, y1, 2.0);
@@ -1266,7 +1267,9 @@ bool TimelineWidget::setAudioVolumeKeyframeInterpolation(int clipId, qint64 time
 {
     const int index = indexForClipId(clipId);
     if (index < 0 || static_cast<int>(interpolation) < 0
-        || static_cast<int>(interpolation) > 4) return false;
+        || static_cast<int>(interpolation) > 4
+        || !std::isfinite(x1) || !std::isfinite(y1)
+        || !std::isfinite(x2) || !std::isfinite(y2)) return false;
     Clip &clip = m_clips[index];
     const qint64 localTime = qMax<qint64>(0, timelineTimeMs - clip.timelineStartMs);
     int nearest = -1;
