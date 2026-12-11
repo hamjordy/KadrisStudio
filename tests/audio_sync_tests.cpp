@@ -50,6 +50,15 @@ int main()
     assert(KadrisAudioSync::timelineAdjustment(3000, 1000, -125) == 2125);
     assert(KadrisAudioSync::timelineAdjustment(1000, 1000, 0) == 0);
 
+    constexpr long long minimum = std::numeric_limits<long long>::min();
+    constexpr long long maximum = std::numeric_limits<long long>::max();
+    assert(KadrisAudioSync::saturatingSubtract(minimum, 1) == minimum);
+    assert(KadrisAudioSync::saturatingSubtract(maximum, -1) == maximum);
+    assert(KadrisAudioSync::timelineAdjustment(minimum, maximum, 0) == minimum);
+    assert(KadrisAudioSync::timelineAdjustment(maximum, minimum, 0) == maximum);
+    assert(KadrisAudioSync::timelineAdjustment(0, 0, minimum) == maximum);
+    assert(KadrisAudioSync::timelineAdjustment(0, 0, maximum) == -maximum);
+
     const std::vector<float> silence(4000, 0.0f);
     assert(!KadrisAudioSync::estimateOffset(
         silence, silence, sampleRate).valid);
