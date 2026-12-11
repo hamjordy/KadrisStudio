@@ -1233,7 +1233,7 @@ bool TimelineWidget::applyCrossDissolveToSelectedClips()
     const qint64 overlapEnd = qMin(
         saturatingAdd(outgoing->timelineStartMs, outgoing->durationMs),
         saturatingAdd(incoming->timelineStartMs, incoming->durationMs));
-    const qint64 overlapMs = overlapEnd - overlapStart;
+    const qint64 overlapMs = nonNegativeTimeDifference(overlapEnd, overlapStart);
     if (overlapMs < kMinimumClipDurationMs || overlapMs > 5000) return false;
 
     outgoing->videoTransitionOutMs = static_cast<int>(overlapMs);
@@ -2047,7 +2047,7 @@ bool TimelineWidget::rippleDeleteSelectedClip()
     if (rippleStart == std::numeric_limits<qint64>::max()
         || rippleEnd <= rippleStart) return false;
 
-    const qint64 rippleDuration = rippleEnd - rippleStart;
+    const qint64 rippleDuration = nonNegativeTimeDifference(rippleEnd, rippleStart);
     const int sourceTrack = m_clips.at(m_selectedClip).track;
     // The source track always ripples; any additional sync-locked track
     // follows the edit. Refuse the edit if one of those tracks is locked.
