@@ -62,6 +62,11 @@ bool expandNestedClips(const QJsonArray &source, double offsetMs,
         if (!value.isObject()) continue;
         QJsonObject clip = value.toObject();
         const double start = clip.value("timelineStartMs").toDouble(0.0);
+        const double absoluteStart = offsetMs + start;
+        if (!qIsFinite(start) || !qIsFinite(offsetMs) || !qIsFinite(absoluteStart)) {
+            if (error) *error = "A clip or nested sequence has invalid timeline timing.";
+            return false;
+        }
         if (clip.value("nestedSequence").toBool(false)) {
             if (clip.value("sourceInMs").toDouble(0.0) != 0.0
                 || clip.value("playbackRate").toDouble(1.0) != 1.0) {
@@ -75,11 +80,17 @@ bool expandNestedClips(const QJsonArray &source, double offsetMs,
                     .arg(clip.value("nestedName").toString("Untitled"));
                 return false;
             }
-            if (!expandNestedClips(children, offsetMs + start, expanded, error, depth + 1))
+            if (!expandNestedClips(children, absoluteStart, expanded, error, depth + 1))
                 return false;
             continue;
         }
-        clip.insert("timelineStartMs", start + offsetMs);
+        const double duration = clip.value("durationMs").toDouble(0.0);
+        if (!qIsFinite(duration) || duration <= 0.0 || !qIsFinite(absoluteStart + duration)) {
+            if (error) *error = QString("Clip %1 has invalid timeline timing.")
+                .arg(clip.value("id").toInt());
+            return false;
+        }
+        clip.insert("timelineStartMs", absoluteStart);
         expanded->append(clip);
     }
     return true;
