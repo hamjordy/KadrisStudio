@@ -855,6 +855,28 @@ int main()
         nestedOverflowSettings, "nested-overflow.mp4", &args, &validationError));
     assert(validationError.contains("timing"));
 
+    // Reject overflow while accumulating nested offsets, before flattening.
+    QJsonObject overflowingNestedOffset = nested;
+    overflowingNestedOffset.insert("timelineStartMs", 1.0e308);
+    QJsonArray offsetChildren = overflowingNestedOffset.value("nestedClips").toArray();
+    QJsonObject offsetChild = offsetChildren.first().toObject();
+    offsetChild.insert("timelineStartMs", 1.0e308);
+    offsetChildren[0] = offsetChild;
+    overflowingNestedOffset.insert("nestedClips", offsetChildren);
+    assert(!FfmpegExport::buildArguments(
+        QJsonArray{overflowingNestedOffset}, 1920, 1080, 25, 1,
+        "nested-offset-overflow.mp4", &args, &error));
+    assert(error.contains("timing"));
+
+    // Reject a leaf clip whose end timestamp overflows during expansion.
+    QJsonObject overflowingLeaf = video;
+    overflowingLeaf.insert("timelineStartMs", 1.0e308);
+    overflowingLeaf.insert("durationMs", 1.0e308);
+    assert(!FfmpegExport::buildArguments(
+        QJsonArray{overflowingLeaf}, 1920, 1080, 25, 1,
+        "leaf-end-overflow.mp4", &args, &error));
+    assert(error.contains("timing"));
+
     fixture.remove();
     return 0;
 }
