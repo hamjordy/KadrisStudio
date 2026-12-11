@@ -31,6 +31,7 @@ class QSlider;
 class QTreeWidget;
 class MediaLibraryTreeWidget;
 class QTimer;
+class ExportQueueRunner;
 class QVideoSink;
 class ProgramMonitorWidget;
 class TimelineWidget;
@@ -62,6 +63,8 @@ private slots:
     void collectProjectMedia();
     void exportVideo();
     void openExportQueue();
+    void startNextExportQueueJob();
+    void persistExportQueue();
     void setSequenceFrameRate();
     void addSelectedMediaToTimeline();
     void playPause();
@@ -206,4 +209,6 @@ private:
     QProgressDialog *m_exportProgress = nullptr;
     bool m_exportCancelled = false;
     ExportQueue m_exportQueue;
+    ExportQueueRunner *m_exportQueueRunner = nullptr;
+    int m_activeExportQueueIndex = -1;
 };

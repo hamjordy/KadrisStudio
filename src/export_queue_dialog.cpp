@@ -68,7 +68,7 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     layout->addLayout(buttons);
 
     auto *note = new QLabel(queueText(
-        "Each queue item stores a timeline snapshot and its own export profile. Automatic rendering is the next integration step."), this);
+        "Queued exports start automatically when you close this window. Jobs are rendered one at a time."), this);
     note->setWordWrap(true);
     note->setObjectName("mutedLabel");
     layout->addWidget(note);

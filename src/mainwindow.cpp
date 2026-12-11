@@ -12,6 +12,7 @@
 #include "project_media_collection.h"
 #include "ffmpeg_export.h"
 #include "export_queue_dialog.h"
+#include "export_queue_runner.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -456,6 +457,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_audioMeterTimer->start();
 #endif
     applyAudioMixerState();
+    m_exportQueueRunner = new ExportQueueRunner(this);
+    connect(m_exportQueueRunner, &ExportQueueRunner::progressChanged, this,
+        [this](int progress) {
+            Q_UNUSED(progress);
+            statusBar()->showMessage(uiText("Rendering queued export..."));
+        });
+    connect(m_exportQueueRunner, &ExportQueueRunner::finished, this,
+        [this](bool succeeded, const QString &error) {
+            if (m_activeExportQueueIndex >= 0)
+                m_exportQueue.finish(m_activeExportQueueIndex, succeeded, error);
+            m_activeExportQueueIndex = -1;
+            persistExportQueue();
+            statusBar()->showMessage(succeeded
+                ? uiText("Queued export completed successfully")
+                : QString("%1: %2").arg(uiText("Queued export failed"), error), 8000);
+            QTimer::singleShot(0, this, &MainWindow::startNextExportQueueJob);
+        });
     buildMenus();
 
     // Restore the user's last dock arrangement after every panel has been created.
@@ -6080,7 +6098,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
     // Keep the export queue and custom panel layout between sessions.
     QSettings settings;
-    settings.setValue("ExportQueue/Jobs", QJsonDocument(m_exportQueue.toJson()).toJson(QJsonDocument::Compact));
+    persistExportQueue();
     settings.setValue("Workspace/Layout", saveState(1));
     settings.sync();
     QMainWindow::closeEvent(event);
@@ -6104,10 +6122,39 @@ void MainWindow::openExportQueue()
     jobSettings.insert("fpsDenominator", m_sequenceFpsDenominator);
     ExportQueueDialog dialog(m_exportQueue, jobSettings, this);
     dialog.exec();
+    persistExportQueue();
+    startNextExportQueueJob();
+}
+
+void MainWindow::persistExportQueue()
+{
     QSettings settings;
     settings.setValue("ExportQueue/Jobs",
         QJsonDocument(m_exportQueue.toJson()).toJson(QJsonDocument::Compact));
     settings.sync();
+}
+
+void MainWindow::startNextExportQueueJob()
+{
+    if (!m_exportQueueRunner || m_exportQueueRunner->isRunning()
+        || m_exportQueue.hasRunningJob())
+        return;
+
+    const int index = m_exportQueue.startNext();
+    if (index < 0) return;
+    m_activeExportQueueIndex = index;
+    persistExportQueue();
+
+    const ExportQueue::Job job = m_exportQueue.jobs().at(index);
+    QString error;
+    if (!m_exportQueueRunner->start(job.settings, job.outputPath, &error)) {
+        m_exportQueue.finish(index, false, error);
+        m_activeExportQueueIndex = -1;
+        persistExportQueue();
+        statusBar()->showMessage(QString("%1: %2")
+            .arg(uiText("Queued export could not start"), error), 8000);
+        QTimer::singleShot(0, this, &MainWindow::startNextExportQueueJob);
+    }
 }
 
 void MainWindow::exportVideo()
