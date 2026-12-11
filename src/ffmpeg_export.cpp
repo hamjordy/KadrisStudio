@@ -107,10 +107,17 @@ bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
 
     bool hasVideo = false;
     for (const QJsonValue &value : root.value("streams").toArray()) {
-        if (value.toObject().value("codec_type").toString() == QStringLiteral("video")) {
-            hasVideo = true;
-            break;
+        const QJsonObject stream = value.toObject();
+        if (stream.value("codec_type").toString() != QStringLiteral("video"))
+            continue;
+        const int width = stream.value("width").toInt(0);
+        const int height = stream.value("height").toInt(0);
+        if (width <= 0 || height <= 0) {
+            if (error) *error = QStringLiteral("The rendered video stream has invalid dimensions.");
+            return false;
         }
+        hasVideo = true;
+        break;
     }
     if (!hasVideo) {
         if (error) *error = QStringLiteral("The rendered file contains no video stream.");
