@@ -2242,8 +2242,8 @@ bool TimelineWidget::rollEditClip(int clipId, qint64 deltaMs)
 
     Clip &outgoing = m_clips[outgoingIndex];
     Clip &incoming = m_clips[incomingIndex];
-    outgoing.durationMs = outgoingSnapshot.durationMs + safeDelta;
-    incoming.timelineStartMs = incomingSnapshot.timelineStartMs + safeDelta;
+    outgoing.durationMs = saturatingAdd(outgoingSnapshot.durationMs, safeDelta);
+    incoming.timelineStartMs = saturatingAdd(incomingSnapshot.timelineStartMs, safeDelta);
     incoming.sourceInMs = incomingSnapshot.sourceInMs
         + qRound64(safeDelta * incomingSnapshot.playbackRate);
     incoming.durationMs = incomingSnapshot.durationMs - safeDelta;
@@ -2269,7 +2269,7 @@ bool TimelineWidget::trimClipIn(int clipId, qint64 deltaMs)
     const qint64 safeDelta = qBound(minimumDelta, requested, maximumDelta);
     if (safeDelta == 0) return false;
     Clip &clip = m_clips[index];
-    clip.timelineStartMs += safeDelta;
+    clip.timelineStartMs = saturatingAdd(clip.timelineStartMs, safeDelta);
     clip.sourceInMs += qRound64(safeDelta * snapshot.playbackRate);
     clip.durationMs -= safeDelta;
     updateCanvasSize();
@@ -2295,7 +2295,7 @@ bool TimelineWidget::trimClipOut(int clipId, qint64 deltaMs)
     }
     const qint64 safeDelta = qBound(minimumDelta, requested, maximumDelta);
     if (safeDelta == 0) return false;
-    m_clips[index].durationMs = snapshot.durationMs + safeDelta;
+    m_clips[index].durationMs = saturatingAdd(snapshot.durationMs, safeDelta);
     updateCanvasSize();
     update();
     emit timelineEdited();
@@ -2310,7 +2310,7 @@ bool TimelineWidget::rippleTrimClip(int clipId, qint64 deltaMs)
     if (isTrackLocked(snapshot.track) || snapshot.playbackRate <= 0.0) return false;
 
     qint64 newDuration = qMax(kMinimumClipDurationMs,
-        m_timebase.snapMilliseconds(snapshot.durationMs + deltaMs));
+        m_timebase.snapMilliseconds(saturatingAdd(snapshot.durationMs, deltaMs)));
     if (snapshot.durationKnown && snapshot.sourceDurationMs > 0) {
         const qint64 availableSource = snapshot.sourceDurationMs - snapshot.sourceInMs;
         const qint64 maximumDuration = qFloor(
@@ -2337,7 +2337,7 @@ bool TimelineWidget::rippleTrimClip(int clipId, qint64 deltaMs)
         if (other.id == clipId || !followsRipple || other.timelineStartMs < oldEnd)
             continue;
         other.timelineStartMs = m_timebase.snapMilliseconds(
-            qMax<qint64>(0, other.timelineStartMs + durationDelta));
+            qMax<qint64>(0, saturatingAdd(other.timelineStartMs, durationDelta)));
     }
 
     m_clips[index].durationMs = newDuration;
@@ -2410,7 +2410,7 @@ bool TimelineWidget::duplicateSelectedClip()
         Clip duplicate = original;
         duplicate.id = m_nextClipId++;
         duplicate.timelineStartMs = m_timebase.snapMilliseconds(
-            original.timelineStartMs + offset);
+            saturatingAdd(original.timelineStartMs, offset));
         duplicates.append(duplicate);
     }
 
@@ -4178,21 +4178,28 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             groupStart = qMin(groupStart, item.timelineStartMs);
             groupEnd = qMax(groupEnd, saturatingAdd(item.timelineStartMs, item.durationMs));
         }
-        qint64 proposedStart = qMax<qint64>(0, groupStart + deltaMs);
-        qint64 proposedEnd = groupEnd + (proposedStart - groupStart);
-        qint64 bestDelta = proposedStart - groupStart;
+        qint64 proposedStart = qMax<qint64>(0, saturatingAdd(groupStart, deltaMs));
+        const qint64 groupDelta = proposedStart >= groupStart
+            ? nonNegativeTimeDifference(proposedStart, groupStart)
+            : -nonNegativeTimeDifference(groupStart, proposedStart);
+        qint64 proposedEnd = saturatingAdd(groupEnd, groupDelta);
+        qint64 bestDelta = groupDelta;
         qint64 bestDistance = snapToleranceMs + 1;
         auto considerSnap = [&](qint64 edge) {
             if (!m_snappingEnabled) return;
             const qint64 distance = absoluteTimeDifference(edge, proposedStart);
             if (distance <= snapToleranceMs && distance < bestDistance) {
                 bestDistance = distance;
-                bestDelta = edge - groupStart;
+                bestDelta = edge >= groupStart
+                    ? nonNegativeTimeDifference(edge, groupStart)
+                    : -nonNegativeTimeDifference(groupStart, edge);
             }
             const qint64 endDistance = absoluteTimeDifference(edge, proposedEnd);
             if (endDistance <= snapToleranceMs && endDistance < bestDistance) {
                 bestDistance = endDistance;
-                bestDelta = edge - groupEnd;
+                bestDelta = edge >= groupEnd
+                    ? nonNegativeTimeDifference(edge, groupEnd)
+                    : -nonNegativeTimeDifference(groupEnd, edge);
             }
         };
         for (const Clip &other : m_clips) {
@@ -4321,12 +4328,12 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             ? -m_timebase.snapMilliseconds(-deltaMs)
             : m_timebase.snapMilliseconds(deltaMs);
         const qint64 safeDelta = qBound(minimumDelta, rolledDelta, maximumDelta);
-        clip.timelineStartMs = m_dragSnapshot.timelineStartMs + safeDelta;
+        clip.timelineStartMs = saturatingAdd(m_dragSnapshot.timelineStartMs, safeDelta);
         clip.sourceInMs = m_dragSnapshot.sourceInMs
             + qRound64(safeDelta * m_dragSnapshot.playbackRate);
         clip.durationMs = m_dragSnapshot.durationMs - safeDelta;
         m_clips[partnerIndex].durationMs =
-            m_rollPartnerSnapshot.durationMs + safeDelta;
+            saturatingAdd(m_rollPartnerSnapshot.durationMs, safeDelta);
     } else if (m_dragMode == DragMode::TrimLeft) {
         if (m_dragSnapshot.playbackRate <= 0.0) return;
         const qint64 minimumDelta = -qFloor(
@@ -4335,7 +4342,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const qint64 maximumDelta =
             m_dragSnapshot.durationMs - kMinimumClipDurationMs;
         deltaMs = qBound(minimumDelta, deltaMs, maximumDelta);
-        qint64 proposedStart = m_dragSnapshot.timelineStartMs + deltaMs;
+        qint64 proposedStart = saturatingAdd(m_dragSnapshot.timelineStartMs, deltaMs);
         const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
         const bool snapApplied = snappedStart != proposedStart
             && absoluteTimeDifference(snappedStart, proposedStart) <= snapToleranceMs;
@@ -4344,7 +4351,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         }
         deltaMs = qBound(minimumDelta,
             proposedStart - m_dragSnapshot.timelineStartMs, maximumDelta);
-        clip.timelineStartMs = m_dragSnapshot.timelineStartMs + deltaMs;
+        clip.timelineStartMs = saturatingAdd(m_dragSnapshot.timelineStartMs, deltaMs);
         setProperty("editSnapGuideValid", snapApplied);
         setProperty("editSnapGuideTimeMs", QVariant::fromValue(clip.timelineStartMs));
         clip.sourceInMs = m_dragSnapshot.sourceInMs
@@ -4378,7 +4385,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         // both neighbouring cuts. When snapping is enabled, align the moved
         // clip start to nearby clip edges or sequence markers before applying
         // the source-boundary limits.
-        qint64 proposedStart = m_dragSnapshot.timelineStartMs + deltaMs;
+        qint64 proposedStart = saturatingAdd(m_dragSnapshot.timelineStartMs, deltaMs);
         const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
         const bool snapApplied = m_snappingEnabled
             && snappedStart != proposedStart
@@ -4389,10 +4396,10 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const qint64 safeDelta = qBound(minimumDelta, snappedDelta, maximumDelta);
         setProperty("editSnapGuideValid", snapApplied && safeDelta == snappedDelta);
         setProperty("editSnapGuideTimeMs",
-            QVariant::fromValue(m_dragSnapshot.timelineStartMs + safeDelta));
-        m_clips[previousIndex].durationMs = m_slidePreviousSnapshot.durationMs + safeDelta;
-        clip.timelineStartMs = m_dragSnapshot.timelineStartMs + safeDelta;
-        m_clips[nextIndex].timelineStartMs = m_slideNextSnapshot.timelineStartMs + safeDelta;
+            QVariant::fromValue(saturatingAdd(m_dragSnapshot.timelineStartMs, safeDelta)));
+        m_clips[previousIndex].durationMs = saturatingAdd(m_slidePreviousSnapshot.durationMs, safeDelta);
+        clip.timelineStartMs = saturatingAdd(m_dragSnapshot.timelineStartMs, safeDelta);
+        m_clips[nextIndex].timelineStartMs = saturatingAdd(m_slideNextSnapshot.timelineStartMs, safeDelta);
         m_clips[nextIndex].sourceInMs = m_slideNextSnapshot.sourceInMs
             + qRound64(safeDelta * m_slideNextSnapshot.playbackRate);
         m_clips[nextIndex].durationMs = m_slideNextSnapshot.durationMs - safeDelta;
@@ -4434,9 +4441,9 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             ? -m_timebase.snapMilliseconds(-deltaMs)
             : m_timebase.snapMilliseconds(deltaMs);
         const qint64 safeDelta = qBound(minimumDelta, rolledDelta, maximumDelta);
-        clip.durationMs = m_dragSnapshot.durationMs + safeDelta;
+        clip.durationMs = saturatingAdd(m_dragSnapshot.durationMs, safeDelta);
         Clip &partner = m_clips[partnerIndex];
-        partner.timelineStartMs = m_rollPartnerSnapshot.timelineStartMs + safeDelta;
+        partner.timelineStartMs = saturatingAdd(m_rollPartnerSnapshot.timelineStartMs, safeDelta);
         partner.sourceInMs = m_rollPartnerSnapshot.sourceInMs
             + qRound64(safeDelta * m_rollPartnerSnapshot.playbackRate);
         partner.durationMs = m_rollPartnerSnapshot.durationMs - safeDelta;
@@ -4508,7 +4515,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                 if (other.id == m_dragSnapshot.id || !followsRipple
                     || other.timelineStartMs < oldEnd) continue;
                 other.timelineStartMs = m_timebase.snapMilliseconds(
-                    qMax<qint64>(0, other.timelineStartMs + durationDelta));
+                    qMax<qint64>(0, saturatingAdd(other.timelineStartMs, durationDelta)));
             }
         }
         clip.durationMs = newDuration;
