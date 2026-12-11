@@ -49,6 +49,7 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     arguments.insert(2, QStringLiteral("-nostats"));
 
     m_completed = false;
+    m_cancelRequested = false;
     m_process = new QProcess(this);
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
         static const QRegularExpression timePattern(
@@ -71,6 +72,10 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
         this, [this](int exitCode, QProcess::ExitStatus status) {
             const QString diagnostics = QString::fromLocal8Bit(
                 m_process->readAllStandardError()).trimmed();
+            if (m_cancelRequested) {
+                complete(false, QString(), true);
+                return;
+            }
             if (status != QProcess::NormalExit || exitCode != 0
                 || !QFileInfo::exists(m_tempPath) || QFileInfo(m_tempPath).size() <= 0) {
                 complete(false, diagnostics.isEmpty()
@@ -98,7 +103,9 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
 
 void ExportQueueRunner::cancel()
 {
-    if (isRunning()) m_process->kill();
+    if (!isRunning() || m_cancelRequested) return;
+    m_cancelRequested = true;
+    m_process->kill();
 }
 
 bool ExportQueueRunner::verifyAndInstall(QString *error)
@@ -153,7 +160,7 @@ bool ExportQueueRunner::verifyAndInstall(QString *error)
     return true;
 }
 
-void ExportQueueRunner::complete(bool succeeded, const QString &error)
+void ExportQueueRunner::complete(bool succeeded, const QString &error, bool cancelled)
 {
     if (m_completed) return;
     m_completed = true;
@@ -165,5 +172,5 @@ void ExportQueueRunner::complete(bool succeeded, const QString &error)
     }
     m_tempPath.clear();
     emit progressChanged(succeeded ? 1000 : 0);
-    emit finished(succeeded, error);
+    emit finished(succeeded, cancelled, error);
 }
