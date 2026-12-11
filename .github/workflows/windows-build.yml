@@ -46,7 +46,7 @@ jobs:
           & $ffprobe -version
           if ($LASTEXITCODE -ne 0) { throw "FFprobe version check failed." }
           $encoders = & $ffmpeg -hide_banner -encoders 2>&1
-          if ($LASTEXITCODE -ne 0 -or -not ($encoders -match "\\blibx264\\b")) {
+          if ($LASTEXITCODE -ne 0 -or -not ($encoders -match "\blibx264\b")) {
             throw "The FFmpeg build must include the libx264 encoder required by KadrisStudio H.264 export."
           }
           $testVideo = Join-Path $PWD "ffmpeg-toolchain-smoke.mp4"
