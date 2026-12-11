@@ -986,9 +986,9 @@ int TimelineWidget::evaluatedBrightness(int clipId, qint64 timelineTimeMs) const
         const Keyframe &right = frames.at(i);
         const Keyframe &left = frames.at(i - 1);
         if (localTime <= right.timeMs) {
-            const double span = static_cast<double>(right.timeMs - left.timeMs);
+            const double span = (static_cast<double>(right.timeMs) - static_cast<double>(left.timeMs));
             const double t = span <= 0.0 ? 0.0
-                : static_cast<double>(localTime - left.timeMs) / span;
+                : (static_cast<double>(localTime) - static_cast<double>(left.timeMs)) / span;
             const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
                 clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
@@ -1061,9 +1061,9 @@ int TimelineWidget::evaluatedContrast(int clipId, qint64 timelineTimeMs) const
         const Keyframe &right = frames.at(i);
         const Keyframe &left = frames.at(i - 1);
         if (localTime <= right.timeMs) {
-            const double span = static_cast<double>(right.timeMs - left.timeMs);
+            const double span = (static_cast<double>(right.timeMs) - static_cast<double>(left.timeMs));
             const double t = span <= 0.0 ? 0.0
-                : static_cast<double>(localTime - left.timeMs) / span;
+                : (static_cast<double>(localTime) - static_cast<double>(left.timeMs)) / span;
             const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
                 clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(-100, qRound(left.value + (right.value - left.value) * eased), 100);
@@ -1140,9 +1140,9 @@ int TimelineWidget::evaluatedSaturation(int clipId, qint64 timelineTimeMs) const
         const Keyframe &right = frames.at(i);
         const Keyframe &left = frames.at(i - 1);
         if (localTime <= right.timeMs) {
-            const double span = static_cast<double>(right.timeMs - left.timeMs);
+            const double span = (static_cast<double>(right.timeMs) - static_cast<double>(left.timeMs));
             const double t = span <= 0.0 ? 0.0
-                : static_cast<double>(localTime - left.timeMs) / span;
+                : (static_cast<double>(localTime) - static_cast<double>(left.timeMs)) / span;
             const double eased = applyKeyframeInterpolation(t, static_cast<int>(clip.keyframeInterpolation),
                 clip.bezierX1, clip.bezierY1, clip.bezierX2, clip.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 200);
@@ -1348,8 +1348,8 @@ int TimelineWidget::evaluatedAudioVolume(int clipId, qint64 timelineTimeMs) cons
     for (int i = 1; i < frames.size(); ++i) {
         const Keyframe &right = frames.at(i), &left = frames.at(i - 1);
         if (localTime <= right.timeMs) {
-            const double span = static_cast<double>(right.timeMs - left.timeMs);
-            const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
+            const double span = (static_cast<double>(right.timeMs) - static_cast<double>(left.timeMs));
+            const double t = span <= 0.0 ? 0.0 : (static_cast<double>(localTime) - static_cast<double>(left.timeMs)) / span;
             const double eased = applyKeyframeInterpolation(t, static_cast<int>(left.interpolation),
                 left.bezierX1, left.bezierY1, left.bezierX2, left.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
@@ -1432,8 +1432,8 @@ int TimelineWidget::evaluatedOpacity(int clipId, qint64 timelineTimeMs) const
     for (int i = 1; i < frames.size(); ++i) {
         const Keyframe &right = frames.at(i), &left = frames.at(i - 1);
         if (localTime <= right.timeMs) {
-            const double span = static_cast<double>(right.timeMs - left.timeMs);
-            const double t = span <= 0.0 ? 0.0 : static_cast<double>(localTime - left.timeMs) / span;
+            const double span = (static_cast<double>(right.timeMs) - static_cast<double>(left.timeMs));
+            const double t = span <= 0.0 ? 0.0 : (static_cast<double>(localTime) - static_cast<double>(left.timeMs)) / span;
             const double eased = applyKeyframeInterpolation(t, static_cast<int>(left.interpolation),
                 left.bezierX1, left.bezierY1, left.bezierX2, left.bezierY2);
             return qBound(0, qRound(left.value + (right.value - left.value) * eased), 100);
@@ -3056,7 +3056,7 @@ qint64 TimelineWidget::snapDropTime(qint64 timeMs, int track) const
 
     auto consider = [&](qint64 candidate) {
         if (candidate < 0) return;
-        const qint64 distance = qAbs(candidate - snapped);
+        const qint64 distance = absoluteTimeDifference(candidate, snapped);
         if (distance <= toleranceMs && distance < bestDistance) {
             bestDistance = distance;
             snapped = candidate;
@@ -3460,7 +3460,7 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
                         static_cast<int>(left.interpolation), left.bezierX1, left.bezierY1,
                         left.bezierX2, left.bezierY2);
                     const qint64 timeMs = left.timeMs
-                        + qRound64((right.timeMs - left.timeMs) * amount);
+                        + qRound64((static_cast<double>(right.timeMs) - static_cast<double>(left.timeMs)) * amount);
                     const double volume = left.value + (right.value - left.value) * eased;
                     const QPoint current = automationPoint(timeMs, volume);
                     p.drawLine(previous, current);
@@ -4184,12 +4184,12 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         qint64 bestDistance = snapToleranceMs + 1;
         auto considerSnap = [&](qint64 edge) {
             if (!m_snappingEnabled) return;
-            const qint64 distance = qAbs(edge - proposedStart);
+            const qint64 distance = absoluteTimeDifference(edge, proposedStart);
             if (distance <= snapToleranceMs && distance < bestDistance) {
                 bestDistance = distance;
                 bestDelta = edge - groupStart;
             }
-            const qint64 endDistance = qAbs(edge - proposedEnd);
+            const qint64 endDistance = absoluteTimeDifference(edge, proposedEnd);
             if (endDistance <= snapToleranceMs && endDistance < bestDistance) {
                 bestDistance = endDistance;
                 bestDelta = edge - groupEnd;
@@ -4248,7 +4248,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
                 saturatingAdd(other.timelineStartMs, other.durationMs)
             };
             for (qint64 edge : edges) {
-                const qint64 distance = qAbs(edge - movingTime);
+                const qint64 distance = absoluteTimeDifference(edge, movingTime);
                 if (distance <= snapToleranceMs && distance < bestDistance) {
                     bestDistance = distance;
                     bestTime = edge;
@@ -4273,8 +4273,8 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
 
-        const qint64 startDistance = qAbs(snappedStart - proposedStart);
-        const qint64 endDistance = qAbs(snappedEnd - proposedEnd);
+        const qint64 startDistance = absoluteTimeDifference(snappedStart, proposedStart);
+        const qint64 endDistance = absoluteTimeDifference(snappedEnd, proposedEnd);
         if (startDistance <= endDistance && snappedStart != proposedStart) {
             proposedStart = snappedStart;
         } else if (snappedEnd != proposedEnd) {
@@ -4338,7 +4338,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         qint64 proposedStart = m_dragSnapshot.timelineStartMs + deltaMs;
         const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
         const bool snapApplied = snappedStart != proposedStart
-            && qAbs(snappedStart - proposedStart) <= snapToleranceMs;
+            && absoluteTimeDifference(snappedStart, proposedStart) <= snapToleranceMs;
         if (snapApplied) {
             proposedStart = snappedStart;
         }
@@ -4382,7 +4382,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const qint64 snappedStart = snapToClipEdges(proposedStart, m_selectedClip);
         const bool snapApplied = m_snappingEnabled
             && snappedStart != proposedStart
-            && qAbs(snappedStart - proposedStart) <= snapToleranceMs;
+            && absoluteTimeDifference(snappedStart, proposedStart) <= snapToleranceMs;
         if (snapApplied)
             proposedStart = snappedStart;
         const qint64 snappedDelta = proposedStart - m_dragSnapshot.timelineStartMs;
@@ -4446,7 +4446,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         qint64 proposedEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs) + deltaMs;
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
         const bool snapRequested = snappedEnd != proposedEnd
-            && qAbs(snappedEnd - proposedEnd) <= snapToleranceMs;
+            && absoluteTimeDifference(snappedEnd, proposedEnd) <= snapToleranceMs;
         if (snapRequested)
             proposedEnd = snappedEnd;
         const qint64 proposedDuration = qMax<qint64>(kMinimumClipDurationMs,
@@ -4470,7 +4470,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         qint64 proposedEnd = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs) + deltaMs;
         const qint64 snappedEnd = snapToClipEdges(proposedEnd, m_selectedClip);
         const bool snapRequested = snappedEnd != proposedEnd
-            && qAbs(snappedEnd - proposedEnd) <= snapToleranceMs;
+            && absoluteTimeDifference(snappedEnd, proposedEnd) <= snapToleranceMs;
         if (snapRequested)
             proposedEnd = snappedEnd;
         qint64 newDuration = qMax(kMinimumClipDurationMs,

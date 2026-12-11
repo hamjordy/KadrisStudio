@@ -25,6 +25,12 @@ int main(int argc, char **argv)
     assert(TimelineWidget::absoluteTimeDifference(3, 10) == 7);
     assert(TimelineWidget::absoluteTimeDifference(5, 5) == 0);
     assert(TimelineWidget::absoluteTimeDifference(
+        std::numeric_limits<qint64>::min(), 0)
+        == std::numeric_limits<qint64>::max());
+    assert(TimelineWidget::absoluteTimeDifference(
+        0, std::numeric_limits<qint64>::max())
+        == std::numeric_limits<qint64>::max());
+    assert(TimelineWidget::absoluteTimeDifference(
         std::numeric_limits<qint64>::max(),
         std::numeric_limits<qint64>::min())
         == std::numeric_limits<qint64>::max());
