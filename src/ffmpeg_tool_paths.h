@@ -33,4 +33,20 @@ inline QString findFfmpegExecutable(const QString &applicationDirectory)
     return QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
 }
 
+inline QString findFfprobeExecutable(const QString &ffmpegPath)
+{
+#ifdef Q_OS_WIN
+    const QString executableName = QStringLiteral("ffprobe.exe");
+#else
+    const QString executableName = QStringLiteral("ffprobe");
+#endif
+    const QFileInfo ffmpegInfo(ffmpegPath);
+    if (ffmpegInfo.exists() && ffmpegInfo.isFile()) {
+        const QFileInfo sibling(ffmpegInfo.dir().filePath(executableName));
+        if (sibling.exists() && sibling.isFile())
+            return sibling.absoluteFilePath();
+    }
+    return QStandardPaths::findExecutable(QStringLiteral("ffprobe"));
+}
+
 } // namespace KadrisTools

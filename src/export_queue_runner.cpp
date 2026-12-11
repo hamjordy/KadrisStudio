@@ -9,7 +9,6 @@
 #include <QDir>
 #include <QProcess>
 #include <QRegularExpression>
-#include <QStandardPaths>
 #include <QUuid>
 #include <QtMath>
 
@@ -124,13 +123,7 @@ void ExportQueueRunner::cancel()
 
 bool ExportQueueRunner::verifyAndInstall(QString *error)
 {
-    QString ffprobe = QStandardPaths::findExecutable(QStringLiteral("ffprobe"));
-#ifdef Q_OS_WIN
-    if (ffprobe.isEmpty()) {
-        const QString besideFfmpeg = QFileInfo(m_ffmpegPath).dir().filePath(QStringLiteral("ffprobe.exe"));
-        if (QFileInfo::exists(besideFfmpeg)) ffprobe = besideFfmpeg;
-    }
-#endif
+    const QString ffprobe = KadrisTools::findFfprobeExecutable(m_ffmpegPath);
     if (ffprobe.isEmpty()) {
         if (error) *error = QStringLiteral("FFprobe was not found; the MP4 cannot be verified.");
         return false;

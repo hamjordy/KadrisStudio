@@ -47,5 +47,17 @@ int main()
     assert(!toolsBinary.isEmpty());
     assert(KadrisTools::findFfmpegExecutable(temporary.path()) == toolsBinary);
 
+
+    const QString ffprobeName =
+#ifdef Q_OS_WIN
+        QStringLiteral("ffprobe.exe");
+#else
+        QStringLiteral("ffprobe");
+#endif
+    const QString siblingProbe = createFakeFfmpeg(
+        QFileInfo(toolsBinary).absolutePath(), ffprobeName);
+    assert(!siblingProbe.isEmpty());
+    assert(KadrisTools::findFfprobeExecutable(toolsBinary) == siblingProbe);
+
     return 0;
 }
