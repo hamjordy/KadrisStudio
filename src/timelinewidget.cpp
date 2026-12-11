@@ -26,6 +26,19 @@ static bool safeTimelineTime(double value, qint64 *time)
     return true;
 }
 
+static qint64 saturatingRoundedScale(qint64 value, double scale)
+{
+    if (!std::isfinite(scale)) return 0;
+    const double scaled = static_cast<double>(value) * scale;
+    constexpr double kUpperExclusive = 9223372036854775808.0;
+    constexpr double kLowerInclusive = -9223372036854775808.0;
+    if (!std::isfinite(scaled) || scaled >= kUpperExclusive)
+        return std::numeric_limits<qint64>::max();
+    if (scaled <= kLowerInclusive)
+        return std::numeric_limits<qint64>::min();
+    return static_cast<qint64>(std::round(scaled));
+}
+
 static qint64 saturatingTimeDifference(qint64 value, qint64 origin)
 {
     if (origin > 0 && value < std::numeric_limits<qint64>::min() + origin)
@@ -1986,7 +1999,7 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
     right.id = m_nextClipId++;
     right.timelineStartMs = m_playheadMs;
     right.sourceInMs = saturatingAdd(right.sourceInMs,
-        qRound64(leftDuration * original.playbackRate));
+        saturatingRoundedScale(leftDuration, original.playbackRate));
     right.durationMs -= leftDuration;
 
     m_clips[m_selectedClip].durationMs = leftDuration;
@@ -2022,7 +2035,8 @@ int TimelineWidget::splitAllClipsAtPlayhead()
         Clip right = original;
         right.id = m_nextClipId++;
         right.timelineStartMs = splitTime;
-        right.sourceInMs += qRound64(leftDuration * original.playbackRate);
+        right.sourceInMs = saturatingAdd(right.sourceInMs,
+            saturatingRoundedScale(leftDuration, original.playbackRate));
         right.durationMs -= leftDuration;
 
         m_clips[i].durationMs = leftDuration;
