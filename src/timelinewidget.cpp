@@ -53,6 +53,15 @@ static double applyKeyframeInterpolation(double t, int mode,
 #include <QMediaPlayer>
 #include <QMouseEvent>
 
+qint64 TimelineWidget::saturatingAdd(qint64 left, qint64 right)
+{
+    if (right > 0 && left > std::numeric_limits<qint64>::max() - right)
+        return std::numeric_limits<qint64>::max();
+    if (right < 0 && left < std::numeric_limits<qint64>::min() - right)
+        return std::numeric_limits<qint64>::min();
+    return left + right;
+}
+
 double TimelineWidget::evaluateKeyframeInterpolation(double t, int mode,
     double x1, double y1, double x2, double y2)
 {
@@ -484,7 +493,7 @@ void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timeli
         for (const Clip &existing : m_clips) {
             if (existing.track == targetTrack) {
                 timelineStartMs = qMax(timelineStartMs,
-                    existing.timelineStartMs + existing.durationMs);
+                    saturatingAdd(existing.timelineStartMs, existing.durationMs));
             }
         }
     }
@@ -551,7 +560,7 @@ void TimelineWidget::addDroppedFilesSequentially(const QStringList &paths,
     // default. Audio/video advance only after Qt reports their real duration.
     if (imageExtensions.contains(suffix)) {
         addDroppedFilesSequentially(paths, targetTrack,
-            startMs + kDefaultClipDurationMs, index + 1);
+            saturatingAdd(startMs, kDefaultClipDurationMs), index + 1);
         return;
     }
 
@@ -566,7 +575,7 @@ void TimelineWidget::addDroppedFilesSequentially(const QStringList &paths,
             const qint64 spacing = durationMs > 0
                 ? durationMs : kDefaultClipDurationMs;
             QTimer::singleShot(0, this,
-                [this, paths, targetTrack, nextStart = startMs + spacing,
+                [this, paths, targetTrack, nextStart = saturatingAdd(startMs, spacing),
                  nextIndex = index + 1]() {
                     addDroppedFilesSequentially(paths, targetTrack,
                         nextStart, nextIndex);

@@ -7,12 +7,20 @@
 #include <QJsonObject>
 #include <QFile>
 #include <QTemporaryDir>
+#include <limits>
 
 #include <cassert>
 
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
+    assert(TimelineWidget::saturatingAdd(10, 20) == 30);
+    assert(TimelineWidget::saturatingAdd(
+        std::numeric_limits<qint64>::max() - 5, 10)
+        == std::numeric_limits<qint64>::max());
+    assert(TimelineWidget::saturatingAdd(
+        std::numeric_limits<qint64>::min() + 5, -10)
+        == std::numeric_limits<qint64>::min());
     assert(!TimelineWidget::hasMultipleVideoAngles({0}));
     assert(!TimelineWidget::hasMultipleVideoAngles({3, 4}));
     assert(!TimelineWidget::hasMultipleVideoAngles({0, 3}));

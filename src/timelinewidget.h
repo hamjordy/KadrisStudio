@@ -39,6 +39,8 @@ public:
         double bezierX1 = 0.25, bezierY1 = 0.1, bezierX2 = 0.25, bezierY2 = 1.0;
     };
 
+    static qint64 saturatingAdd(qint64 left, qint64 right);
+
     static double evaluateKeyframeInterpolation(double t, int mode,
         double x1 = 0.25, double y1 = 0.1, double x2 = 0.25, double y2 = 1.0);
 
