@@ -71,18 +71,40 @@ jobs:
             "SKIP: h264_mf is not present in this FFmpeg build; retain the verified libx264 path." | Write-Host
             exit 0
           }
-          $testVideo = Join-Path $PWD "media-foundation-smoke.mp4"
-          & $ffmpeg -hide_banner -loglevel warning -f lavfi -i "color=c=purple:s=160x90:r=25:d=1" -an -c:v h264_mf -quality 80 -pix_fmt yuv420p -y $testVideo
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $testVideo)) {
-            Write-Host "REJECT: h264_mf is listed but its runtime encode failed; it is not approved as an export fallback."
+
+          $reference = Join-Path $PWD "encoder-quality-reference.mkv"
+          $libx264Video = Join-Path $PWD "encoder-quality-libx264.mp4"
+          $mediaFoundationVideo = Join-Path $PWD "encoder-quality-h264-mf.mp4"
+
+          & $ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=4" -an -c:v ffv1 -y $reference
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $reference)) { throw "Could not create lossless encoder comparison source." }
+
+          & $ffmpeg -hide_banner -loglevel warning -i $reference -an -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -y $libx264Video
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $libx264Video)) { throw "The libx264 quality reference encode failed." }
+
+          & $ffmpeg -hide_banner -loglevel warning -i $reference -an -c:v h264_mf -quality 80 -pix_fmt yuv420p -y $mediaFoundationVideo
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $mediaFoundationVideo)) {
+            Write-Host "REJECT: h264_mf runtime encode failed; it is not approved as an export fallback."
             exit 0
           }
-          & $ffprobe -v error -show_entries "format=duration:stream=codec_type" -of json $testVideo
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "REJECT: h264_mf output could not be verified; it is not approved as an export fallback."
-            exit 0
+
+          foreach ($video in @($libx264Video, $mediaFoundationVideo)) {
+            & $ffprobe -v error -show_entries "format=duration:stream=codec_type,width,height" -of json $video | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "FFprobe could not verify encoder comparison output: $video" }
           }
-          "h264_mf runtime encode succeeded. Quality mapping and output quality still require separate evaluation." | Write-Host
+
+          $libMetric = (& $ffmpeg -hide_banner -i $reference -i $libx264Video -lavfi "ssim" -f null NUL 2>&1 | Select-String "All:")
+          if ($LASTEXITCODE -ne 0 -or -not $libMetric) { throw "Could not measure libx264 SSIM." }
+          $mfMetric = (& $ffmpeg -hide_banner -i $reference -i $mediaFoundationVideo -lavfi "ssim" -f null NUL 2>&1 | Select-String "All:")
+          if ($LASTEXITCODE -ne 0 -or -not $mfMetric) { throw "Could not measure h264_mf SSIM." }
+
+          $libMatch = [regex]::Match(($libMetric | Out-String), "All:([0-9.]+)")
+          $mfMatch = [regex]::Match(($mfMetric | Out-String), "All:([0-9.]+)")
+          if (-not $libMatch.Success -or -not $mfMatch.Success) { throw "Could not parse encoder SSIM measurements." }
+          $libScore = [double]::Parse($libMatch.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture)
+          $mfScore = [double]::Parse($mfMatch.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture)
+          "Encoder quality comparison (SSIM): libx264 CRF 18 = $libScore; h264_mf quality 80 = $mfScore" | Write-Host
+          "This synthetic test is comparative evidence only; it does not establish perceptual equivalence or approve changing the production encoder." | Write-Host
       - name: Run regression tests
         run: ctest --test-dir build --build-config Release --output-on-failure
       - name: Stage and validate portable application
