@@ -1098,24 +1098,30 @@ void MainWindow::buildInterface()
     m_monitor = new ProgramMonitorWidget(central);
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(360, 220);
+    m_monitor->setMinimumSize(300, 220);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
 
     auto *transport = new QHBoxLayout();
-    m_playButton = new QPushButton("Source Play");
+    m_playButton = new QPushButton("Play");
+    m_playButton->setToolTip("Play or pause the source preview");
     m_playButton->setObjectName("primaryButton");
-    auto *stopSource = new QPushButton("Stop Source");
+    auto *stopSource = new QPushButton("Stop");
+    stopSource->setToolTip("Stop source playback");
     m_seekSlider = new QSlider(Qt::Horizontal);
     m_seekSlider->setRange(0, 0);
     m_timeLabel = new QLabel("00:00 / 00:00");
     m_timeLabel->setObjectName("timecodeLabel");
+    m_timeLabel->setMinimumWidth(82);
 
-    m_sequenceButton = new QPushButton("Play Timeline");
+    m_sequenceButton = new QPushButton("Play");
+    m_sequenceButton->setToolTip("Play or pause the timeline sequence");
     m_sequenceButton->setObjectName("primaryButton");
-    auto *stopSequence = new QPushButton("Stop Timeline");
+    auto *stopSequence = new QPushButton("Stop");
+    stopSequence->setToolTip("Stop timeline playback and return to the playhead");
     m_sequenceTimeLabel = new QLabel("00:00:00:00");
     m_sequenceTimeLabel->setObjectName("timecodeLabel");
+    m_sequenceTimeLabel->setMinimumWidth(86);
 
     connect(m_playButton, &QPushButton::clicked, this, &MainWindow::playPause);
     connect(stopSource, &QPushButton::clicked, this, &MainWindow::stopPlayback);
@@ -1135,11 +1141,11 @@ void MainWindow::buildInterface()
     auto *sequenceTransport = new QHBoxLayout();
     auto *sequenceLabel = new QLabel("SEQUENCE");
     sequenceLabel->setObjectName("sectionTitle");
+    sequenceLabel->setText("SEQ");
     sequenceTransport->addWidget(sequenceLabel);
     sequenceTransport->addWidget(m_sequenceButton);
     sequenceTransport->addWidget(stopSequence);
     sequenceTransport->addStretch();
-    sequenceTransport->addWidget(new QLabel("TIMELINE POSITION"));
     sequenceTransport->addWidget(m_sequenceTimeLabel);
     layout->addLayout(sequenceTransport);
 
@@ -1147,7 +1153,7 @@ void MainWindow::buildInterface()
     m_sequenceBreadcrumbLabel = new QLabel("ROOT SEQUENCE");
     m_sequenceBreadcrumbLabel->setObjectName("mutedLabel");
     m_sequenceBreadcrumbLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_backToParentButton = new QPushButton("← Parent Sequence");
+    m_backToParentButton = new QPushButton("← Parent");
     m_backToParentButton->setToolTip("Return to the sequence that contains this Nest (Shift+Enter)");
     m_backToParentButton->setEnabled(false);
     connect(m_backToParentButton, &QPushButton::clicked, this, [this]() {
@@ -1155,7 +1161,7 @@ void MainWindow::buildInterface()
             statusBar()->showMessage("You are already in the root sequence", 3000);
     });
     breadcrumbBar->addWidget(new QLabel("EDITING:"));
-    m_backToRootButton = new QPushButton("↥ Root Sequence");
+    m_backToRootButton = new QPushButton("↥ Root");
     m_backToRootButton->setToolTip("Return to the root timeline, preserving every nested edit");
     m_backToRootButton->setEnabled(false);
     connect(m_backToRootButton, &QPushButton::clicked, this, [this]() {
@@ -4297,25 +4303,7 @@ void MainWindow::buildMenus()
     workspaceToolbar->addAction(colorWorkspace);
     workspaceToolbar->addAction(audioWorkspace);
 
-    auto *trimToolbar = addToolBar("Trim");
-    trimToolbar->setObjectName("trimToolbar");
-    trimToolbar->setMovable(true);
-    trimToolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    auto addTrimTool = [trimToolbar](const QString &label, QAction *source,
-                                    const QString &tip) {
-        auto *action = new QAction(label, trimToolbar);
-        action->setToolTip(tip);
-        action->setStatusTip(tip);
-        QObject::connect(action, &QAction::triggered, source, &QAction::trigger);
-        trimToolbar->addAction(action);
-    };
-    addTrimTool("Trim In", trimInAction, "Adjust the selected clip's in point by frames");
-    addTrimTool("Trim Out", trimOutAction, "Adjust the selected clip's out point by frames");
-    addTrimTool("Slip", slipAction, "Slip the source media inside the selected clip (Ctrl+Alt+drag)");
-    addTrimTool("Slide", slideAction, "Slide the selected clip between adjacent clips (Alt+Shift+drag)");
-    addTrimTool("Rate Stretch", rateStretchAction, "Change clip duration by adjusting playback speed");
-    addTrimTool("Roll Edit", rollEditAction, "Move the shared cut between adjacent clips");
-    addTrimTool("Ripple Trim", rippleTrimAction, "Change clip duration and move following clips");
+
 }
 
 void MainWindow::newProject()
