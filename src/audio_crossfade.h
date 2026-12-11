@@ -6,6 +6,23 @@
 
 namespace KadrisAudio {
 
+// Return the distance between ordered signed timestamps without performing
+// a potentially overflowing signed subtraction.
+inline quint64 timestampDistance(qint64 later, qint64 earlier)
+{
+    return static_cast<quint64>(later) - static_cast<quint64>(earlier);
+}
+
+// Convert a timestamp inside an ordered interval to a clamped progress value.
+inline double intervalProgress(qint64 positionMs, qint64 startMs, qint64 endMs)
+{
+    if (positionMs <= startMs) return 0.0;
+    if (positionMs >= endMs) return 1.0;
+    const quint64 elapsed = timestampDistance(positionMs, startMs);
+    const quint64 duration = timestampDistance(endMs, startMs);
+    return static_cast<double>(elapsed) / static_cast<double>(duration);
+}
+
 // Equal-power envelope for a two-clip overlap. The outgoing and incoming
 // gains are cosine/sine complements, so their squared gains sum to one.
 inline double equalPowerCrossfadeGain(qint64 positionMs,
@@ -16,10 +33,8 @@ inline double equalPowerCrossfadeGain(qint64 positionMs,
     if (overlapEndMs <= overlapStartMs)
         return 1.0;
 
-    const double progress = qBound(0.0,
-        static_cast<double>(positionMs - overlapStartMs)
-            / static_cast<double>(overlapEndMs - overlapStartMs),
-        1.0);
+    const double progress = intervalProgress(
+        positionMs, overlapStartMs, overlapEndMs);
     constexpr double halfPi = 1.5707963267948966;
     const double angle = progress * halfPi;
     return incoming ? std::sin(angle) : std::cos(angle);
@@ -52,10 +67,8 @@ inline double videoCrossDissolveOpacity(qint64 positionMs,
     if (transitionEndMs <= transitionStartMs)
         return incoming ? 1.0 : 0.0;
 
-    const double progress = qBound(0.0,
-        static_cast<double>(positionMs - transitionStartMs)
-            / static_cast<double>(transitionEndMs - transitionStartMs),
-        1.0);
+    const double progress = intervalProgress(
+        positionMs, transitionStartMs, transitionEndMs);
     return incoming ? progress : 1.0 - progress;
 }
 
@@ -77,10 +90,18 @@ inline bool validVideoCrossDissolve(qint64 outgoingStartMs,
         || incomingStartMs < outgoingStartMs)
         return false;
 
-    const qint64 overlapEndMs = qMin(outgoingStartMs + outgoingDurationMs,
-                                     incomingStartMs + incomingDurationMs);
-    const qint64 overlapMs = overlapEndMs - incomingStartMs;
-    return overlapMs > 0 && overlapMs == outgoingTransitionMs;
+    // Measure the overlap relative to the incoming clip instead of adding
+    // absolute timestamps, which could overflow near qint64's upper limit.
+    const quint64 incomingOffset = timestampDistance(
+        incomingStartMs, outgoingStartMs);
+    const quint64 outgoingLength = static_cast<quint64>(outgoingDurationMs);
+    if (incomingOffset >= outgoingLength)
+        return false;
+
+    const quint64 outgoingRemaining = outgoingLength - incomingOffset;
+    const quint64 overlapMs = qMin(
+        outgoingRemaining, static_cast<quint64>(incomingDurationMs));
+    return overlapMs == static_cast<quint64>(outgoingTransitionMs);
 }
 
 // Update a track's peak hold and latch clipping at digital full scale.
