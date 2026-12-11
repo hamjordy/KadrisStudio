@@ -37,12 +37,13 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     }
     const QFileInfo outputInfo(outputPath);
     const QDir outputDirectory(outputInfo.absolutePath());
+    const QFileInfo outputDirectoryInfo(outputDirectory.absolutePath());
     if (outputInfo.fileName().isEmpty() || (outputInfo.exists() && outputInfo.isDir())) {
         if (error) *error = QStringLiteral("The export destination must be a file path.");
         return false;
     }
-    if (!outputDirectory.exists() || !outputDirectory.isReadable()
-        || !outputDirectory.isWritable()) {
+    if (!outputDirectoryInfo.exists() || !outputDirectoryInfo.isDir()
+        || !outputDirectoryInfo.isReadable() || !outputDirectoryInfo.isWritable()) {
         if (error) *error = QStringLiteral("The export destination folder does not exist or is not accessible.");
         return false;
     }
