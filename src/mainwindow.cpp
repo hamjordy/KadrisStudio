@@ -2800,6 +2800,7 @@ void MainWindow::buildInterface()
                               | QDockWidget::DockWidgetFloatable);
     timelineDock->setMinimumHeight(180);
     auto *timelinePanel = new QWidget(timelineDock);
+    timelinePanel->setObjectName("timelinePanel");
     auto *timelineLayout = new QVBoxLayout(timelinePanel);
     timelineLayout->setContentsMargins(8, 6, 8, 8);
     timelineLayout->setSpacing(6);

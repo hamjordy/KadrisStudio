@@ -346,3 +346,37 @@ QWidget#programMonitorSurface {
 QWidget#programMonitorSurface:focus {
     border: 1px solid #8d5bd1;
 }
+
+
+/* Timeline: a distinct, high-contrast editing surface with clear hierarchy. */
+QDockWidget#timelineDock {
+    background: #10151d;
+}
+QDockWidget#timelineDock::title {
+    background: #1d202b;
+    color: #eee8f8;
+    border-bottom: 1px solid #49365f;
+    padding: 11px 15px;
+    font-weight: 700;
+}
+QWidget#timelinePanel {
+    background: #111720;
+    border-top: 1px solid #292f3b;
+}
+QWidget#timelineCanvas {
+    background: #0b1017;
+    border: 1px solid #303846;
+    selection-background-color: #56358a;
+}
+QWidget#programMonitorWorkspace QLabel#sectionTitle {
+    color: #c9a9f3;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding-left: 7px;
+}
+QWidget#programMonitorSurface {
+    border: 1px solid #40364f;
+}
+QWidget#programMonitorSurface:focus {
+    border: 2px solid #9869d2;
+}
