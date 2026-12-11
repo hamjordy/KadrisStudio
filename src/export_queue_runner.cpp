@@ -92,6 +92,10 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     connect(m_process, &QProcess::errorOccurred, this,
         [this](QProcess::ProcessError processError) {
             if (processError != QProcess::FailedToStart) return;
+            if (m_cancelRequested) {
+                complete(false, QString(), true);
+                return;
+            }
             complete(false, QStringLiteral("FFmpeg could not start: %1")
                 .arg(m_process->errorString()));
         });
