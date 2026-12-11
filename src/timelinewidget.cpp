@@ -1731,6 +1731,22 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
         return clip;
     };
 
+    const auto toSafeTimelineTime = [](double value, qint64 *time) {
+        // The upper bound is exclusive: double cannot represent qint64 max
+        // separately from 2^63, while -2^63 is exactly representable.
+        constexpr double kQint64UpperExclusive = 9223372036854775808.0;
+        constexpr double kQint64LowerInclusive = -9223372036854775808.0;
+        if (!time || !std::isfinite(value) || value < kQint64LowerInclusive
+            || value >= kQint64UpperExclusive) return false;
+        *time = static_cast<qint64>(value);
+        return true;
+    };
+    const auto toSafeRoundedTimelineTime = [&](double value, qint64 *time) {
+        if (!std::isfinite(value)) return false;
+        const double rounded = std::round(value);
+        return toSafeTimelineTime(rounded, time);
+    };
+
     std::function<void(const QJsonArray &, const QJsonArray &, qint64, qint64, int, int, double, bool)> collectNested;
     collectNested = [&](const QJsonArray &children, const QJsonArray &trackStates,
                         qint64 localPosition, qint64 absoluteOffset,
@@ -1739,25 +1755,30 @@ QVector<TimelineWidget::ClipInfo> TimelineWidget::clipsAtTimeOnTrack(
         for (const QJsonValue &value : children) {
             if (!value.isObject()) continue;
             const QJsonObject item = value.toObject();
-            const qint64 start = static_cast<qint64>(
-                item.value("timelineStartMs").toDouble());
-            const qint64 duration = static_cast<qint64>(
-                item.value("durationMs").toDouble());
-            if (duration <= 0 || localPosition < start
+            qint64 start = 0;
+            qint64 duration = 0;
+            if (!toSafeTimelineTime(item.value("timelineStartMs").toDouble(), &start)
+                || !toSafeTimelineTime(item.value("durationMs").toDouble(), &duration)
+                || duration <= 0) continue;
+            if (localPosition < start
                 || localPosition >= saturatingAdd(start, duration)) continue;
 
-            const qint64 absoluteStart = saturatingAdd(absoluteOffset,
-                qRound64(start / accumulatedRate));
+            qint64 scaledStart = 0;
+            if (!toSafeRoundedTimelineTime(start / accumulatedRate, &scaledStart))
+                continue;
+            const qint64 absoluteStart = saturatingAdd(absoluteOffset, scaledStart);
             if (item.value("nestedSequence").toBool(false)) {
                 const double nestedRate = item.value("playbackRate").toDouble(1.0);
                 const double combinedRate = accumulatedRate * nestedRate;
                 if (!std::isfinite(nestedRate) || nestedRate <= 0.0
                     || !std::isfinite(combinedRate) || combinedRate <= 0.0) continue;
+                qint64 nestedPosition = 0;
+                const double scaledPosition = static_cast<double>(
+                    nonNegativeTimeDifference(localPosition, start)) * nestedRate;
+                if (!toSafeRoundedTimelineTime(scaledPosition, &nestedPosition)) continue;
                 collectNested(item.value("nestedClips").toArray(),
                     item.value("nestedTrackStates").toArray(),
-                    qRound64(static_cast<double>(nonNegativeTimeDifference(localPosition, start))
-                        * nestedRate),
-                    absoluteStart, parentTrack, depth + 1,
+                    nestedPosition, absoluteStart, parentTrack, depth + 1,
                     combinedRate,
                     inMulticam || item.value("multicamSource").toBool(false));
                 continue;
