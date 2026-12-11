@@ -2385,7 +2385,10 @@ bool TimelineWidget::rippleTrimClip(int clipId, qint64 deltaMs)
     qint64 newDuration = qMax(kMinimumClipDurationMs,
         m_timebase.snapMilliseconds(saturatingAdd(snapshot.durationMs, deltaMs)));
     if (snapshot.durationKnown && snapshot.sourceDurationMs > 0) {
-        const qint64 availableSource = snapshot.sourceDurationMs - snapshot.sourceInMs;
+        if (snapshot.sourceInMs < 0 || snapshot.sourceInMs > snapshot.sourceDurationMs)
+            return false;
+        const qint64 availableSource = saturatingTimeDifference(
+            snapshot.sourceDurationMs, snapshot.sourceInMs);
         const qint64 maximumDuration = qFloor(
             static_cast<double>(availableSource) / snapshot.playbackRate);
         newDuration = qMin(newDuration, maximumDuration);
@@ -2393,7 +2396,7 @@ bool TimelineWidget::rippleTrimClip(int clipId, qint64 deltaMs)
     if (newDuration < kMinimumClipDurationMs || newDuration == snapshot.durationMs)
         return false;
 
-    const qint64 durationDelta = newDuration - snapshot.durationMs;
+    const qint64 durationDelta = saturatingTimeDifference(newDuration, snapshot.durationMs);
     const qint64 oldEnd = saturatingAdd(snapshot.timelineStartMs, snapshot.durationMs);
     // Validate the edited track and every sync-locked track before mutating anything.
     for (const Clip &other : m_clips) {
@@ -4497,10 +4500,10 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const qint64 sourceSpan = saturatingRoundedScale(
             m_dragSnapshot.durationMs, m_dragSnapshot.playbackRate);
         const qint64 maximumSourceIn = qMax<qint64>(
-            0, m_dragSnapshot.sourceDurationMs - sourceSpan);
+            0, saturatingTimeDifference(m_dragSnapshot.sourceDurationMs, sourceSpan));
         const qint64 sourceDelta = saturatingRoundedScale(deltaMs, m_dragSnapshot.playbackRate);
         clip.sourceInMs = qBound<qint64>(0,
-            m_dragSnapshot.sourceInMs + sourceDelta, maximumSourceIn);
+            saturatingAdd(m_dragSnapshot.sourceInMs, sourceDelta), maximumSourceIn);
     } else if (m_dragMode == DragMode::RollTrimRight) {
         const int partnerIndex = indexForClipId(m_rollPartnerSnapshot.id);
         if (partnerIndex < 0 || isTrackLocked(m_rollPartnerSnapshot.track)
@@ -4578,8 +4581,10 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             nonNegativeTimeDifference(proposedEnd, m_dragSnapshot.timelineStartMs));
         if (m_dragSnapshot.playbackRate <= 0.0) return;
         if (m_dragSnapshot.durationKnown && m_dragSnapshot.sourceDurationMs > 0) {
-            const qint64 availableSource = m_dragSnapshot.sourceDurationMs
-                - m_dragSnapshot.sourceInMs;
+            if (m_dragSnapshot.sourceInMs < 0
+                || m_dragSnapshot.sourceInMs > m_dragSnapshot.sourceDurationMs) return;
+            const qint64 availableSource = saturatingTimeDifference(
+                m_dragSnapshot.sourceDurationMs, m_dragSnapshot.sourceInMs);
             const qint64 maximumDuration = qFloor(
                 static_cast<double>(availableSource) / m_dragSnapshot.playbackRate);
             newDuration = qMin(newDuration, maximumDuration);
