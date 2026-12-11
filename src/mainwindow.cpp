@@ -3661,6 +3661,13 @@ void MainWindow::buildMenus()
     auto *audioWorkspace = workspace->addAction(uiText("Audio"));
     audioWorkspace->setShortcut(QKeySequence("Ctrl+Alt+4"));
     audioWorkspace->setShortcutContext(Qt::ApplicationShortcut);
+    auto *workspaceGroup = new QActionGroup(this);
+    workspaceGroup->setExclusive(true);
+    for (QAction *action : {editingWorkspace, effectsWorkspace, colorWorkspace, audioWorkspace}) {
+        action->setCheckable(true);
+        workspaceGroup->addAction(action);
+    }
+    editingWorkspace->setChecked(true);
     auto *exportWorkspace = workspace->addAction(uiText("Export"));
     exportWorkspace->setShortcut(QKeySequence("Ctrl+Alt+5"));
     exportWorkspace->setShortcutContext(Qt::ApplicationShortcut);

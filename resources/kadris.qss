@@ -320,3 +320,16 @@ QStatusBar {
 QToolTip {
     padding: 7px 10px;
 }
+
+
+/* Persistent active workspace state in the top navigation. */
+QToolBar#workspaceToolbar QToolButton:checked {
+    background: #39284f;
+    border: 1px solid #8d5bd1;
+    color: #ffffff;
+    font-weight: 700;
+}
+QToolBar#workspaceToolbar QToolButton:checked:hover {
+    background: #493265;
+    border-color: #b991ef;
+}
