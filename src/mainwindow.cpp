@@ -1189,7 +1189,7 @@ void MainWindow::buildInterface()
     mediaLayout->setSpacing(10);
     auto *buttons = new QHBoxLayout();
     auto *importButton = new QPushButton("Import");
-    auto *addButton = new QPushButton("Add to timeline");
+    auto *addButton = new QPushButton("Add Clip");
     connect(importButton, &QPushButton::clicked, this, &MainWindow::importMedia);
     connect(addButton, &QPushButton::clicked, this, &MainWindow::addSelectedMediaToTimeline);
     buttons->addWidget(importButton);
