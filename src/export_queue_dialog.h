@@ -15,7 +15,7 @@ class ExportQueueDialog final : public QDialog
 {
 public:
     explicit ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobSettings,
-                              std::function<void()> cancelActive, QWidget *parent = nullptr);
+                              std::function<void()> cancelActiveCallback, QWidget *parent = nullptr);
 
 private:
     void refresh();
