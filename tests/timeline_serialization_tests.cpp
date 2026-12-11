@@ -43,19 +43,19 @@ int main(int argc, char **argv)
         TimelineWidget::analyzeMulticamSynchronization(multicamOffsets);
     assert(multicamAnalysis.at(0).offsetMs == 0);
     assert(multicamAnalysis.at(1).offsetMs == 2500);
-    const QJsonArray alignedMulticam =
+    const QJsonArray extremeAlignedMulticam =
         TimelineWidget::alignMulticamClipsByFirstStart(multicamOffsets);
-    assert(qRound64(alignedMulticam.at(1).toObject()
+    assert(qRound64(extremeAlignedMulticam.at(1).toObject()
         .value("timelineStartMs").toDouble()) == 1000);
 
     // Audio alignment clamps negative starts and safely applies large offsets.
-    const QJsonArray audioAligned =
+    const QJsonArray extremeAudioAligned =
         TimelineWidget::alignMulticamClipsByAudioOffsets(
             QJsonArray{
                 QJsonObject{{"track", 0}, {"timelineStartMs", 1000}},
                 QJsonObject{{"track", 1}, {"timelineStartMs", 2000}}
             }, QVector<qint64>{0, -5000, 0});
-    assert(qRound64(audioAligned.at(1).toObject()
+    assert(qRound64(extremeAudioAligned.at(1).toObject()
         .value("timelineStartMs").toDouble()) == 0);
     assert(!TimelineWidget::hasMultipleVideoAngles({0}));
     assert(!TimelineWidget::hasMultipleVideoAngles({3, 4}));
