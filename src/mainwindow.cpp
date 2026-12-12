@@ -5178,6 +5178,7 @@ void MainWindow::relinkMissingMedia()
     scanProgress.setAutoClose(false);
     scanProgress.setAutoReset(false);
     QDirIterator iterator(folder, QDir::Files, QDirIterator::Subdirectories);
+    int scannedFiles = 0;
     while (iterator.hasNext()) {
         if (scanProgress.wasCanceled()) {
             statusBar()->showMessage(uiText("Media search cancelled; no files were changed"), 5000);
@@ -5185,8 +5186,13 @@ void MainWindow::relinkMissingMedia()
         }
         const QString candidate = iterator.next();
         candidates[QFileInfo(candidate).fileName().toCaseFolded()].append(candidate);
-        if ((candidates.size() % 100) == 0)
+        // Count files, not unique names: folders with many duplicate filenames
+        // must still process UI events so the user can cancel the scan.
+        if (++scannedFiles % 100 == 0) {
+            scanProgress.setLabelText(
+                uiText("Scanning folder for media files...") + QString(" (%1)").arg(scannedFiles));
             QApplication::processEvents();
+        }
     }
     scanProgress.close();
 
