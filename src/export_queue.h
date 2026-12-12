@@ -25,6 +25,7 @@ public:
     bool finish(int index, bool succeeded, const QString &error = {}, bool cancelled = false);
     int retryFailed();
     int cancelPending();
+    int clearFinished();
     bool hasRunningJob() const;
     int count(Status status) const;
     const QVector<Job> &jobs() const { return m_jobs; }
