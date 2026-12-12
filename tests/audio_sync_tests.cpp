@@ -91,22 +91,18 @@ int main()
     assert(std::abs(fractional.offsetMs - 249) <= 2);
 
     // High-frequency energy must not dominate the reduced-rate signal.
-    // Use a non-periodic block-level timing pattern so correlation has one
-    // unambiguous peak; add a strong out-of-band tone to exercise the filter.
+    // A broadband deterministic timing signal gives correlation one clear peak.
     constexpr int filteredDelaySamples = 4400; // 100 decimated blocks
     std::vector<float> mixedTone(132300);
-    unsigned int toneState = 0xabcdef01u;
+    unsigned int filterState = 0xabcdef01u;
     for (std::size_t i = 0; i < mixedTone.size(); ++i) {
-        const std::size_t block = i / 44;
-        if (i % 44 == 0)
-            toneState = toneState * 1664525u + 1013904223u;
+        filterState = filterState * 1664525u + 1013904223u;
         const double timingSignal =
-            static_cast<double>((toneState >> 8) & 0xffffu) / 32768.0 - 1.0;
+            static_cast<double>((filterState >> 8) & 0xffffu) / 32768.0 - 1.0;
         const double t = static_cast<double>(i) / fractionalSampleRate;
         mixedTone[i] = static_cast<float>(
             0.6 * timingSignal
             + 0.4 * std::sin(2.0 * 3.141592653589793 * 8820.0 * t));
-        (void)block;
     }
     std::vector<float> delayedMixedTone(mixedTone.size(), 0.0f);
     for (std::size_t i = 0; i + filteredDelaySamples < mixedTone.size(); ++i)
