@@ -36,9 +36,15 @@ inline std::int64_t parseTimestampMicroseconds(std::string_view value) noexcept
     const auto dot = value.find('.', secondColon + 1);
     if (dot == std::string_view::npos || dot + 1 >= value.size()) return -1;
 
+    const auto hoursText = value.substr(0, firstColon);
+    if (hoursText.empty()
+        || !std::all_of(hoursText.begin(), hoursText.end(),
+                        [](char c) { return c >= '0' && c <= '9'; }))
+        return -1;
+
     std::int64_t hours = 0;
     const auto hoursResult = std::from_chars(
-        value.data(), value.data() + firstColon, hours);
+        hoursText.data(), hoursText.data() + hoursText.size(), hours);
     if (hoursResult.ec != std::errc{} || hoursResult.ptr != value.data() + firstColon
         || firstColon == 0) return -1;
 
