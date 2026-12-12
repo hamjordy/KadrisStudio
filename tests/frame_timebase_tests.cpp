@@ -26,6 +26,18 @@ int main()
     assert(ntscFilm.frameToMilliseconds(60) == 1001);
     assert(ntscFilm.millisecondsToFrame(1001) == 60);
 
+    // Verify frame-to-time-to-frame round trips over long ranges, including
+    // fractional NTSC rates where rounded millisecond values alternate.
+    for (const FrameTimebase *timebase : {&film, &pal, &ntsc, &ntscFilm}) {
+        for (std::int64_t frame = 0; frame <= 100000; ++frame) {
+            const auto milliseconds = timebase->frameToMilliseconds(frame);
+            assert(timebase->millisecondsToFrame(milliseconds) == frame);
+        }
+    }
+    assert(film.frameToMilliseconds(-1) == 0);
+    assert(film.millisecondsToFrame(-1) == 0);
+    assert(ntsc.snapMilliseconds(-1) == 0);
+
     const FrameTimebase extreme(1, 1);
     assert(extreme.frameToMilliseconds(
         std::numeric_limits<std::int64_t>::max())
