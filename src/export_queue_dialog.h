@@ -31,6 +31,7 @@ private:
     QPushButton *m_cancelActiveButton = nullptr;
     QPushButton *m_retryButton = nullptr;
     QPushButton *m_cancelPendingButton = nullptr;
+    QPushButton *m_cancelSelectedButton = nullptr;
     QPushButton *m_clearFinishedButton = nullptr;
     QTreeWidget *m_jobs = nullptr;
     QLabel *m_summary = nullptr;
