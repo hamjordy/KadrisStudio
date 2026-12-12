@@ -138,8 +138,13 @@ inline CorrelationResult estimateOffset(
         }
     };
 
-    for (long long lag = -maxLag; lag <= maxLag; lag += coarseStep)
+    // Anchor the coarse search grid at zero so even/odd maxLag values do
+    // not cause valid integer lags to be skipped (e.g. a 100-sample delay
+    // when maxLag is 501 and coarseStep is 2).
+    const long long firstCoarseLag = -(maxLag / coarseStep) * coarseStep;
+    for (long long lag = firstCoarseLag; lag <= maxLag; lag += coarseStep)
         considerLag(lag);
+    considerLag(-maxLag);
     considerLag(maxLag);
 
     if (bestMagnitude < 0.0) return result;
