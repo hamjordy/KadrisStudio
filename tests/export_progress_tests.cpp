@@ -7,16 +7,27 @@
 int main()
 {
     using KadrisExportProgress::toPermille;
+    using KadrisExportProgress::parseTimestampMicroseconds;
     assert(toPermille(0, 1000) == 0);
     assert(toPermille(-1, 1000) == 0);
     assert(toPermille(500000, 1000) == 500);
     assert(toPermille(1000000, 1000) == 999);
     assert(toPermille(2000000, 1000) == 999);
     assert(toPermille(1000000, 0) == 999);
-    assert(toPermille(1, -1) == 1); // invalid duration falls back to 1 ms
+    assert(toPermille(1, -1) == 1);
     assert(toPermille(std::numeric_limits<std::int64_t>::max(),
                       std::numeric_limits<std::int64_t>::max()) == 1);
     assert(toPermille(std::numeric_limits<std::int64_t>::max(), 1) == 999);
     assert(toPermille(1, std::numeric_limits<std::int64_t>::max()) == 0);
+
+    assert(parseTimestampMicroseconds("00:00:01.5") == 1500000);
+    assert(parseTimestampMicroseconds("01:02:03.123456") == 3723123456LL);
+    assert(parseTimestampMicroseconds("00:00:00.000001") == 1);
+    assert(parseTimestampMicroseconds("00:00:00.123456789") == 123456);
+    assert(parseTimestampMicroseconds("00:60:00.000000") == -1);
+    assert(parseTimestampMicroseconds("00:00:60.000000") == -1);
+    assert(parseTimestampMicroseconds("bad") == -1);
+    assert(parseTimestampMicroseconds("999999999999999999999:00:00.0")
+           == std::numeric_limits<std::int64_t>::max());
     return 0;
 }
