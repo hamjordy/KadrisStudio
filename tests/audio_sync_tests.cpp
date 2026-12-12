@@ -90,6 +90,24 @@ int main()
     assert(fractional.valid);
     assert(std::abs(fractional.offsetMs - 249) <= 2);
 
+    // High-frequency energy must not dominate the reduced-rate signal.
+    // The block average preserves the shared low-frequency timing signature.
+    constexpr int filteredDelaySamples = 4400; // 100 decimated blocks
+    std::vector<float> mixedTone(132300);
+    for (std::size_t i = 0; i < mixedTone.size(); ++i) {
+        const double t = static_cast<double>(i) / fractionalSampleRate;
+        mixedTone[i] = static_cast<float>(
+            0.6 * std::sin(2.0 * 3.141592653589793 * 120.0 * t)
+            + 0.4 * std::sin(2.0 * 3.141592653589793 * 10000.0 * t));
+    }
+    std::vector<float> delayedMixedTone(mixedTone.size(), 0.0f);
+    for (std::size_t i = 0; i + filteredDelaySamples < mixedTone.size(); ++i)
+        delayedMixedTone[i + filteredDelaySamples] = mixedTone[i];
+    const auto filteredTone = KadrisAudioSync::estimateOffset(
+        mixedTone, delayedMixedTone, fractionalSampleRate, 500);
+    assert(filteredTone.valid);
+    assert(std::abs(filteredTone.offsetMs - 99) <= 2);
+
     // Reject non-finite PCM instead of producing a misleading correlation.
     auto invalidPcm = reference;
     invalidPcm[invalidPcm.size() / 2] = std::numeric_limits<float>::quiet_NaN();
