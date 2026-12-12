@@ -11,13 +11,24 @@ namespace KadrisExportProgress {
 // Returns progress in tenths of a percent, reserving 1000 for FFmpeg's
 // explicit progress=end event. Wide arithmetic avoids qint64 multiplication
 // overflow for long timelines and large FFmpeg timestamps.
+inline int toPermilleForMicroseconds(std::int64_t renderedMicroseconds,
+                                      std::int64_t totalDurationMicroseconds) noexcept
+{
+    if (renderedMicroseconds <= 0 || totalDurationMicroseconds <= 0) return 0;
+    const long double ratio =
+        static_cast<long double>(renderedMicroseconds) * 1000.0L
+        / static_cast<long double>(totalDurationMicroseconds);
+    return static_cast<int>(std::clamp(ratio, 0.0L, 999.0L));
+}
+
+// Millisecond-facing wrapper used by the single-export progress dialog.
 inline int toPermille(std::int64_t renderedMicroseconds,
                       std::int64_t totalDurationMilliseconds) noexcept
 {
-    if (renderedMicroseconds <= 0) return 0;
     const long double totalMicroseconds =
         static_cast<long double>(totalDurationMilliseconds > 0
             ? totalDurationMilliseconds : 1) * 1000.0L;
+    if (renderedMicroseconds <= 0) return 0;
     const long double ratio =
         static_cast<long double>(renderedMicroseconds) * 1000.0L
         / totalMicroseconds;
