@@ -84,8 +84,8 @@ This roadmap distinguishes implemented prototype functionality from work still r
 
 1. Complete end-to-end crash/restart recovery tests against the real application startup and Recovery Center flows.
 2. Improve frame-accurate preview compositing and robust audio/video synchronization across mixed frame rates.
-3. Add a batch export queue with cancellation, retry, and recovery after interrupted renders.
-4. Expand media metadata, thumbnail generation, and drag-and-drop import; searchable media-bin filtering is now implemented.
+3. Implement render retry and safe recovery after interrupted exports; the batch queue, cancellation, and ordinary retry workflow are already implemented.
+4. Add media metadata and thumbnail generation, then complete portable project archives; media import, relinking, and searchable-bin filtering are already implemented.
 5. Expand hands-on Windows testing across different PCs, media formats, and long editing sessions.
 
 ## Long-term target
