@@ -82,6 +82,8 @@ int ExportQueue::cancelPending()
 
 int ExportQueue::clearFinished()
 {
+    // MainWindow tracks the active job by index; never shift indices mid-render.
+    if (hasRunningJob()) return 0;
     const int previousSize = m_jobs.size();
     for (int i = m_jobs.size() - 1; i >= 0; --i) {
         const Status status = m_jobs.at(i).status;
