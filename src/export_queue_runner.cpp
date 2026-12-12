@@ -1,6 +1,7 @@
 #include "export_queue_runner.h"
 #include "ffmpeg_export.h"
 #include "ffmpeg_tool_paths.h"
+#include "export_progress.h"
 
 #include <QCoreApplication>
 
@@ -127,10 +128,9 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
             bool ok = false;
             const qint64 renderedUs = match.captured(1).toLongLong(&ok);
             if (!ok || renderedUs < 0 || m_totalDurationUs <= 0) continue;
-            const long double ratio = static_cast<long double>(renderedUs)
-                / static_cast<long double>(m_totalDurationUs);
-            const int permille = qBound(0, static_cast<int>(qMin<long double>(
-                999.0L, ratio * 1000.0L)), 999);
+            const int permille =
+                KadrisExportProgress::toPermilleForMicroseconds(
+                    renderedUs, m_totalDurationUs);
             if (permille <= m_lastProgressPermille) continue;
             m_lastProgressPermille = permille;
             emit progressChanged(permille);
