@@ -25,6 +25,8 @@ int main()
     assert(queue.startNext() == -1);
     assert(queue.finish(first, true));
     assert(!queue.hasRunningJob());
+    // Reusing a destination after its earlier job completed is intentional and safe.
+    assert(queue.enqueue("Re-export Full HD", "FULL-HD.mp4") == 3);
 
     const int second = queue.startNext();
     assert(second == 1);
@@ -32,6 +34,8 @@ int main()
     assert(queue.jobs().at(second).error == "Encoder error");
     assert(queue.retryFailed() == 1);
     assert(queue.jobs().at(second).status == ExportQueue::Status::Queued);
+    // A failed job is pending again after retry and still reserves its destination.
+    assert(queue.enqueue("Duplicate retry destination", "4K.mp4") == -1);
 
     // Interrupted running jobs are restored as queued, never left permanently running.
     assert(queue.startNext() == 1);
