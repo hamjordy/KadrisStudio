@@ -80,6 +80,18 @@ int ExportQueue::cancelPending()
     return cancelled;
 }
 
+int ExportQueue::clearFinished()
+{
+    const int previousSize = m_jobs.size();
+    for (int i = m_jobs.size() - 1; i >= 0; --i) {
+        const Status status = m_jobs.at(i).status;
+        if (status == Status::Succeeded || status == Status::Failed
+            || status == Status::Cancelled)
+            m_jobs.removeAt(i);
+    }
+    return previousSize - m_jobs.size();
+}
+
 bool ExportQueue::hasRunningJob() const
 {
     for (const Job &job : m_jobs)
