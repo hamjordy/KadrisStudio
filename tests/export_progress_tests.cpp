@@ -28,6 +28,6 @@ int main()
     assert(parseTimestampMicroseconds("00:00:60.000000") == -1);
     assert(parseTimestampMicroseconds("bad") == -1);
     assert(parseTimestampMicroseconds("999999999999999999999:00:00.0")
-           == std::numeric_limits<std::int64_t>::max());
+           == -1); // unrepresentable hour field is rejected
     return 0;
 }
