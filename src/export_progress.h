@@ -1,7 +1,10 @@
 #pragma once
 
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
+#include <limits>
+#include <string_view>
 
 namespace KadrisExportProgress {
 
@@ -19,6 +22,61 @@ inline int toPermille(std::int64_t renderedMicroseconds,
         static_cast<long double>(renderedMicroseconds) * 1000.0L
         / totalMicroseconds;
     return static_cast<int>(std::clamp(ratio, 0.0L, 999.0L));
+}
+
+// Parses FFmpeg's HH:MM:SS.fraction timestamp without overflowing when
+// unusually large or malformed timestamps are received.
+inline std::int64_t parseTimestampMicroseconds(std::string_view value) noexcept
+{
+    constexpr auto maximum = std::numeric_limits<std::int64_t>::max();
+    const auto firstColon = value.find(':');
+    if (firstColon == std::string_view::npos) return -1;
+    const auto secondColon = value.find(':', firstColon + 1);
+    if (secondColon == std::string_view::npos) return -1;
+    const auto dot = value.find('.', secondColon + 1);
+    if (dot == std::string_view::npos || dot + 1 >= value.size()) return -1;
+
+    std::int64_t hours = 0;
+    const auto hoursResult = std::from_chars(
+        value.data(), value.data() + firstColon, hours);
+    if (hoursResult.ec != std::errc{} || hoursResult.ptr != value.data() + firstColon
+        || firstColon == 0) return -1;
+
+    const auto minutesText = value.substr(firstColon + 1, secondColon - firstColon - 1);
+    const auto secondsText = value.substr(secondColon + 1, dot - secondColon - 1);
+    if (minutesText.size() != 2 || secondsText.size() != 2) return -1;
+    int minutes = 0;
+    int seconds = 0;
+    const auto minutesResult = std::from_chars(
+        minutesText.data(), minutesText.data() + minutesText.size(), minutes);
+    const auto secondsResult = std::from_chars(
+        secondsText.data(), secondsText.data() + secondsText.size(), seconds);
+    if (minutesResult.ec != std::errc{} || secondsResult.ec != std::errc{}
+        || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) return -1;
+
+    const auto fraction = value.substr(dot + 1);
+    std::int64_t micros = 0;
+    for (std::size_t i = 0; i < 6; ++i) {
+        if (i < fraction.size()) {
+            if (fraction[i] < '0' || fraction[i] > '9') return -1;
+            micros = micros * 10 + (fraction[i] - '0');
+        } else {
+            micros *= 10;
+        }
+    }
+    for (std::size_t i = 6; i < fraction.size(); ++i)
+        if (fraction[i] < '0' || fraction[i] > '9') return -1;
+
+    const std::int64_t secondsFromHours = hours > maximum / 3600
+        ? maximum : hours * 3600;
+    if (secondsFromHours == maximum) return maximum;
+    const std::int64_t extraSeconds = minutes * 60 + seconds;
+    if (secondsFromHours > (maximum - extraSeconds) / 1000000)
+        return maximum;
+    const std::int64_t wholeSeconds = secondsFromHours + extraSeconds;
+    if (wholeSeconds > (maximum - micros) / 1000000)
+        return maximum;
+    return wholeSeconds * 1000000 + micros;
 }
 
 } // namespace KadrisExportProgress
