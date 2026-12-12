@@ -201,6 +201,11 @@ void ExportQueueDialog::cancelPending()
 void ExportQueueDialog::cancelActive()
 {
     if (!m_cancelActive || m_queue.count(ExportQueue::Status::Running) == 0) return;
+    const auto answer = QMessageBox::question(
+        this, queueText("Cancel active export"),
+        queueText("Cancel the export that is currently rendering?"),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) return;
     m_cancelActive();
     m_cancelActiveButton->setEnabled(false);
 }
