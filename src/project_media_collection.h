@@ -19,7 +19,8 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
     missingFiles->clear();
     errorMessage->clear();
 
-    QSet<QString> uniqueSources;
+    QSet<QString> seenSources;
+    QStringList uniqueSources;
     for (const QString &path : mediaPaths) {
         if (path.trimmed().isEmpty()) continue;
         const QString source = QFileInfo(path).canonicalFilePath();
@@ -27,7 +28,11 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
             missingFiles->append(QDir::cleanPath(path));
             continue;
         }
-        uniqueSources.insert(QDir::cleanPath(source));
+        const QString normalizedSource = QDir::cleanPath(source);
+        if (!seenSources.contains(normalizedSource)) {
+            seenSources.insert(normalizedSource);
+            uniqueSources.append(normalizedSource);
+        }
     }
     if (!missingFiles->isEmpty()) {
         *errorMessage = QStringLiteral("Some referenced media files are missing.");
@@ -38,6 +43,7 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
         return false;
     }
 
+    uniqueSources.sort(Qt::CaseInsensitive);
     QStringList copiedFiles;
     QSet<QString> reservedTargets;
     for (const QString &source : uniqueSources) {
