@@ -45,6 +45,26 @@ int main()
     assert(std::abs(phaseInverted.offsetMs - 250) <= 1);
     assert(phaseInverted.confidence > 0.99);
 
+    // A constant recording offset must not distort normalized correlation.
+    std::vector<float> dcShifted = delayed;
+    for (float &sample : dcShifted) sample += 0.65f;
+    const auto dcOffset = KadrisAudioSync::estimateOffset(
+        reference, dcShifted, sampleRate, 1000);
+    assert(dcOffset.valid);
+    assert(std::abs(dcOffset.offsetMs - 250) <= 1);
+    assert(dcOffset.confidence > 0.99);
+
+    // Unrelated audio must not be assigned a confident synchronization offset.
+    std::vector<float> unrelated(reference.size());
+    unsigned int unrelatedState = 0x9e3779b9u;
+    for (float &sample : unrelated) {
+        unrelatedState = unrelatedState * 1103515245u + 12345u;
+        sample = static_cast<float>((unrelatedState >> 8) & 0xffffu) / 32768.0f - 1.0f;
+    }
+    const auto unrelatedResult = KadrisAudioSync::estimateOffset(
+        reference, unrelated, sampleRate, 1000);
+    assert(!unrelatedResult.valid);
+
     // Timeline placement matters when audio is found in a later fallback clip.
     assert(KadrisAudioSync::timelineAdjustment(0, 0, 250) == -250);
     assert(KadrisAudioSync::timelineAdjustment(0, 5000, 250) == -5250);
