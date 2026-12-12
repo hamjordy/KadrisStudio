@@ -12,10 +12,16 @@
 #include <QVector>
 
 #include <cassert>
+#include <limits>
 
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+    assert(ExportQueueRunner::durationToMicroseconds(-1) == 0);
+    assert(ExportQueueRunner::durationToMicroseconds(0) == 0);
+    assert(ExportQueueRunner::durationToMicroseconds(1500) == 1500000);
+    assert(ExportQueueRunner::durationToMicroseconds(
+        std::numeric_limits<qint64>::max()) == std::numeric_limits<qint64>::max());
     const QString ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
     const QString ffprobe = QStandardPaths::findExecutable(QStringLiteral("ffprobe"));
     assert(!ffmpeg.isEmpty());
