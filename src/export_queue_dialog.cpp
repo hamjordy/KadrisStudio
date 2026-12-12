@@ -90,8 +90,11 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     connect(m_retryButton, &QPushButton::clicked, this, [this]() { retryFailed(); });
     connect(m_retrySelectedButton, &QPushButton::clicked, this, [this]() {
         const int index = m_jobs->currentIndex().row();
-        if (index >= 0 && index < m_queue.jobs().size())
-            m_queue.retryFailed(index);
+        if (index >= 0 && index < m_queue.jobs().size()
+            && !m_queue.retryFailed(index)) {
+            QMessageBox::warning(this, queueText("Retry unavailable"),
+                queueText("This export cannot be retried because another queued or running export uses the same destination. Choose a different destination."));
+        }
         refresh();
     });
     connect(m_cancelPendingButton, &QPushButton::clicked, this, [this]() { cancelPending(); });
