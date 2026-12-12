@@ -84,7 +84,7 @@ int main()
         {"status", "queued"}, {"error", "Previous encoder failure"}
     };
     assert(staleErrorQueue.restore(QJsonArray{staleErrorJob}, &error));
-    assert(staleErrorQueue.jobs().first().error == QStringLiteral("Previous encoder failure"));
+    assert(staleErrorQueue.jobs().first().error.isEmpty());
     assert(staleErrorQueue.cancelPending() == 1);
     assert(staleErrorQueue.jobs().first().status == ExportQueue::Status::Cancelled);
     assert(staleErrorQueue.jobs().first().error.isEmpty());
