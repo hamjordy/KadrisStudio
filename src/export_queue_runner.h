@@ -15,6 +15,7 @@ public:
     bool start(const QJsonObject &settings, const QString &outputPath, QString *error = nullptr);
     void cancel();
     bool isRunning() const;
+    static qint64 durationToMicroseconds(qint64 durationMs);
 
 signals:
     void progressChanged(int permille);
