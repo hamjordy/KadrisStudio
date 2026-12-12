@@ -63,6 +63,23 @@ int main()
     assert(restored.retryFailed() == 0);
     assert(restored.cancelPending() == 0);
 
+    // A single failed export can be retried without changing other failed jobs.
+    ExportQueue individualRetry;
+    assert(individualRetry.enqueue("Failed one", "failed-one.mp4") == 0);
+    assert(individualRetry.enqueue("Failed two", "failed-two.mp4") == 1);
+    assert(individualRetry.startNext() == 0);
+    assert(individualRetry.finish(0, false, "Encoder error"));
+    assert(individualRetry.startNext() == 1);
+    assert(individualRetry.finish(1, false, "Disk full"));
+    assert(!individualRetry.retryFailed(-1));
+    assert(!individualRetry.retryFailed(2));
+    assert(individualRetry.retryFailed(1));
+    assert(!individualRetry.retryFailed(1));
+    assert(individualRetry.jobs().at(0).status == ExportQueue::Status::Failed);
+    assert(individualRetry.jobs().at(0).error == QStringLiteral("Encoder error"));
+    assert(individualRetry.jobs().at(1).status == ExportQueue::Status::Queued);
+    assert(individualRetry.jobs().at(1).error.isEmpty());
+
     // A single queued export can be cancelled without removing or shifting queue entries.
     ExportQueue individualCancel;
     assert(individualCancel.enqueue("First", "first.mp4") == 0);
