@@ -60,18 +60,28 @@ inline CorrelationResult estimateOffset(
 
     std::vector<double> a;
     std::vector<double> b;
-    a.reserve((reference.size() + static_cast<std::size_t>(stride) - 1) / stride);
-    b.reserve((candidate.size() + static_cast<std::size_t>(stride) - 1) / stride);
-    for (std::size_t i = 0; i < reference.size(); i += static_cast<std::size_t>(stride)) {
-        const double value = reference[i];
-        if (!std::isfinite(value)) return result;
-        a.push_back(value);
-    }
-    for (std::size_t i = 0; i < candidate.size(); i += static_cast<std::size_t>(stride)) {
-        const double value = candidate[i];
-        if (!std::isfinite(value)) return result;
-        b.push_back(value);
-    }
+    const auto decimate = [stride](const std::vector<float> &input,
+                                   std::vector<double> &output) {
+        const std::size_t blockSize = static_cast<std::size_t>(stride);
+        output.reserve(input.size() / blockSize
+                       + (input.size() % blockSize == 0 ? 0 : 1));
+        for (std::size_t i = 0; i < input.size();) {
+            const std::size_t count = std::min(blockSize, input.size() - i);
+            double sum = 0.0;
+            for (std::size_t j = 0; j < count; ++j) {
+                const double value = input[i + j];
+                if (!std::isfinite(value)) return false;
+                sum += value;
+            }
+            output.push_back(sum / static_cast<double>(count));
+            i += count;
+        }
+        return true;
+    };
+    // Average each source block before reducing the sample rate. This simple
+    // box filter attenuates frequencies that would otherwise alias into the
+    // 1 kHz correlation signal.
+    if (!decimate(reference, a) || !decimate(candidate, b)) return result;
 
     const std::size_t minimumOverlap = static_cast<std::size_t>(
         std::max(100, analysisRate / 4));
