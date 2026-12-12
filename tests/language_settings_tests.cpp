@@ -48,6 +48,8 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Timeline Markers")) == QStringLiteral("Timeline Markers"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Export Settings")) == QStringLiteral("Exportinstellingen"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Clear finished")) == QStringLiteral("Afgeronde wissen"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel pending exports")) == QStringLiteral("Exportopdrachten annuleren"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel all %1 pending export(s)?")).arg(3) == QStringLiteral("Alle 3 openstaande exportopdrachten annuleren?"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Destination already queued")) == QStringLiteral("Bestemming staat al in de wachtrij"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("An export to this destination is already queued or running. Choose a different file.")) == QStringLiteral("Er staat al een export naar deze bestemming in de wachtrij of deze wordt uitgevoerd. Kies een ander bestand."));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Queue Export Settings")) == QStringLiteral("Instellingen exportwachtrij"));
