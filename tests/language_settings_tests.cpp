@@ -51,7 +51,7 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel pending exports")) == QStringLiteral("Exportopdrachten annuleren"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel selected")) == QStringLiteral("Selectie annuleren"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel selected export")) == QStringLiteral("Geselecteerde export annuleren"));
-    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel this pending export?\n%1")).arg(QStringLiteral("render.mp4")) == QStringLiteral("Deze openstaande export annuleren?\nrender.mp4"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel this pending export?")) == QStringLiteral("Deze openstaande export annuleren?"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Cancel selected")) == QStringLiteral("Cancel selected"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel all %1 pending export(s)?")).arg(3) == QStringLiteral("Alle 3 openstaande exportopdrachten annuleren?"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel the export that is currently rendering?")) == QStringLiteral("De export die momenteel wordt gerenderd annuleren?"));
