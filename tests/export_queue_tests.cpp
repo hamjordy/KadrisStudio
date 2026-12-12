@@ -66,13 +66,14 @@ int main()
     assert(restored.count(ExportQueue::Status::Cancelled) == 2);
 
     // Cleanup must not shift the active job index while a render is running.
-    assert(restored.enqueue("Cleanup test", "cleanup.mp4") == 3);
+    assert(restored.enqueue("Keep queued", "keep-queued.mp4") == 4);
+    assert(restored.enqueue("Cleanup test", "cleanup.mp4") == 5);
     const int activeForCleanup = restored.startNext();
-    assert(activeForCleanup == 3);
+    assert(activeForCleanup == 4);
     assert(restored.clearFinished() == 0);
-    assert(restored.jobs().size() == 4);
+    assert(restored.jobs().size() == 6);
     assert(restored.finish(activeForCleanup, true));
-    assert(restored.clearFinished() == 3);
+    assert(restored.clearFinished() == 5);
     assert(restored.jobs().size() == 1);
     assert(restored.jobs().first().status == ExportQueue::Status::Queued);
 
