@@ -75,6 +75,7 @@ int ExportQueue::cancelPending()
     for (Job &job : m_jobs) {
         if (job.status != Status::Queued) continue;
         job.status = Status::Cancelled;
+        job.error.clear();
         ++cancelled;
     }
     return cancelled;
