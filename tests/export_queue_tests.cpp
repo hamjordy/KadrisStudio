@@ -81,6 +81,26 @@ int main()
     assert(!invalid.restore(QJsonArray{QJsonObject{{"id", "duplicate"}}}, &error));
     assert(!error.isEmpty());
 
+    // A hand-edited or legacy queue file must not bypass duplicate destination protection.
+    const QJsonObject pendingOne{
+        {"id", "pending-one"}, {"label", "One"}, {"outputPath", "renders/final.mp4"},
+        {"status", "queued"}
+    };
+    const QJsonObject pendingDuplicate{
+        {"id", "pending-two"}, {"label", "Two"}, {"outputPath", "RENDERS\\\\FINAL.mp4"},
+        {"status", "running"}
+    };
+    ExportQueue guardedRestore;
+    assert(guardedRestore.enqueue("Existing", "existing.mp4") == 0);
+    assert(!guardedRestore.restore(QJsonArray{pendingOne, pendingDuplicate}, &error));
+    assert(!error.isEmpty());
+    assert(guardedRestore.jobs().size() == 1);
+    // Duplicate destinations are acceptable once the earlier job is terminal.
+    QJsonObject completedDuplicate = pendingDuplicate;
+    completedDuplicate.insert("status", "succeeded");
+    assert(guardedRestore.restore(QJsonArray{pendingOne, completedDuplicate}, &error));
+    assert(guardedRestore.jobs().size() == 2);
+
     const QJsonObject validEntry{
         {"id", "valid"}, {"label", "Valid"}, {"outputPath", "valid.mp4"},
         {"settings", QJsonObject{}}, {"status", "queued"}, {"attempts", 0},
