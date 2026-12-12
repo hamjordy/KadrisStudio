@@ -77,6 +77,18 @@ int main()
     assert(restored.jobs().size() == 1);
     assert(restored.jobs().first().status == ExportQueue::Status::Queued);
 
+    // Cancelling a restored pending item must not retain an unrelated old error.
+    ExportQueue staleErrorQueue;
+    const QJsonObject staleErrorJob{
+        {"id", "stale-error"}, {"label", "Stale error"}, {"outputPath", "stale.mp4"},
+        {"status", "queued"}, {"error", "Previous encoder failure"}
+    };
+    assert(staleErrorQueue.restore(QJsonArray{staleErrorJob}, &error));
+    assert(staleErrorQueue.jobs().first().error == QStringLiteral("Previous encoder failure"));
+    assert(staleErrorQueue.cancelPending() == 1);
+    assert(staleErrorQueue.jobs().first().status == ExportQueue::Status::Cancelled);
+    assert(staleErrorQueue.jobs().first().error.isEmpty());
+
     ExportQueue invalid;
     assert(!invalid.restore(QJsonArray{QJsonObject{{"id", "duplicate"}}}, &error));
     assert(!error.isEmpty());
