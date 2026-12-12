@@ -54,6 +54,16 @@ int main()
     assert(std::abs(dcOffset.offsetMs - 250) <= 1);
     assert(dcOffset.confidence > 0.99);
 
+    // Camera microphones can have substantially different recording gains.
+    // Correlation should still find the same offset after gain reduction.
+    std::vector<float> gainShifted = delayed;
+    for (float &sample : gainShifted) sample = sample * 0.18f + 0.12f;
+    const auto gainOffset = KadrisAudioSync::estimateOffset(
+        reference, gainShifted, sampleRate, 1000);
+    assert(gainOffset.valid);
+    assert(std::abs(gainOffset.offsetMs - 250) <= 1);
+    assert(gainOffset.confidence > 0.99);
+
     // Unrelated audio must not be assigned a confident synchronization offset.
     std::vector<float> unrelated(reference.size());
     unsigned int unrelatedState = 0x9e3779b9u;
