@@ -104,7 +104,7 @@ int main()
         const double t = static_cast<double>(i) / fractionalSampleRate;
         mixedTone[i] = static_cast<float>(
             0.8 * timingSignal
-            + 0.4 * std::sin(2.0 * 3.141592653589793 * 10000.0 * t));
+            + 0.4 * std::sin(2.0 * 3.141592653589793 * 11025.0 * t));
     }
     std::vector<float> delayedMixedTone(mixedTone.size(), 0.0f);
     for (std::size_t i = 0; i + filteredDelaySamples < mixedTone.size(); ++i)
