@@ -10,6 +10,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QUuid>
+#include <limits>
 #include <QtMath>
 
 ExportQueueRunner::ExportQueueRunner(QObject *parent) : QObject(parent) {}
@@ -17,6 +18,15 @@ ExportQueueRunner::ExportQueueRunner(QObject *parent) : QObject(parent) {}
 bool ExportQueueRunner::isRunning() const
 {
     return m_process && m_process->state() != QProcess::NotRunning;
+}
+
+qint64 ExportQueueRunner::durationToMicroseconds(qint64 durationMs)
+{
+    if (durationMs <= 0) return 0;
+    constexpr qint64 maximumDurationMs = std::numeric_limits<qint64>::max() / 1000;
+    return durationMs > maximumDurationMs
+        ? std::numeric_limits<qint64>::max()
+        : durationMs * 1000;
 }
 
 bool ExportQueueRunner::start(const QJsonObject &settings, const QString &outputPath, QString *error)
@@ -87,7 +97,7 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
 
     m_outputPath = outputPath;
     const qint64 durationMs = FfmpegExport::durationMsFromJob(settings);
-    m_totalDurationUs = durationMs > 0 ? durationMs * 1000 : 0;
+    m_totalDurationUs = durationToMicroseconds(durationMs);
     m_lastProgressPermille = -1;
     m_progressBuffer.clear();
     m_tempPath = outputPath + QStringLiteral(".kadris-queue-")
