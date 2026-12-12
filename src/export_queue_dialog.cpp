@@ -63,6 +63,7 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     auto *buttons = new QHBoxLayout();
     auto *addButton = new QPushButton(queueText("Add MP4 destination..."), this);
     m_retryButton = new QPushButton(queueText("Retry failed"), this);
+    m_retrySelectedButton = new QPushButton(queueText("Retry selected"), this);
     m_cancelPendingButton = new QPushButton(queueText("Cancel pending"), this);
     m_cancelSelectedButton = new QPushButton(queueText("Cancel selected"), this);
     m_clearFinishedButton = new QPushButton(queueText("Clear finished"), this);
@@ -70,6 +71,7 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     auto *closeButton = new QPushButton(queueText("Close"), this);
     buttons->addWidget(addButton);
     buttons->addWidget(m_retryButton);
+    buttons->addWidget(m_retrySelectedButton);
     buttons->addWidget(m_cancelPendingButton);
     buttons->addWidget(m_cancelSelectedButton);
     buttons->addWidget(m_clearFinishedButton);
@@ -86,6 +88,12 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
 
     connect(addButton, &QPushButton::clicked, this, [this]() { addDestination(); });
     connect(m_retryButton, &QPushButton::clicked, this, [this]() { retryFailed(); });
+    connect(m_retrySelectedButton, &QPushButton::clicked, this, [this]() {
+        const int index = m_jobs->currentIndex().row();
+        if (index >= 0 && index < m_queue.jobs().size())
+            m_queue.retryFailed(index);
+        refresh();
+    });
     connect(m_cancelPendingButton, &QPushButton::clicked, this, [this]() { cancelPending(); });
     connect(m_cancelSelectedButton, &QPushButton::clicked, this, [this]() {
         const int index = m_jobs->currentIndex().row();
@@ -142,6 +150,9 @@ void ExportQueueDialog::refresh()
         .arg(queueText("Failed")).arg(failed)
         .arg(queueText("Cancelled")).arg(cancelled));
     m_retryButton->setEnabled(failed > 0);
+    m_retrySelectedButton->setEnabled(selectedIndex >= 0
+        && selectedIndex < jobs.size()
+        && jobs.at(selectedIndex).status == ExportQueue::Status::Failed);
     m_cancelPendingButton->setEnabled(queued > 0);
     const int selectedIndex = m_jobs->currentIndex().row();
     m_cancelSelectedButton->setEnabled(selectedIndex >= 0
