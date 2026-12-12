@@ -62,15 +62,15 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
 
     auto *buttons = new QHBoxLayout();
     auto *addButton = new QPushButton(queueText("Add MP4 destination..."), this);
-    auto *retryButton = new QPushButton(queueText("Retry failed"), this);
-    auto *cancelButton = new QPushButton(queueText("Cancel pending"), this);
-    auto *clearFinishedButton = new QPushButton(queueText("Clear finished"), this);
+    m_retryButton = new QPushButton(queueText("Retry failed"), this);
+    m_cancelPendingButton = new QPushButton(queueText("Cancel pending"), this);
+    m_clearFinishedButton = new QPushButton(queueText("Clear finished"), this);
     m_cancelActiveButton = new QPushButton(queueText("Cancel active export"), this);
     auto *closeButton = new QPushButton(queueText("Close"), this);
     buttons->addWidget(addButton);
-    buttons->addWidget(retryButton);
-    buttons->addWidget(cancelButton);
-    buttons->addWidget(clearFinishedButton);
+    buttons->addWidget(m_retryButton);
+    buttons->addWidget(m_cancelPendingButton);
+    buttons->addWidget(m_clearFinishedButton);
     buttons->addWidget(m_cancelActiveButton);
     buttons->addStretch();
     buttons->addWidget(closeButton);
@@ -83,9 +83,9 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     layout->addWidget(note);
 
     connect(addButton, &QPushButton::clicked, this, [this]() { addDestination(); });
-    connect(retryButton, &QPushButton::clicked, this, [this]() { retryFailed(); });
-    connect(cancelButton, &QPushButton::clicked, this, [this]() { cancelPending(); });
-    connect(clearFinishedButton, &QPushButton::clicked, this, [this]() {
+    connect(m_retryButton, &QPushButton::clicked, this, [this]() { retryFailed(); });
+    connect(m_cancelPendingButton, &QPushButton::clicked, this, [this]() { cancelPending(); });
+    connect(m_clearFinishedButton, &QPushButton::clicked, this, [this]() {
         m_queue.clearFinished();
         refresh();
     });
@@ -111,14 +111,22 @@ void ExportQueueDialog::refresh()
         item->setToolTip(0, job.outputPath);
         item->setToolTip(3, job.error);
     }
-    m_summary->setText(QString("%1  |  %2: %3  |  %4: %5  |  %6: %7  |  %8: %9")
+    const int queued = m_queue.count(ExportQueue::Status::Queued);
+    const int running = m_queue.count(ExportQueue::Status::Running);
+    const int succeeded = m_queue.count(ExportQueue::Status::Succeeded);
+    const int failed = m_queue.count(ExportQueue::Status::Failed);
+    const int cancelled = m_queue.count(ExportQueue::Status::Cancelled);
+    m_summary->setText(QString("%1  |  %2: %3  |  %4: %5  |  %6: %7  |  %8: %9  |  %10: %11")
         .arg(jobs.size())
-        .arg(queueText("Queued")).arg(m_queue.count(ExportQueue::Status::Queued))
-        .arg(queueText("Running")).arg(m_queue.count(ExportQueue::Status::Running))
-        .arg(queueText("Succeeded")).arg(m_queue.count(ExportQueue::Status::Succeeded))
-        .arg(queueText("Failed")).arg(m_queue.count(ExportQueue::Status::Failed)));
-    m_cancelActiveButton->setEnabled(
-        m_queue.count(ExportQueue::Status::Running) > 0 && static_cast<bool>(m_cancelActive));
+        .arg(queueText("Queued")).arg(queued)
+        .arg(queueText("Running")).arg(running)
+        .arg(queueText("Succeeded")).arg(succeeded)
+        .arg(queueText("Failed")).arg(failed)
+        .arg(queueText("Cancelled")).arg(cancelled));
+    m_retryButton->setEnabled(failed > 0);
+    m_cancelPendingButton->setEnabled(queued > 0);
+    m_clearFinishedButton->setEnabled(running == 0 && succeeded + failed + cancelled > 0);
+    m_cancelActiveButton->setEnabled(running > 0 && static_cast<bool>(m_cancelActive));
 }
 
 void ExportQueueDialog::addDestination()
