@@ -81,6 +81,16 @@ int ExportQueue::cancelPending()
     return cancelled;
 }
 
+bool ExportQueue::cancelPending(int index)
+{
+    if (index < 0 || index >= m_jobs.size()
+        || m_jobs[index].status != Status::Queued)
+        return false;
+    m_jobs[index].status = Status::Cancelled;
+    m_jobs[index].error.clear();
+    return true;
+}
+
 int ExportQueue::clearFinished()
 {
     // MainWindow tracks the active job by index; never shift indices mid-render.
