@@ -24,6 +24,12 @@ int main()
         R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":1280,"height":720},{"codec_type":"audio"}]})",
         &validationError));
     assert(validationError.isEmpty());
+    // JSON producers may encode numeric metadata as either a string (FFprobe's
+    // default) or a number; both represent valid positive durations.
+    assert(FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":2.5},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
+        &validationError));
+    assert(validationError.isEmpty());
     assert(!FfmpegExport::validateProbeOutput(
         R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":0,"height":720}]})",
         &validationError));
