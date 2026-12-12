@@ -52,6 +52,8 @@ inline std::int64_t parseTimestampMicroseconds(std::string_view value) noexcept
     const auto secondsResult = std::from_chars(
         secondsText.data(), secondsText.data() + secondsText.size(), seconds);
     if (minutesResult.ec != std::errc{} || secondsResult.ec != std::errc{}
+        || minutesResult.ptr != minutesText.data() + minutesText.size()
+        || secondsResult.ptr != secondsText.data() + secondsText.size()
         || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) return -1;
 
     const auto fraction = value.substr(dot + 1);
