@@ -187,6 +187,13 @@ void ExportQueueDialog::retryFailed()
 
 void ExportQueueDialog::cancelPending()
 {
+    const int pending = m_queue.count(ExportQueue::Status::Queued);
+    if (pending == 0) return;
+    const auto answer = QMessageBox::question(
+        this, queueText("Cancel pending exports"),
+        queueText("Cancel all %1 pending export(s)?").arg(pending),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) return;
     m_queue.cancelPending();
     refresh();
 }
