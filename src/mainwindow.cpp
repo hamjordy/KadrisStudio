@@ -6458,9 +6458,14 @@ void MainWindow::exportVideo()
                 }
 
                 if (renderedUs >= 0) {
-                    const qint64 totalUs = totalDurationMs * 1000;
-                    const int value = qBound(0, static_cast<int>(
-                        (renderedUs * 1000) / qMax<qint64>(1, totalUs)), 999);
+                    // Use a wide floating-point ratio: both millisecond-to-
+                    // microsecond conversion and renderedUs * 1000 can overflow
+                    // qint64 for unusually long timelines or FFmpeg timestamps.
+                    const long double totalUs =
+                        static_cast<long double>(qMax<qint64>(1, totalDurationMs)) * 1000.0L;
+                    const long double ratio =
+                        static_cast<long double>(renderedUs) * 1000.0L / totalUs;
+                    const int value = static_cast<int>(std::clamp(ratio, 0.0L, 999.0L));
                     progress->setValue(value);
                     progress->setLabelText(
                         tr("Rendering your timeline to MP4… %1%").arg(value / 10.0, 0, 'f', 1));
