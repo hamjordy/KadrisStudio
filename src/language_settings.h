@@ -90,6 +90,7 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == ("Choose the export profile for this queue item:")) return QStringLiteral("Kies het exportprofiel voor deze wachtrijopdracht:");
     if (source == QStringLiteral("Queue Export Settings")) return QStringLiteral("Instellingen exportwachtrij");
     if (source == QStringLiteral("Cancel active export")) return QStringLiteral("Actieve export annuleren");
+    if (source == QStringLiteral("Cancel the export that is currently rendering?")) return QStringLiteral("De export die momenteel wordt gerenderd annuleren?");
     if (source == QStringLiteral("Close")) return QStringLiteral("Sluiten");
     if (source == QStringLiteral("Output file")) return QStringLiteral("Uitvoerbestand");
     if (source == QStringLiteral("Status")) return QStringLiteral("Status");
