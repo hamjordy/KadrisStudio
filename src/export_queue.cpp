@@ -13,9 +13,13 @@ int ExportQueue::enqueue(const QString &label, const QString &outputPath,
     const QString normalizedOutput = QDir::cleanPath(
         QFileInfo(outputPath).absoluteFilePath());
     for (const Job &existing : m_jobs) {
+        if (existing.status != Status::Queued && existing.status != Status::Running)
+            continue;
         const QString existingOutput = QDir::cleanPath(
             QFileInfo(existing.outputPath).absoluteFilePath());
-        // KadrisStudio targets Windows, where destination paths are case-insensitive.
+        // Only simultaneous/pending jobs conflict. A completed or failed destination
+        // can be deliberately exported to again in a later queue operation.
+        // KadrisStudio targets Windows, where paths are case-insensitive.
         if (QString::compare(normalizedOutput, existingOutput, Qt::CaseInsensitive) == 0)
             return -1;
     }
