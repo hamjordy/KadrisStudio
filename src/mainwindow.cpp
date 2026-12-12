@@ -4739,8 +4739,14 @@ bool MainWindow::createProjectBackup(const QString &path)
 
     const QString backupPattern = projectInfo.completeBaseName() + ".backup-*.kadris";
     const QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz");
-    const QString backupPath = QDir(projectInfo.absolutePath()).filePath(
-        projectInfo.completeBaseName() + ".backup-" + timestamp + ".kadris");
+    const QDir backupDirectory(projectInfo.absolutePath());
+    QString backupPath = backupDirectory.filePath(
+        KadrisProject::backupFileName(projectInfo.completeBaseName(), timestamp));
+    for (int collisionIndex = 1; QFileInfo::exists(backupPath); ++collisionIndex) {
+        backupPath = backupDirectory.filePath(
+            KadrisProject::backupFileName(projectInfo.completeBaseName(),
+                                          timestamp, collisionIndex));
+    }
     if (!QFile::copy(path, backupPath)) {
         statusBar()->showMessage(uiText("Could not create a backup of the existing project — save cancelled"), 8000);
         return false;
