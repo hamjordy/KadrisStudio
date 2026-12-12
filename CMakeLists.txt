@@ -27,6 +27,7 @@ qt_add_executable(kadris-studio WIN32
     src/programmonitorwidget.h
     src/ffmpeg_export.cpp
     src/ffmpeg_export.h
+    src/export_progress.h
     src/export_queue.cpp
     src/export_queue.h
     src/export_queue_dialog.cpp
@@ -81,6 +82,11 @@ if(BUILD_TESTING)
     target_include_directories(audio-sync-tests PRIVATE src)
     target_compile_options(audio-sync-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     add_test(NAME audio-sync-tests COMMAND audio-sync-tests)
+
+    add_executable(export-progress-tests tests/export_progress_tests.cpp)
+    target_include_directories(export-progress-tests PRIVATE src)
+    target_compile_options(export-progress-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+    add_test(NAME export-progress-tests COMMAND export-progress-tests)
 
     add_executable(frame-timebase-tests tests/frame_timebase_tests.cpp)
     target_include_directories(frame-timebase-tests PRIVATE src)
