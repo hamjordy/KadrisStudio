@@ -9,6 +9,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QInputDialog>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QTreeWidget>
 #include <QTimer>
@@ -162,7 +163,11 @@ void ExportQueueDialog::addDestination()
     if (path.isEmpty()) return;
     if (QFileInfo(path).suffix().compare("mp4", Qt::CaseInsensitive) != 0)
         path += ".mp4";
-    m_queue.enqueue(QFileInfo(path).fileName(), path, jobSettings);
+    if (m_queue.enqueue(QFileInfo(path).fileName(), path, jobSettings) < 0) {
+        QMessageBox::warning(this, queueText("Destination already queued"),
+            queueText("An export to this destination is already queued or running. Choose a different file."));
+        return;
+    }
     refresh();
 }
 
