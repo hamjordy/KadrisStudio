@@ -1,6 +1,8 @@
 #include "export_queue.h"
 
 #include <QUuid>
+#include <QDir>
+#include <QFileInfo>
 #include <QSet>
 #include <QtMath>
 
@@ -8,6 +10,15 @@ int ExportQueue::enqueue(const QString &label, const QString &outputPath,
                          const QJsonObject &settings)
 {
     if (outputPath.trimmed().isEmpty()) return -1;
+    const QString normalizedOutput = QDir::cleanPath(
+        QFileInfo(outputPath).absoluteFilePath());
+    for (const Job &existing : m_jobs) {
+        const QString existingOutput = QDir::cleanPath(
+            QFileInfo(existing.outputPath).absoluteFilePath());
+        // KadrisStudio targets Windows, where destination paths are case-insensitive.
+        if (QString::compare(normalizedOutput, existingOutput, Qt::CaseInsensitive) == 0)
+            return -1;
+    }
     Job job;
     job.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     job.label = label.trimmed().isEmpty() ? outputPath : label.trimmed();
