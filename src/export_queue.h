@@ -24,6 +24,7 @@ public:
     int startNext();
     bool finish(int index, bool succeeded, const QString &error = {}, bool cancelled = false);
     int retryFailed();
+    bool retryFailed(int index);
     int cancelPending();
     bool cancelPending(int index);
     int clearFinished();
