@@ -63,11 +63,13 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     auto *addButton = new QPushButton(queueText("Add MP4 destination..."), this);
     auto *retryButton = new QPushButton(queueText("Retry failed"), this);
     auto *cancelButton = new QPushButton(queueText("Cancel pending"), this);
+    auto *clearFinishedButton = new QPushButton(queueText("Clear finished"), this);
     m_cancelActiveButton = new QPushButton(queueText("Cancel active export"), this);
     auto *closeButton = new QPushButton(queueText("Close"), this);
     buttons->addWidget(addButton);
     buttons->addWidget(retryButton);
     buttons->addWidget(cancelButton);
+    buttons->addWidget(clearFinishedButton);
     buttons->addWidget(m_cancelActiveButton);
     buttons->addStretch();
     buttons->addWidget(closeButton);
@@ -82,6 +84,10 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
     connect(addButton, &QPushButton::clicked, this, [this]() { addDestination(); });
     connect(retryButton, &QPushButton::clicked, this, [this]() { retryFailed(); });
     connect(cancelButton, &QPushButton::clicked, this, [this]() { cancelPending(); });
+    connect(clearFinishedButton, &QPushButton::clicked, this, [this]() {
+        m_queue.clearFinished();
+        refresh();
+    });
     connect(m_cancelActiveButton, &QPushButton::clicked, this, [this]() { this->cancelActive(); });
     connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
     m_refreshTimer = new QTimer(this);
