@@ -80,6 +80,32 @@ int main()
     assert(individualRetry.jobs().at(1).status == ExportQueue::Status::Queued);
     assert(individualRetry.jobs().at(1).error.isEmpty());
 
+    // Retrying must not reserve a destination already used by another pending job.
+    ExportQueue retryCollision;
+    assert(retryCollision.enqueue("Original", "shared.mp4") == 0);
+    assert(retryCollision.startNext() == 0);
+    assert(retryCollision.finish(0, false, "Encoder error"));
+    assert(retryCollision.enqueue("Replacement", "SHARED.mp4") == 1);
+    assert(!retryCollision.retryFailed(0));
+    assert(retryCollision.jobs().at(0).status == ExportQueue::Status::Failed);
+    assert(retryCollision.jobs().at(0).error == QStringLiteral("Encoder error"));
+    assert(retryCollision.jobs().at(1).status == ExportQueue::Status::Queued);
+
+    // Bulk retry keeps only one failed job per destination and preserves existing reservations.
+    ExportQueue bulkRetryCollision;
+    assert(bulkRetryCollision.enqueue("First failed", "same.mp4") == 0);
+    assert(bulkRetryCollision.startNext() == 0);
+    assert(bulkRetryCollision.finish(0, false, "First error"));
+    assert(bulkRetryCollision.enqueue("Second failed", "SAME.mp4") == 1);
+    assert(bulkRetryCollision.startNext() == 1);
+    assert(bulkRetryCollision.finish(1, false, "Second error"));
+    assert(bulkRetryCollision.enqueue("Already pending", "reserved.mp4") == 2);
+    assert(bulkRetryCollision.enqueue("Third failed", "RESERVED.mp4") == -1);
+    assert(bulkRetryCollision.retryFailed() == 1);
+    assert(bulkRetryCollision.jobs().at(0).status == ExportQueue::Status::Queued);
+    assert(bulkRetryCollision.jobs().at(1).status == ExportQueue::Status::Failed);
+    assert(bulkRetryCollision.jobs().at(1).error == QStringLiteral("Second error"));
+
     // A single queued export can be cancelled without removing or shifting queue entries.
     ExportQueue individualCancel;
     assert(individualCancel.enqueue("First", "first.mp4") == 0);
