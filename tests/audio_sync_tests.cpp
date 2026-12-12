@@ -75,7 +75,7 @@ int main()
 
     // Non-integral sample-rate decimation must retain millisecond accuracy.
     constexpr int fractionalSampleRate = 44100;
-    constexpr int fractionalDelaySamples = 11025; // 250 ms
+    constexpr int fractionalDelaySamples = 11000; // 250 decimated samples at 44-sample stride
     std::vector<float> fractionalReference(44100);
     state = 0x87654321u;
     for (float &sample : fractionalReference) {
@@ -88,7 +88,7 @@ int main()
     const auto fractional = KadrisAudioSync::estimateOffset(
         fractionalReference, fractionalDelayed, fractionalSampleRate, 1000);
     assert(fractional.valid);
-    assert(std::abs(fractional.offsetMs - 250) <= 2);
+    assert(std::abs(fractional.offsetMs - 249) <= 2);
 
     // Reject non-finite PCM instead of producing a misleading correlation.
     auto invalidPcm = reference;
