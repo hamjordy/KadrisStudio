@@ -38,6 +38,14 @@ int main()
     assert(KadrisProject::backupPathsToPrune(backups, 0) == backups);
     assert(KadrisProject::backupPathsToPrune({}, 10).isEmpty());
 
+    const QString backupTimestamp = "20261212-073300-123";
+    assert(KadrisProject::backupFileName("project", backupTimestamp)
+           == "project.backup-20261212-073300-123.kadris");
+    assert(KadrisProject::backupFileName("project", backupTimestamp, 1)
+           == "project.backup-20261212-073300-123-01.kadris");
+    assert(KadrisProject::backupFileName("project", backupTimestamp, 12)
+           == "project.backup-20261212-073300-123-12.kadris");
+
 
     // Exercise the on-disk recovery lifecycle: an autosave survives the
     // simulated process boundary, is recognized as newer, can be reopened,
