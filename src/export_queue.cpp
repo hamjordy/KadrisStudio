@@ -143,6 +143,7 @@ bool ExportQueue::restore(const QJsonArray &data, QString *error)
 {
     QVector<Job> restored;
     QSet<QString> ids;
+    QSet<QString> reservedDestinations;
     for (const QJsonValue &value : data) {
         if (!value.isObject()) {
             if (error) *error = QStringLiteral("An export queue entry is not an object.");
@@ -182,6 +183,16 @@ bool ExportQueue::restore(const QJsonArray &data, QString *error)
         else {
             if (error) *error = QStringLiteral("An export queue entry has an unknown status.");
             return false;
+        }
+        if (job.status == Status::Queued) {
+            const QString destination = QDir::cleanPath(
+                QFileInfo(job.outputPath).absoluteFilePath()).toCaseFolded();
+            if (reservedDestinations.contains(destination)) {
+                if (error) *error = QStringLiteral(
+                    "Multiple pending export jobs target the same destination.");
+                return false;
+            }
+            reservedDestinations.insert(destination);
         }
         restored.append(job);
     }
