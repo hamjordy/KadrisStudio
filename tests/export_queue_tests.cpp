@@ -61,5 +61,31 @@ int main()
     ExportQueue invalid;
     assert(!invalid.restore(QJsonArray{QJsonObject{{"id", "duplicate"}}}, &error));
     assert(!error.isEmpty());
+
+    const QJsonObject validEntry{
+        {"id", "valid"}, {"label", "Valid"}, {"outputPath", "valid.mp4"},
+        {"settings", QJsonObject{}}, {"status", "queued"}, {"attempts", 0},
+        {"error", ""}
+    };
+    const QList<QJsonObject> malformedEntries{
+        QJsonObject{{"id", "fractional"}, {"outputPath", "x.mp4"},
+                    {"attempts", 1.5}},
+        QJsonObject{{"id", "string-attempts"}, {"outputPath", "x.mp4"},
+                    {"attempts", "2"}},
+        QJsonObject{{"id", "array-settings"}, {"outputPath", "x.mp4"},
+                    {"settings", QJsonArray{}}},
+        QJsonObject{{"id", "numeric-status"}, {"outputPath", "x.mp4"},
+                    {"status", 7}},
+        QJsonObject{{"id", "numeric-error"}, {"outputPath", "x.mp4"},
+                    {"error", 7}}
+    };
+    for (const QJsonObject &malformed : malformedEntries) {
+        ExportQueue guarded;
+        assert(guarded.enqueue("Keep", "keep.mp4") == 0);
+        assert(!guarded.restore(QJsonArray{validEntry, malformed}, &error));
+        assert(!error.isEmpty());
+        assert(guarded.jobs().size() == 1);
+        assert(guarded.jobs().first().outputPath == QStringLiteral("keep.mp4"));
+    }
     return 0;
 }
