@@ -7,6 +7,7 @@
 int main()
 {
     using KadrisExportProgress::toPermille;
+    using KadrisExportProgress::toPermilleForMicroseconds;
     using KadrisExportProgress::parseTimestampMicroseconds;
     assert(toPermille(0, 1000) == 0);
     assert(toPermille(-1, 1000) == 0);
@@ -19,6 +20,16 @@ int main()
                       std::numeric_limits<std::int64_t>::max()) == 1);
     assert(toPermille(std::numeric_limits<std::int64_t>::max(), 1) == 999);
     assert(toPermille(1, std::numeric_limits<std::int64_t>::max()) == 0);
+
+    // Both export paths share the same microsecond-based progress calculation.
+    assert(toPermilleForMicroseconds(0, 1000000) == 0);
+    assert(toPermilleForMicroseconds(-1, 1000000) == 0);
+    assert(toPermilleForMicroseconds(500000, 1000000) == 500);
+    assert(toPermilleForMicroseconds(1000000, 1000000) == 999);
+    assert(toPermilleForMicroseconds(1, 0) == 0);
+    assert(toPermilleForMicroseconds(
+        std::numeric_limits<std::int64_t>::max(),
+        std::numeric_limits<std::int64_t>::max()) == 999);
 
     assert(parseTimestampMicroseconds("00:00:01.5") == 1500000);
     assert(parseTimestampMicroseconds("01:02:03.123456") == 3723123456LL);
