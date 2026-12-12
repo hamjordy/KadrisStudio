@@ -95,7 +95,7 @@ ExportQueueDialog::ExportQueueDialog(ExportQueue &queue, const QJsonObject &jobS
         const QString destination = m_queue.jobs().at(index).outputPath;
         const auto answer = QMessageBox::question(
             this, queueText("Cancel selected export"),
-            queueText("Cancel this pending export?\n%1").arg(destination),
+            QString("%1\n%2").arg(queueText("Cancel this pending export?"), destination),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if (answer == QMessageBox::Yes) m_queue.cancelPending(index);
         refresh();
