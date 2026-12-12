@@ -109,8 +109,15 @@ bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
 
     const QJsonObject root = document.object();
     const QJsonObject format = root.value("format").toObject();
+    const QJsonValue durationValue = format.value("duration");
     bool durationOk = false;
-    const double duration = format.value("duration").toString().toDouble(&durationOk);
+    double duration = 0.0;
+    if (durationValue.isString())
+        duration = durationValue.toString().toDouble(&durationOk);
+    else if (durationValue.isDouble()) {
+        duration = durationValue.toDouble();
+        durationOk = true;
+    }
     if (!durationOk || !qIsFinite(duration) || duration <= 0.0) {
         if (error) *error = QStringLiteral("The rendered file has no valid duration.");
         return false;
