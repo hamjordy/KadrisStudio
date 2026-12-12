@@ -59,9 +59,21 @@ bool ExportQueue::finish(int index, bool succeeded, const QString &error, bool c
 
 int ExportQueue::retryFailed()
 {
+    QSet<QString> reservedDestinations;
+    for (const Job &job : m_jobs) {
+        if (job.status != Status::Queued && job.status != Status::Running)
+            continue;
+        reservedDestinations.insert(QDir::cleanPath(
+            QFileInfo(job.outputPath).absoluteFilePath()).toCaseFolded());
+    }
+
     int retried = 0;
     for (Job &job : m_jobs) {
         if (job.status != Status::Failed) continue;
+        const QString destination = QDir::cleanPath(
+            QFileInfo(job.outputPath).absoluteFilePath()).toCaseFolded();
+        if (reservedDestinations.contains(destination)) continue;
+        reservedDestinations.insert(destination);
         job.status = Status::Queued;
         job.error.clear();
         ++retried;
@@ -74,6 +86,18 @@ bool ExportQueue::retryFailed(int index)
     if (index < 0 || index >= m_jobs.size()
         || m_jobs[index].status != Status::Failed)
         return false;
+    const QString destination = QDir::cleanPath(
+        QFileInfo(m_jobs[index].outputPath).absoluteFilePath());
+    for (int i = 0; i < m_jobs.size(); ++i) {
+        if (i == index) continue;
+        const Job &other = m_jobs.at(i);
+        if (other.status != Status::Queued && other.status != Status::Running)
+            continue;
+        const QString otherDestination = QDir::cleanPath(
+            QFileInfo(other.outputPath).absoluteFilePath());
+        if (QString::compare(destination, otherDestination, Qt::CaseInsensitive) == 0)
+            return false;
+    }
     m_jobs[index].status = Status::Queued;
     m_jobs[index].error.clear();
     return true;
