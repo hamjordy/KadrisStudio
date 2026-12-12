@@ -6,8 +6,9 @@
 namespace ProjectMediaPaths {
 inline QString toStoredPath(const QString &projectFilePath, const QString &mediaPath)
 {
-    if (mediaPath.isEmpty() || !QFileInfo(mediaPath).isAbsolute())
-        return QDir::fromNativeSeparators(mediaPath);
+    if (mediaPath.isEmpty()) return {};
+    if (!QFileInfo(mediaPath).isAbsolute())
+        return QDir::fromNativeSeparators(QDir::cleanPath(mediaPath));
     return QDir::fromNativeSeparators(
         QFileInfo(projectFilePath).absoluteDir().relativeFilePath(mediaPath));
 }
