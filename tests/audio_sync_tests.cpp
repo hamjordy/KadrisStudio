@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <vector>
 
 int main()
@@ -71,5 +72,36 @@ int main()
     const auto outOfRange = KadrisAudioSync::estimateOffset(
         reference, delayed, sampleRate, 100);
     assert(!outOfRange.valid);
+
+    // Non-integral sample-rate decimation must retain millisecond accuracy.
+    constexpr int fractionalSampleRate = 44100;
+    constexpr int fractionalDelaySamples = 11025; // 250 ms
+    std::vector<float> fractionalReference(44100);
+    state = 0x87654321u;
+    for (float &sample : fractionalReference) {
+        state = state * 1664525u + 1013904223u;
+        sample = static_cast<float>((state >> 8) & 0xffffu) / 32768.0f - 1.0f;
+    }
+    std::vector<float> fractionalDelayed(fractionalReference.size(), 0.0f);
+    for (std::size_t i = 0; i + fractionalDelaySamples < fractionalReference.size(); ++i)
+        fractionalDelayed[i + fractionalDelaySamples] = fractionalReference[i];
+    const auto fractional = KadrisAudioSync::estimateOffset(
+        fractionalReference, fractionalDelayed, fractionalSampleRate, 1000);
+    assert(fractional.valid);
+    assert(std::abs(fractional.offsetMs - 250) <= 2);
+
+    // Reject non-finite PCM instead of producing a misleading correlation.
+    auto invalidPcm = reference;
+    invalidPcm[invalidPcm.size() / 2] = std::numeric_limits<float>::quiet_NaN();
+    assert(!KadrisAudioSync::estimateOffset(
+        invalidPcm, delayed, sampleRate).valid);
+    invalidPcm = reference;
+    invalidPcm[invalidPcm.size() / 2] = std::numeric_limits<float>::infinity();
+    assert(!KadrisAudioSync::estimateOffset(
+        reference, invalidPcm, sampleRate).valid);
+
+    assert(!KadrisAudioSync::estimateOffset(
+        reference, delayed, sampleRate, 1000,
+        std::numeric_limits<double>::quiet_NaN()).valid);
     return 0;
 }
