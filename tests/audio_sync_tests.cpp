@@ -105,7 +105,7 @@ int main()
 
     // Non-integral sample-rate decimation must retain millisecond accuracy.
     constexpr int fractionalSampleRate = 44100;
-    constexpr int fractionalDelaySamples = 11000; // 250 decimated samples at 44-sample stride
+    constexpr int fractionalDelaySamples = 11000; // approximately 249 ms at a 45-sample stride
     std::vector<float> fractionalReference(44100);
     state = 0x87654321u;
     for (float &sample : fractionalReference) {
@@ -123,11 +123,11 @@ int main()
     // High-frequency energy must not dominate the reduced-rate signal.
     // Hold each deterministic timing value for one decimation block so the
     // low-frequency reference remains well-defined after block averaging.
-    constexpr int filteredDelaySamples = 4400; // 100 decimated blocks
+    constexpr int filteredDelaySamples = 4500; // 100 decimated blocks
     std::vector<float> mixedTone(132300);
     unsigned int filterState = 0xabcdef01u;
     for (std::size_t i = 0; i < mixedTone.size(); ++i) {
-        if (i % 44 == 0)
+        if (i % 45 == 0)
             filterState = filterState * 1664525u + 1013904223u;
         const double timingSignal =
             static_cast<double>((filterState >> 8) & 0xffffu) / 32768.0 - 1.0;
@@ -142,12 +142,11 @@ int main()
     const auto filteredTone = KadrisAudioSync::estimateOffset(
         mixedTone, delayedMixedTone, fractionalSampleRate, 500);
     assert(filteredTone.valid);
-    assert(std::abs(filteredTone.offsetMs - 99) <= 2);
+    assert(std::abs(filteredTone.offsetMs - 102) <= 2);
 
-    // The search range at 500 ms maps to 501 analysis samples at 44.1 kHz.
-    // Verify that the exact positive and negative boundaries are both tested,
-    // even though they do not lie on the zero-anchored 2-sample coarse grid.
-    constexpr int boundaryDelaySamples = 501 * 44;
+    // The 500 ms search boundary maps to 490 analysis samples at 980 Hz.
+    // Verify that both exact boundaries are tested despite the 2-sample grid.
+    constexpr int boundaryDelaySamples = 490 * 45;
     std::vector<float> boundaryDelayed(mixedTone.size(), 0.0f);
     std::vector<float> boundaryAdvanced(mixedTone.size(), 0.0f);
     for (std::size_t i = 0; i + boundaryDelaySamples < mixedTone.size(); ++i) {
