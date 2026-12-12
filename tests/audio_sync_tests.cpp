@@ -114,6 +114,25 @@ int main()
     assert(filteredTone.valid);
     assert(std::abs(filteredTone.offsetMs - 99) <= 2);
 
+    // The search range at 500 ms maps to 501 analysis samples at 44.1 kHz.
+    // Verify that the exact positive and negative boundaries are both tested,
+    // even though they do not lie on the zero-anchored 2-sample coarse grid.
+    constexpr int boundaryDelaySamples = 501 * 44;
+    std::vector<float> boundaryDelayed(mixedTone.size(), 0.0f);
+    std::vector<float> boundaryAdvanced(mixedTone.size(), 0.0f);
+    for (std::size_t i = 0; i + boundaryDelaySamples < mixedTone.size(); ++i) {
+        boundaryDelayed[i + boundaryDelaySamples] = mixedTone[i];
+        boundaryAdvanced[i] = mixedTone[i + boundaryDelaySamples];
+    }
+    const auto positiveBoundary = KadrisAudioSync::estimateOffset(
+        mixedTone, boundaryDelayed, fractionalSampleRate, 500);
+    assert(positiveBoundary.valid);
+    assert(std::abs(positiveBoundary.offsetMs - 500) <= 1);
+    const auto negativeBoundary = KadrisAudioSync::estimateOffset(
+        mixedTone, boundaryAdvanced, fractionalSampleRate, 500);
+    assert(negativeBoundary.valid);
+    assert(std::abs(negativeBoundary.offsetMs + 500) <= 1);
+
     // Reject non-finite PCM instead of producing a misleading correlation.
     auto invalidPcm = reference;
     invalidPcm[invalidPcm.size() / 2] = std::numeric_limits<float>::quiet_NaN();
