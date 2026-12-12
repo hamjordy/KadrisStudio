@@ -54,7 +54,8 @@ inline CorrelationResult estimateOffset(
         || minimumConfidence < 0.0 || minimumConfidence > 1.0)
         return result;
 
-    const int stride = std::max(1, sampleRate / 1000);
+    // Ceiling division guarantees the reduced rate never exceeds 1 kHz.
+    const int stride = 1 + (sampleRate - 1) / 1000;
     const int analysisRate = sampleRate / stride;
     if (analysisRate <= 0) return result;
 
@@ -140,7 +141,7 @@ inline CorrelationResult estimateOffset(
 
     // Anchor the coarse search grid at zero so even/odd maxLag values do
     // not cause valid integer lags to be skipped (e.g. a 100-sample delay
-    // when maxLag is 501 and coarseStep is 2).
+    // when maxLag is odd and coarseStep is 2).
     const long long firstCoarseLag = -(maxLag / coarseStep) * coarseStep;
     for (long long lag = firstCoarseLag; lag <= maxLag; lag += coarseStep)
         considerLag(lag);
