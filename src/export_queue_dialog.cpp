@@ -149,12 +149,12 @@ void ExportQueueDialog::refresh()
         .arg(queueText("Succeeded")).arg(succeeded)
         .arg(queueText("Failed")).arg(failed)
         .arg(queueText("Cancelled")).arg(cancelled));
+    const int selectedIndex = m_jobs->currentIndex().row();
     m_retryButton->setEnabled(failed > 0);
     m_retrySelectedButton->setEnabled(selectedIndex >= 0
         && selectedIndex < jobs.size()
         && jobs.at(selectedIndex).status == ExportQueue::Status::Failed);
     m_cancelPendingButton->setEnabled(queued > 0);
-    const int selectedIndex = m_jobs->currentIndex().row();
     m_cancelSelectedButton->setEnabled(selectedIndex >= 0
         && selectedIndex < jobs.size()
         && jobs.at(selectedIndex).status == ExportQueue::Status::Queued);
