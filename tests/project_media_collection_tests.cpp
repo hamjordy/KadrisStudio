@@ -32,7 +32,21 @@ int main()
     assert(QFileInfo::exists(mapping.value(QFileInfo(sourceA).canonicalFilePath())));
     assert(QFileInfo::exists(mapping.value(QFileInfo(sourceB).canonicalFilePath())));
     assert(QFileInfo(mapping.value(QFileInfo(sourceA).canonicalFilePath())).fileName()
-        != QFileInfo(mapping.value(QFileInfo(sourceB).canonicalFilePath())).fileName());
+        == QStringLiteral("clip.mp4"));
+    assert(QFileInfo(mapping.value(QFileInfo(sourceB).canonicalFilePath())).fileName()
+        == QStringLiteral("clip (2).mp4"));
+
+    // Input order and repeated references must not change the chosen filenames.
+    QHash<QString, QString> reversedMapping;
+    QStringList reversedMissing;
+    QString reversedError;
+    assert(ProjectMediaCollection::copyReferencedMedia(
+        {sourceB, sourceA, sourceB}, temp.filePath("Project/Reversed"),
+        &reversedMapping, &reversedMissing, &reversedError));
+    assert(QFileInfo(reversedMapping.value(QFileInfo(sourceA).canonicalFilePath())).fileName()
+        == QStringLiteral("clip.mp4"));
+    assert(QFileInfo(reversedMapping.value(QFileInfo(sourceB).canonicalFilePath())).fileName()
+        == QStringLiteral("clip (2).mp4"));
 
     const QString missingPath = temp.filePath("not-found.mov");
     assert(!ProjectMediaCollection::copyReferencedMedia(
