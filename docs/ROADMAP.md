@@ -53,7 +53,7 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [ ] FFmpeg integration with documented licensing/build choices
 - [x] Sequence export and export presets
 - [x] Batch export queue state engine: ordered jobs, one active render, retry failed items, cancel pending items, and restore interrupted renders from saved queue data
-- [ ] Batch export queue UI and end-to-end FFmpeg orchestration
+- [x] Batch export queue UI and FFmpeg orchestration (queue dialog, progress, cancellation, retry, and persisted queue state)
 - [x] Verify completed MP4 output before replacing an existing export; render to a temporary file so cancellation/failure preserves the previous export
 - [ ] Render retry and recovery after interrupted renders
 
