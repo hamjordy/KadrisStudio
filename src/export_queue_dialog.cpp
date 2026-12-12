@@ -217,7 +217,15 @@ void ExportQueueDialog::addDestination()
 
 void ExportQueueDialog::retryFailed()
 {
-    m_queue.retryFailed();
+    const int failedBefore = m_queue.count(ExportQueue::Status::Failed);
+    const int retried = m_queue.retryFailed();
+    const int skipped = failedBefore - retried;
+    if (skipped > 0) {
+        QMessageBox::information(
+            this, queueText("Some exports were not retried"),
+            queueText("%1 failed export(s) could not be retried because their destinations are already reserved by queued or running exports.")
+                .arg(skipped));
+    }
     refresh();
 }
 
