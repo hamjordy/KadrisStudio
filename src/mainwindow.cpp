@@ -11,6 +11,7 @@
 #include "project_media_paths.h"
 #include "project_media_collection.h"
 #include "ffmpeg_export.h"
+#include "export_progress.h"
 #include "export_queue_dialog.h"
 #include "export_queue_runner.h"
 
@@ -6458,14 +6459,8 @@ void MainWindow::exportVideo()
                 }
 
                 if (renderedUs >= 0) {
-                    // Use a wide floating-point ratio: both millisecond-to-
-                    // microsecond conversion and renderedUs * 1000 can overflow
-                    // qint64 for unusually long timelines or FFmpeg timestamps.
-                    const long double totalUs =
-                        static_cast<long double>(qMax<qint64>(1, totalDurationMs)) * 1000.0L;
-                    const long double ratio =
-                        static_cast<long double>(renderedUs) * 1000.0L / totalUs;
-                    const int value = static_cast<int>(std::clamp(ratio, 0.0L, 999.0L));
+                    const int value =
+                        KadrisExportProgress::toPermille(renderedUs, totalDurationMs);
                     progress->setValue(value);
                     progress->setLabelText(
                         tr("Rendering your timeline to MP4… %1%").arg(value / 10.0, 0, 'f', 1));
