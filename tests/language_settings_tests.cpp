@@ -52,6 +52,9 @@ int main()
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel selected")) == QStringLiteral("Selectie annuleren"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Retry selected")) == QStringLiteral("Selectie opnieuw proberen"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Retry selected")) == QStringLiteral("Retry selected"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Retry unavailable")) == QStringLiteral("Opnieuw proberen niet mogelijk"));
+    assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("This export cannot be retried because another queued or running export uses the same destination. Choose a different destination.")) == QStringLiteral("Deze export kan niet opnieuw worden geprobeerd omdat een andere export in de wachtrij staat of wordt uitgevoerd met dezelfde bestemming. Kies een andere bestemming."));
+    assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Retry unavailable")) == QStringLiteral("Retry unavailable"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel selected export")) == QStringLiteral("Geselecteerde export annuleren"));
     assert(KadrisLanguage::uiText(QStringLiteral("nl"), QStringLiteral("Cancel this pending export?\n%1")).arg(QStringLiteral("video.mp4")) == QStringLiteral("Deze openstaande export annuleren?\nvideo.mp4"));
     assert(KadrisLanguage::uiText(QStringLiteral("en"), QStringLiteral("Cancel selected")) == QStringLiteral("Cancel selected"));
