@@ -13,7 +13,7 @@ int main()
     assert(toPermille(1000000, 1000) == 999);
     assert(toPermille(2000000, 1000) == 999);
     assert(toPermille(1000000, 0) == 999);
-    assert(toPermille(1, -1) == 0);
+    assert(toPermille(1, -1) == 1); // invalid duration falls back to 1 ms
     assert(toPermille(std::numeric_limits<std::int64_t>::max(),
                       std::numeric_limits<std::int64_t>::max()) == 0);
     assert(toPermille(std::numeric_limits<std::int64_t>::max(), 1) == 999);
