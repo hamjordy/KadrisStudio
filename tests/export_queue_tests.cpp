@@ -15,6 +15,9 @@ int main()
         {"audioSampleRateHz", 48000}}) == 1);
     assert(queue.enqueue("Web", "web.mp4") == 2);
     assert(queue.enqueue("Invalid", "") == -1);
+    // Do not allow two queued jobs to silently overwrite the same Windows destination.
+    assert(queue.enqueue("Duplicate", "FULL-HD.mp4") == -1);
+    assert(queue.enqueue("Same normalized path", "./full-hd.mp4") == -1);
 
     const int first = queue.startNext();
     assert(first == 0);
