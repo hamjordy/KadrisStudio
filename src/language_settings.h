@@ -79,6 +79,8 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Add MP4 destination...")) return QStringLiteral("MP4-bestemming toevoegen...");
     if (source == QStringLiteral("Retry failed")) return QStringLiteral("Mislukte opnieuw proberen");
     if (source == QStringLiteral("Retry selected")) return QStringLiteral("Selectie opnieuw proberen");
+    if (source == QStringLiteral("Retry unavailable")) return QStringLiteral("Opnieuw proberen niet mogelijk");
+    if (source == QStringLiteral("This export cannot be retried because another queued or running export uses the same destination. Choose a different destination.")) return QStringLiteral("Deze export kan niet opnieuw worden geprobeerd omdat een andere export in de wachtrij staat of wordt uitgevoerd met dezelfde bestemming. Kies een andere bestemming.");
     if (source == QStringLiteral("Cancel pending")) return QStringLiteral("Openstaande annuleren");
     if (source == QStringLiteral("Cancel selected")) return QStringLiteral("Selectie annuleren");
     if (source == QStringLiteral("Cancel selected export")) return QStringLiteral("Geselecteerde export annuleren");
