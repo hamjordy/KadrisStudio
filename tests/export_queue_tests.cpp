@@ -65,6 +65,17 @@ int main()
     assert(restored.count(ExportQueue::Status::Succeeded) == 2);
     assert(restored.count(ExportQueue::Status::Cancelled) == 2);
 
+    // Cleanup must not shift the active job index while a render is running.
+    assert(restored.enqueue("Cleanup test", "cleanup.mp4") == 3);
+    const int activeForCleanup = restored.startNext();
+    assert(activeForCleanup == 3);
+    assert(restored.clearFinished() == 0);
+    assert(restored.jobs().size() == 4);
+    assert(restored.finish(activeForCleanup, true));
+    assert(restored.clearFinished() == 3);
+    assert(restored.jobs().size() == 1);
+    assert(restored.jobs().first().status == ExportQueue::Status::Queued);
+
     ExportQueue invalid;
     assert(!invalid.restore(QJsonArray{QJsonObject{{"id", "duplicate"}}}, &error));
     assert(!error.isEmpty());
