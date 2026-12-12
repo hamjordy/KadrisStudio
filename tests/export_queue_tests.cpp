@@ -62,6 +62,25 @@ int main()
     assert(restored.jobs().at(2).error.isEmpty());
     assert(restored.retryFailed() == 0);
     assert(restored.cancelPending() == 0);
+
+    // A single queued export can be cancelled without removing or shifting queue entries.
+    ExportQueue individualCancel;
+    assert(individualCancel.enqueue("First", "first.mp4") == 0);
+    assert(individualCancel.enqueue("Second", "second.mp4") == 1);
+    assert(individualCancel.enqueue("Third", "third.mp4") == 2);
+    assert(!individualCancel.cancelPending(-1));
+    assert(!individualCancel.cancelPending(3));
+    assert(individualCancel.cancelPending(1));
+    assert(!individualCancel.cancelPending(1));
+    assert(individualCancel.jobs().size() == 3);
+    assert(individualCancel.jobs().at(0).status == ExportQueue::Status::Queued);
+    assert(individualCancel.jobs().at(1).status == ExportQueue::Status::Cancelled);
+    assert(individualCancel.jobs().at(2).status == ExportQueue::Status::Queued);
+    const int firstAfterCancel = individualCancel.startNext();
+    assert(firstAfterCancel == 0);
+    assert(individualCancel.finish(firstAfterCancel, true));
+    assert(individualCancel.startNext() == 2);
+    assert(individualCancel.finish(2, true));
     assert(restored.count(ExportQueue::Status::Succeeded) == 2);
     assert(restored.count(ExportQueue::Status::Cancelled) == 2);
 
