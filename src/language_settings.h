@@ -81,7 +81,7 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Cancel pending")) return QStringLiteral("Openstaande annuleren");
     if (source == QStringLiteral("Cancel selected")) return QStringLiteral("Selectie annuleren");
     if (source == QStringLiteral("Cancel selected export")) return QStringLiteral("Geselecteerde export annuleren");
-    if (source == QStringLiteral("Cancel this pending export?\\n%1")) return QStringLiteral("Deze openstaande export annuleren?\\n%1");
+    if (source == QStringLiteral("Cancel this pending export?\n%1")) return QStringLiteral("Deze openstaande export annuleren?\n%1");
     if (source == QStringLiteral("Cancel pending exports")) return QStringLiteral("Exportopdrachten annuleren");
     if (source == QStringLiteral("Cancel all %1 pending export(s)?")) return QStringLiteral("Alle %1 openstaande exportopdrachten annuleren?");
     if (source == QStringLiteral("Clear finished")) return QStringLiteral("Afgeronde wissen");
@@ -442,7 +442,7 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("None")) return QStringLiteral("Geen");
     if (source == QStringLiteral("Collect Project Media")) return QStringLiteral("Projectmedia verzamelen");
     if (source == QStringLiteral("Save this project before collecting its media?")) return QStringLiteral("Sla dit project op voordat je de media verzamelt?");
-    if (source == QStringLiteral("Copy every available media file used by this project into:\\n%1\\n\\nThe project references will then be updated and the project saved.")) return QStringLiteral("Kopieer alle beschikbare mediabestanden van dit project naar:\\n%1\\n\\nDe projectverwijzingen worden daarna bijgewerkt en het project wordt opgeslagen.");
+    if (source == QStringLiteral("Copy every available media file used by this project into:\n%1\n\nThe project references will then be updated and the project saved.")) return QStringLiteral("Kopieer alle beschikbare mediabestanden van dit project naar:\n%1\n\nDe projectverwijzingen worden daarna bijgewerkt en het project wordt opgeslagen.");
     if (source == QStringLiteral("Missing files")) return QStringLiteral("Ontbrekende bestanden");
     if (source == QStringLiteral("Media was copied, but the project could not be saved. Save the project to keep the new references.")) return QStringLiteral("De media is gekopieerd, maar het project kon niet worden opgeslagen. Sla het project op om de nieuwe verwijzingen te bewaren.");
     if (source == QStringLiteral("Collected %1 unique media file(s) into the project Media folder")) return QStringLiteral("%1 unieke mediabestand(en) verzameld in de mediamap van het project");
