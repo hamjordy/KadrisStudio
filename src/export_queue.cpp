@@ -186,6 +186,9 @@ bool ExportQueue::restore(const QJsonArray &data, QString *error)
             return false;
         }
         if (job.status == Status::Queued) {
+            // Restored pending jobs have not failed in the current session.
+            // Do not display a stale error from an earlier interrupted attempt.
+            job.error.clear();
             const QString destination = QDir::cleanPath(
                 QFileInfo(job.outputPath).absoluteFilePath()).toCaseFolded();
             if (reservedDestinations.contains(destination)) {
