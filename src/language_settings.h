@@ -80,6 +80,8 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Retry failed")) return QStringLiteral("Mislukte opnieuw proberen");
     if (source == QStringLiteral("Retry selected")) return QStringLiteral("Selectie opnieuw proberen");
     if (source == QStringLiteral("Retry unavailable")) return QStringLiteral("Opnieuw proberen niet mogelijk");
+    if (source == QStringLiteral("Some exports were not retried")) return QStringLiteral("Sommige exports zijn niet opnieuw geprobeerd");
+    if (source == QStringLiteral("%1 failed export(s) could not be retried because their destinations are already reserved by queued or running exports.")) return QStringLiteral("%1 mislukte export(s) konden niet opnieuw worden geprobeerd omdat hun bestemmingen al gereserveerd zijn door exports in de wachtrij of die worden uitgevoerd.");
     if (source == QStringLiteral("This export cannot be retried because another queued or running export uses the same destination. Choose a different destination.")) return QStringLiteral("Deze export kan niet opnieuw worden geprobeerd omdat een andere export in de wachtrij staat of wordt uitgevoerd met dezelfde bestemming. Kies een andere bestemming.");
     if (source == QStringLiteral("Cancel pending")) return QStringLiteral("Openstaande annuleren");
     if (source == QStringLiteral("Cancel selected")) return QStringLiteral("Selectie annuleren");
