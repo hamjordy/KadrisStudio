@@ -6441,18 +6441,9 @@ void MainWindow::exportVideo()
                     renderedUs = line.mid(QStringLiteral("out_time_us=").size()).toLongLong(&ok);
                     if (!ok) renderedUs = -1;
                 } else if (line.startsWith("out_time=")) {
-                    const QRegularExpression timePattern(
-                        R"(^out_time=(\d+):(\d{2}):(\d{2})\.(\d+)$)");
-                    const auto match = timePattern.match(line);
-                    if (match.hasMatch()) {
-                        const qint64 hours = match.captured(1).toLongLong();
-                        const qint64 minutes = match.captured(2).toLongLong();
-                        const qint64 seconds = match.captured(3).toLongLong();
-                        QString fraction = match.captured(4).left(6);
-                        while (fraction.size() < 6) fraction += QLatin1Char('0');
-                        renderedUs = ((hours * 60 + minutes) * 60 + seconds) * 1000000
-                            + fraction.toLongLong();
-                    }
+                    const std::string timestamp =
+                        line.mid(QStringLiteral("out_time=").size()).toStdString();
+                    renderedUs = KadrisExportProgress::parseTimestampMicroseconds(timestamp);
                 } else if (line == "progress=end") {
                     progress->setValue(1000);
                     progress->setLabelText(tr("Rendering your timeline to MP4… 100%"));
