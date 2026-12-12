@@ -2,6 +2,7 @@
 
 #include <QUuid>
 #include <QSet>
+#include <QtMath>
 
 int ExportQueue::enqueue(const QString &label, const QString &outputPath,
                          const QJsonObject &settings)
@@ -123,12 +124,24 @@ bool ExportQueue::restore(const QJsonArray &data, QString *error)
         job.id = item.value("id").toString();
         job.label = item.value("label").toString();
         job.outputPath = item.value("outputPath").toString();
-        job.settings = item.value("settings").toObject();
-        job.attempts = item.value("attempts").toInt(0);
-        job.error = item.value("error").toString();
-        const QString status = item.value("status").toString("queued");
+        const QJsonValue settingsValue = item.value("settings");
+        const QJsonValue attemptsValue = item.value("attempts");
+        const QJsonValue statusValue = item.value("status");
+        const QJsonValue errorValue = item.value("error");
+        job.settings = settingsValue.toObject();
+        job.attempts = attemptsValue.toInt(0);
+        job.error = errorValue.toString();
+        const QString status = statusValue.toString("queued");
+        const bool attemptsValid = !attemptsValue.isUndefined()
+            ? attemptsValue.isDouble() && attemptsValue.toDouble() >= 0.0
+                && attemptsValue.toDouble() <= 2147483647.0
+                && qFloor(attemptsValue.toDouble()) == attemptsValue.toDouble()
+            : true;
         if (job.id.isEmpty() || ids.contains(job.id) || job.outputPath.trimmed().isEmpty()
-            || job.attempts < 0) {
+            || !attemptsValid
+            || (!settingsValue.isUndefined() && !settingsValue.isObject())
+            || (!statusValue.isUndefined() && !statusValue.isString())
+            || (!errorValue.isUndefined() && !errorValue.isString())) {
             if (error) *error = QStringLiteral("An export queue entry has invalid or duplicate data.");
             return false;
         }
