@@ -69,6 +69,16 @@ int ExportQueue::retryFailed()
     return retried;
 }
 
+bool ExportQueue::retryFailed(int index)
+{
+    if (index < 0 || index >= m_jobs.size()
+        || m_jobs[index].status != Status::Failed)
+        return false;
+    m_jobs[index].status = Status::Queued;
+    m_jobs[index].error.clear();
+    return true;
+}
+
 int ExportQueue::cancelPending()
 {
     int cancelled = 0;
