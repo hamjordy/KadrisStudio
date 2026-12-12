@@ -79,6 +79,14 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Add MP4 destination...")) return QStringLiteral("MP4-bestemming toevoegen...");
     if (source == QStringLiteral("Retry failed")) return QStringLiteral("Mislukte opnieuw proberen");
     if (source == QStringLiteral("Cancel pending")) return QStringLiteral("Openstaande annuleren");
+    if (source == QStringLiteral("Clear finished")) return QStringLiteral("Afgeronde wissen");
+    if (source == QStringLiteral("Destination already queued")) return QStringLiteral("Bestemming staat al in de wachtrij");
+    if (source == QStringLiteral("An export to this destination is already queued or running. Choose a different file.")) return QStringLiteral("Er staat al een export naar deze bestemming in de wachtrij of deze wordt uitgevoerd. Kies een ander bestand.");
+    if (source == QStringLiteral("Balanced (Full HD)")) return QStringLiteral("Gebalanceerd (Full HD)");
+    if (source == QStringLiteral("Web (HD)")) return QStringLiteral("Web (HD)");
+    if (source == QStringLiteral("Archive (4K)")) return QStringLiteral("Archief (4K)");
+    if (source == ("Choose the export profile for this queue item:")) return QStringLiteral("Kies het exportprofiel voor deze wachtrijopdracht:");
+    if (source == QStringLiteral("Queue Export Settings")) return QStringLiteral("Instellingen exportwachtrij");
     if (source == QStringLiteral("Cancel active export")) return QStringLiteral("Actieve export annuleren");
     if (source == QStringLiteral("Close")) return QStringLiteral("Sluiten");
     if (source == QStringLiteral("Output file")) return QStringLiteral("Uitvoerbestand");
