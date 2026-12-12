@@ -79,6 +79,9 @@ inline QString uiText(const QString &language, const QString &source)
     if (source == QStringLiteral("Add MP4 destination...")) return QStringLiteral("MP4-bestemming toevoegen...");
     if (source == QStringLiteral("Retry failed")) return QStringLiteral("Mislukte opnieuw proberen");
     if (source == QStringLiteral("Cancel pending")) return QStringLiteral("Openstaande annuleren");
+    if (source == QStringLiteral("Cancel selected")) return QStringLiteral("Selectie annuleren");
+    if (source == QStringLiteral("Cancel selected export")) return QStringLiteral("Geselecteerde export annuleren");
+    if (source == QStringLiteral("Cancel this pending export?\\n%1")) return QStringLiteral("Deze openstaande export annuleren?\\n%1");
     if (source == QStringLiteral("Cancel pending exports")) return QStringLiteral("Exportopdrachten annuleren");
     if (source == QStringLiteral("Cancel all %1 pending export(s)?")) return QStringLiteral("Alle %1 openstaande exportopdrachten annuleren?");
     if (source == QStringLiteral("Clear finished")) return QStringLiteral("Afgeronde wissen");
