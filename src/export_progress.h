@@ -4,7 +4,9 @@
 #include <charconv>
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace KadrisExportProgress {
 
@@ -119,6 +121,25 @@ inline std::int64_t parseTimestampMicroseconds(std::string_view value) noexcept
      if (line.substr(0, timestampPrefix.size()) == timestampPrefix)
          return parseTimestampMicroseconds(line.substr(timestampPrefix.size()));
      return -1;
+ }
+
+
+ // Consume arbitrarily split QProcess/stdout chunks without parsing a partial
+ // key or value. A malformed oversized line is discarded to bound memory use.
+ inline void appendProgressChunk(std::string &buffer, std::string_view chunk,
+                                 std::vector<std::int64_t> &timestamps)
+ {
+     buffer.append(chunk.data(), chunk.size());
+     std::size_t newline = std::string::npos;
+     while ((newline = buffer.find('\\n')) != std::string::npos) {
+         std::string_view line(buffer.data(), newline);
+         if (!line.empty() && line.back() == '\\r') line.remove_suffix(1);
+         const auto timestamp = parseProgressTimeMicroseconds(line);
+         if (timestamp >= 0) timestamps.push_back(timestamp);
+         buffer.erase(0, newline + 1);
+     }
+     constexpr std::size_t maximumPartialLine = 4096;
+     if (buffer.size() > maximumPartialLine) buffer.clear();
  }
 
 } // namespace KadrisExportProgress
