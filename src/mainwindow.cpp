@@ -4748,8 +4748,11 @@ bool MainWindow::createProjectBackup(const QString &path)
             KadrisProject::backupFileName(projectInfo.completeBaseName(),
                                           timestamp, collisionIndex));
     }
-    if (!QFile::copy(path, backupPath)) {
-        statusBar()->showMessage(uiText("Could not create a backup of the existing project — save cancelled"), 8000);
+    QString backupError;
+    if (!KadrisProject::copyFileAtomically(path, backupPath, &backupError)) {
+        statusBar()->showMessage(
+            uiText("Could not create a backup of the existing project — save cancelled")
+                + (backupError.isEmpty() ? QString() : ": " + backupError), 8000);
         return false;
     }
 
