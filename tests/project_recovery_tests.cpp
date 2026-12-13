@@ -150,6 +150,23 @@ int main()
         assert(savedFile.write(QJsonDocument(savedProject).toJson()) > 0);
         assert(savedFile.commit());
     }
+    // A real project backup must remain a parseable Kadris document,
+    // not merely a byte-for-byte copy of arbitrary file contents.
+    const QString validBackupPath = recoveryDirectory.filePath("session.backup.kadris");
+    QString validBackupError;
+    assert(KadrisProject::copyFileAtomically(
+        projectPath, validBackupPath, &validBackupError));
+    assert(validBackupError.isEmpty());
+    QFile validBackupInput(validBackupPath);
+    assert(validBackupInput.open(QIODevice::ReadOnly));
+    QJsonObject reopenedBackup;
+    QString backupParseError;
+    assert(KadrisProject::parseDocument(
+        validBackupInput.readAll(), &reopenedBackup, &backupParseError));
+    assert(backupParseError.isEmpty());
+    assert(reopenedBackup == savedProject);
+    validBackupInput.close();
+
     const QDateTime projectTime = QFileInfo(projectPath).lastModified();
     {
         QSaveFile recoveryFile(recoveryPath);
