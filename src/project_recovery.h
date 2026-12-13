@@ -1,7 +1,10 @@
 #pragma once
 
+#include "project_format.h"
+
 #include <QDateTime>
 #include <QFile>
+#include <QJsonObject>
 #include <QSaveFile>
 #include <QStringList>
 
@@ -51,6 +54,28 @@ inline bool copyFileAtomically(const QString &sourcePath,
     return true;
 }
 
+
+// Validate an autosave before offering it as a recovery candidate.
+// A newer but corrupt file must not trigger a misleading recovery prompt.
+inline bool isValidProjectDocumentFile(const QString &path,
+                                       QString *error = nullptr)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    const QByteArray data = file.readAll();
+    if (file.error() != QFileDevice::NoError) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    QJsonObject document;
+    if (!parseDocument(data, &document, error))
+        return false;
+    if (error) error->clear();
+    return true;
+}
 
 // A recovery snapshot is eligible only when it exists and is strictly newer
 // than the saved project. Equal timestamps must not trigger a recovery prompt.
