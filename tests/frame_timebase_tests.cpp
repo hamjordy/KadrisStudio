@@ -26,6 +26,17 @@ int main()
     assert(ntscFilm.frameToMilliseconds(60) == 1001);
     assert(ntscFilm.millisecondsToFrame(1001) == 60);
 
+    // Playback correction windows must cover two frames at every supported rate.
+    assert(film.frameWindowMilliseconds(2) == 84);
+    assert(pal.frameWindowMilliseconds(2) == 80);
+    assert(ntsc.frameWindowMilliseconds(2) == 67);
+    assert(ntscFilm.frameWindowMilliseconds(2) == 34);
+    assert(pal.frameWindowMilliseconds(0) == 0);
+    assert(pal.frameWindowMilliseconds(-1) == 0);
+    assert(extreme.frameWindowMilliseconds(
+        std::numeric_limits<std::int64_t>::max())
+        == std::numeric_limits<std::int64_t>::max());
+
     // Verify frame-to-time-to-frame round trips over long ranges, including
     // fractional NTSC rates where rounded millisecond values alternate.
     for (const FrameTimebase *timebase : {&film, &pal, &ntsc, &ntscFilm}) {
