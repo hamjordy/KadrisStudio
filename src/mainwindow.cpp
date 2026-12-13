@@ -4475,6 +4475,11 @@ void MainWindow::recoverUntitledProject()
 {
     const QString recoveryPath = untitledRecoveryPath();
     if (!QFileInfo::exists(recoveryPath)) return;
+    if (!KadrisProject::isValidProjectDocumentFile(recoveryPath)) {
+        statusBar()->showMessage(
+            uiText("The unsaved-session recovery file is invalid; the file was preserved."), 7000);
+        return;
+    }
 
     const auto choice = QMessageBox::question(this, uiText("Recover Unsaved Session"),
         uiText("KadrisStudio found an autosaved session that was never saved as a project. Recover it?"),
@@ -4507,14 +4512,17 @@ void MainWindow::openRecoveryCenter()
     QStringList kinds;
     QStringList originals;
     const QString untitledPath = untitledRecoveryPath();
-    if (QFileInfo::exists(untitledPath)) {
+    if (QFileInfo::exists(untitledPath)
+        && KadrisProject::isValidProjectDocumentFile(untitledPath)) {
         recoveryPaths.append(untitledPath);
         descriptions.append("Unsaved session");
         kinds.append("untitled");
         originals.append(QString());
     }
-    if (!m_projectPath.isEmpty() && QFileInfo::exists(m_projectPath + ".autosave")) {
-        recoveryPaths.append(m_projectPath + ".autosave");
+    const QString projectAutosavePath = m_projectPath + ".autosave";
+    if (!m_projectPath.isEmpty() && QFileInfo::exists(projectAutosavePath)
+        && KadrisProject::isValidProjectDocumentFile(projectAutosavePath)) {
+        recoveryPaths.append(projectAutosavePath);
         descriptions.append(QFileInfo(m_projectPath).fileName());
         kinds.append("project");
         originals.append(m_projectPath);
@@ -4527,6 +4535,8 @@ void MainWindow::openRecoveryCenter()
         const QFileInfoList backups = projectDirectory.entryInfoList(
             QStringList{pattern}, QDir::Files, QDir::Time);
         for (const QFileInfo &backup : backups) {
+            if (!KadrisProject::isValidProjectDocumentFile(backup.absoluteFilePath()))
+                continue;
             recoveryPaths.append(backup.absoluteFilePath());
             descriptions.append("Backup — " + projectInfo.fileName());
             kinds.append("backup");
