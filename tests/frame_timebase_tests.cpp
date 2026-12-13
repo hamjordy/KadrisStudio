@@ -33,9 +33,6 @@ int main()
     assert(ntscFilm.frameWindowMilliseconds(2) == 34);
     assert(pal.frameWindowMilliseconds(0) == 0);
     assert(pal.frameWindowMilliseconds(-1) == 0);
-    assert(extreme.frameWindowMilliseconds(
-        std::numeric_limits<std::int64_t>::max())
-        == std::numeric_limits<std::int64_t>::max());
 
     // Verify frame-to-time-to-frame round trips over long ranges, including
     // fractional NTSC rates where rounded millisecond values alternate.
@@ -50,6 +47,9 @@ int main()
     assert(ntsc.snapMilliseconds(-1) == 0);
 
     const FrameTimebase extreme(1, 1);
+    assert(extreme.frameWindowMilliseconds(
+        std::numeric_limits<std::int64_t>::max())
+        == std::numeric_limits<std::int64_t>::max());
     assert(extreme.frameToMilliseconds(
         std::numeric_limits<std::int64_t>::max())
         == std::numeric_limits<std::int64_t>::max());
