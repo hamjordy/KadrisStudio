@@ -5825,7 +5825,14 @@ void MainWindow::syncVideoTracks()
                         + qRound64(qMax<qint64>(0, m_sequencePositionMs - clip.timelineStartMs)
                             * clip.playbackRate));
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
-                        if (qAbs(player->position() - source) > 500) player->setPosition(source);
+                        // Keep active video decoders aligned within two sequence frames.
+                        // A fixed 500 ms window can leave visible drift at common frame rates.
+                        const qint64 videoSyncToleranceMs = qMax<qint64>(1,
+                            (2000LL * m_sequenceFpsDenominator
+                                + m_sequenceFpsNumerator - 1) / m_sequenceFpsNumerator);
+                        if (TimelineWidget::absoluteTimeDifference(
+                                player->position(), source) > videoSyncToleranceMs)
+                            player->setPosition(source);
                     } else {
                         player->setPosition(source);
                         player->play();
@@ -6060,7 +6067,10 @@ void MainWindow::syncAudioTracks()
                         continue;
                     }
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
-                        if (qAbs(player->position() - sourcePosition) > 300)
+                        // Correct audible drift sooner than the former 300 ms threshold,
+                        // while avoiding seeks for small decoder-clock variations.
+                        if (TimelineWidget::absoluteTimeDifference(
+                                player->position(), sourcePosition) > 100)
                             player->setPosition(sourcePosition);
                     } else {
                         player->setPosition(qMax<qint64>(0, sourcePosition));
