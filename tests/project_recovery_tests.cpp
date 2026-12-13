@@ -168,6 +168,24 @@ int main()
     validBackupInput.close();
 
     assert(KadrisProject::isValidProjectDocumentFile(projectPath));
+
+    // A malformed in-memory document must never replace a valid project on disk.
+    QJsonObject malformedProject = savedProject;
+    malformedProject.insert("format", "not-a-kadris-project");
+    QString atomicSaveError;
+    assert(!KadrisProject::writeDocumentAtomically(
+        projectPath, malformedProject, &atomicSaveError));
+    assert(!atomicSaveError.isEmpty());
+    QFile preservedProjectInput(projectPath);
+    assert(preservedProjectInput.open(QIODevice::ReadOnly));
+    QJsonObject preservedProject;
+    QString preservedProjectError;
+    assert(KadrisProject::parseDocument(
+        preservedProjectInput.readAll(), &preservedProject, &preservedProjectError));
+    assert(preservedProjectError.isEmpty());
+    assert(preservedProject == savedProject);
+    preservedProjectInput.close();
+
     const QDateTime projectTime = QFileInfo(projectPath).lastModified();
     {
         QSaveFile recoveryFile(recoveryPath);
