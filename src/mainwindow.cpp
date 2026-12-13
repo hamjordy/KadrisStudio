@@ -8,6 +8,7 @@
 #include "timelinewidget.h"
 #include "programmonitorwidget.h"
 #include "frame_timebase.h"
+#include "playback_time.h"
 #include "project_media_paths.h"
 #include "project_media_collection.h"
 #include "ffmpeg_export.h"
@@ -5821,9 +5822,9 @@ void MainWindow::syncVideoTracks()
                 if (m_waitingForVideoTrack[slot]) {
                     handleVideoTrackStatus(slot);
                 } else if (!m_failedVideoTrack[slot]) {
-                    const qint64 source = qMax<qint64>(0, clip.sourceInMs
-                        + qRound64(qMax<qint64>(0, m_sequencePositionMs - clip.timelineStartMs)
-                            * clip.playbackRate));
+                    const qint64 source = kadrisSourcePositionMilliseconds(
+                        clip.sourceInMs, m_sequencePositionMs,
+                        clip.timelineStartMs, clip.playbackRate);
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
                         // Keep active video decoders aligned within two sequence frames.
                         // A fixed 500 ms window can leave visible drift at common frame rates.
@@ -6051,9 +6052,9 @@ void MainWindow::syncAudioTracks()
                 }
 
                 const TimelineWidget::ClipInfo &clip = candidates.at(overlapSlot);
-                const qint64 sourcePosition = clip.sourceInMs
-                    + static_cast<qint64>((m_sequencePositionMs
-                        - clip.timelineStartMs) * clip.playbackRate);
+                const qint64 sourcePosition = kadrisSourcePositionMilliseconds(
+                    clip.sourceInMs, m_sequencePositionMs,
+                    clip.timelineStartMs, clip.playbackRate);
                 if (clip.id == m_activeAudioClipIds[slot]) {
                     player->setPlaybackRate(clip.playbackRate);
                     if (m_waitingForAudioTrack[slot]) {
@@ -6122,8 +6123,9 @@ void MainWindow::handleAudioTrackStatus(int slot)
             }
         }
         if (!found) { m_waitingForAudioTrack[slot] = false; return; }
-        const qint64 sourcePosition = clip.sourceInMs
-            + static_cast<qint64>((m_sequencePositionMs - clip.timelineStartMs) * clip.playbackRate);
+        const qint64 sourcePosition = kadrisSourcePositionMilliseconds(
+                            clip.sourceInMs, m_sequencePositionMs,
+                            clip.timelineStartMs, clip.playbackRate);
         if (player->duration() > 0 && sourcePosition >= player->duration()) {
             m_waitingForAudioTrack[slot] = false; m_failedAudioTrack[slot] = true; return;
         }
