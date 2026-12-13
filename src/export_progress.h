@@ -131,9 +131,9 @@ inline std::int64_t parseTimestampMicroseconds(std::string_view value) noexcept
  {
      buffer.append(chunk.data(), chunk.size());
      std::size_t newline = std::string::npos;
-     while ((newline = buffer.find('\\n')) != std::string::npos) {
+     while ((newline = buffer.find('\n')) != std::string::npos) {
          std::string_view line(buffer.data(), newline);
-         if (!line.empty() && line.back() == '\\r') line.remove_suffix(1);
+         if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
          const auto timestamp = parseProgressTimeMicroseconds(line);
          if (timestamp >= 0) timestamps.push_back(timestamp);
          buffer.erase(0, newline + 1);
