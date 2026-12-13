@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
+#include <string>
 
 class QProcess;
 
@@ -32,5 +33,5 @@ private:
     bool m_cancelRequested = false;
     qint64 m_totalDurationUs = 0;
     int m_lastProgressPermille = -1;
-    QString m_progressBuffer;
+    std::string m_progressBuffer;
 };
