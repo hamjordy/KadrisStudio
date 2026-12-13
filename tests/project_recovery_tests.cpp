@@ -167,6 +167,7 @@ int main()
     assert(reopenedBackup == savedProject);
     validBackupInput.close();
 
+    assert(KadrisProject::isValidProjectDocumentFile(projectPath));
     const QDateTime projectTime = QFileInfo(projectPath).lastModified();
     {
         QSaveFile recoveryFile(recoveryPath);
@@ -216,6 +217,7 @@ int main()
     QString corruptError;
     assert(!KadrisProject::parseDocument(
         corruptInput.readAll(), &rejectedRecovery, &corruptError));
+    assert(!KadrisProject::isValidProjectDocumentFile(corruptRecoveryPath));
     assert(!corruptError.isEmpty());
     // Failed recovery parsing must not replace the in-memory project state.
     assert(rejectedRecovery == savedProject);
