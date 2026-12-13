@@ -5827,9 +5827,9 @@ void MainWindow::syncVideoTracks()
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
                         // Keep active video decoders aligned within two sequence frames.
                         // A fixed 500 ms window can leave visible drift at common frame rates.
-                        const qint64 videoSyncToleranceMs = qMax<qint64>(1,
-                            (2000LL * m_sequenceFpsDenominator
-                                + m_sequenceFpsNumerator - 1) / m_sequenceFpsNumerator);
+                        const qint64 videoSyncToleranceMs =
+                            FrameTimebase(m_sequenceFpsNumerator,
+                                m_sequenceFpsDenominator).frameWindowMilliseconds(2);
                         if (TimelineWidget::absoluteTimeDifference(
                                 player->position(), source) > videoSyncToleranceMs)
                             player->setPosition(source);
