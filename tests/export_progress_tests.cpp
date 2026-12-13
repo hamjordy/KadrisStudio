@@ -9,6 +9,7 @@ int main()
     using KadrisExportProgress::toPermille;
     using KadrisExportProgress::toPermilleForMicroseconds;
     using KadrisExportProgress::parseTimestampMicroseconds;
+    using KadrisExportProgress::parseProgressTimeMicroseconds;
     assert(toPermille(0, 1000) == 0);
     assert(toPermille(-1, 1000) == 0);
     assert(toPermille(500000, 1000) == 500);
@@ -49,5 +50,15 @@ int main()
            == std::numeric_limits<std::int64_t>::max());
     assert(parseTimestampMicroseconds("999999999999999999999:00:00.0")
            == -1); // unrepresentable hour field is rejected
+
+    // The queue renderer accepts both modern and legacy FFmpeg progress keys.
+    assert(parseProgressTimeMicroseconds("out_time_us=1500000") == 1500000);
+    assert(parseProgressTimeMicroseconds("out_time_ms=1500000") == 1500000);
+    assert(parseProgressTimeMicroseconds("out_time=00:00:01.500000") == 1500000);
+    assert(parseProgressTimeMicroseconds("out_time_us=0") == 0);
+    assert(parseProgressTimeMicroseconds("out_time_us=-1") == -1);
+    assert(parseProgressTimeMicroseconds("out_time_ms=12x") == -1);
+    assert(parseProgressTimeMicroseconds("out_time=bad") == -1);
+    assert(parseProgressTimeMicroseconds("progress=end") == -1);
     return 0;
 }
