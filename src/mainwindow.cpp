@@ -4363,7 +4363,8 @@ void MainWindow::openProject()
     const QString recoveryPath = path + ".autosave";
     const QFileInfo originalInfo(path);
     const QFileInfo recoveryInfo(recoveryPath);
-    const bool recoveryAvailable = KadrisProject::isRecoveryNewer(
+    const bool recoveryValid = KadrisProject::isValidProjectDocumentFile(recoveryPath);
+    const bool recoveryAvailable = recoveryValid && KadrisProject::isRecoveryNewer(
         recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
     if (recoveryAvailable) {
         const auto choice = QMessageBox::question(this, uiText("Recover Project"),
@@ -4404,7 +4405,8 @@ void MainWindow::openRecentProject(const QString &path)
     const QString recoveryPath = path + ".autosave";
     const QFileInfo originalInfo(path);
     const QFileInfo recoveryInfo(recoveryPath);
-    const bool recoveryAvailable = KadrisProject::isRecoveryNewer(
+    const bool recoveryValid = KadrisProject::isValidProjectDocumentFile(recoveryPath);
+    const bool recoveryAvailable = recoveryValid && KadrisProject::isRecoveryNewer(
         recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
     if (recoveryAvailable) {
         const auto choice = QMessageBox::question(this, "Recover Project",
