@@ -9,7 +9,6 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QProcess>
-#include <QRegularExpression>
 #include <QUuid>
 #include <limits>
 #include <QtMath>
@@ -116,18 +115,14 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     m_cancelRequested = false;
     m_process = new QProcess(this);
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
-        static const QRegularExpression timePattern(
-            QStringLiteral(R"(^out_time_us=(\d+)$)"));
         m_progressBuffer += QString::fromLocal8Bit(m_process->readAllStandardOutput());
         qsizetype newline = -1;
         while ((newline = m_progressBuffer.indexOf(QLatin1Char('\n'))) >= 0) {
             const QString line = m_progressBuffer.left(newline).trimmed();
             m_progressBuffer.remove(0, newline + 1);
-            const auto match = timePattern.match(line);
-            if (!match.hasMatch()) continue;
-            bool ok = false;
-            const qint64 renderedUs = match.captured(1).toLongLong(&ok);
-            if (!ok || renderedUs < 0 || m_totalDurationUs <= 0) continue;
+            const qint64 renderedUs = KadrisExportProgress::parseProgressTimeMicroseconds(
+                line.toStdString());
+            if (renderedUs < 0 || m_totalDurationUs <= 0) continue;
             const int permille =
                 KadrisExportProgress::toPermilleForMicroseconds(
                     renderedUs, m_totalDurationUs);
