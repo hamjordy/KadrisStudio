@@ -3798,8 +3798,9 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 return;
             }
         }
-        m_playheadMs = timeAt(pos.x());
-        emit playheadChanged(m_playheadMs);
+        // Mouse positioning must use the same frame-accurate snapping path
+        // as keyboard navigation and external playhead updates.
+        setPlayheadMs(timeAt(pos.x()), true);
 
         if (index >= 0) {
             const int clickedId = m_clips.at(index).id;
