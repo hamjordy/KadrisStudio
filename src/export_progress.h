@@ -98,4 +98,27 @@ inline std::int64_t parseTimestampMicroseconds(std::string_view value) noexcept
     return wholeSeconds * 1000000 + micros;
 }
 
+
+ // Accept the timestamp keys emitted by different FFmpeg builds. The legacy
+ // out_time_ms field is also expressed in microseconds despite its name.
+ inline std::int64_t parseProgressTimeMicroseconds(std::string_view line) noexcept
+ {
+     constexpr std::string_view microsecondsPrefix = "out_time_us=";
+     constexpr std::string_view legacyPrefix = "out_time_ms=";
+     constexpr std::string_view timestampPrefix = "out_time=";
+     for (const std::string_view prefix : {microsecondsPrefix, legacyPrefix}) {
+         if (line.substr(0, prefix.size()) != prefix) continue;
+         const auto value = line.substr(prefix.size());
+         if (value.empty()) return -1;
+         std::int64_t parsed = -1;
+         const auto result = std::from_chars(
+             value.data(), value.data() + value.size(), parsed);
+         return result.ec == std::errc{} && result.ptr == value.data() + value.size()
+             && parsed >= 0 ? parsed : -1;
+     }
+     if (line.substr(0, timestampPrefix.size()) == timestampPrefix)
+         return parseTimestampMicroseconds(line.substr(timestampPrefix.size()));
+     return -1;
+ }
+
 } // namespace KadrisExportProgress
