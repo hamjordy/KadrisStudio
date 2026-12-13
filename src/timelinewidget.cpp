@@ -4193,14 +4193,28 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const qint64 nextTime = qMin(
             m_timebase.snapMilliseconds(requestedTime), lastFrameTime);
         auto moveFrame = [&](auto &frames) {
-            for (auto &frame : frames) {
-                if (frame.timeMs == m_dragKeyframeTimeMs) {
-                    frame.timeMs = nextTime;
-                    m_dragKeyframeTimeMs = nextTime;
-                    std::sort(frames.begin(), frames.end(),
-                        [](const auto &a, const auto &b) { return a.timeMs < b.timeMs; });
-                    return true;
-                }
+            const qint64 frameStep = qMax<qint64>(1, frameDurationMs());
+            for (int frameIndex = 0; frameIndex < frames.size(); ++frameIndex) {
+                auto &frame = frames[frameIndex];
+                if (frame.timeMs != m_dragKeyframeTimeMs) continue;
+
+                // Preserve a one-frame gap so dragging cannot stack two
+                // animation points at the same time or reverse their order.
+                qint64 earliestTime = 0;
+                qint64 latestTime = keyframeClip.durationMs;
+                if (frameIndex > 0)
+                    earliestTime = frames.at(frameIndex - 1).timeMs + frameStep;
+                if (frameIndex + 1 < frames.size())
+                    latestTime = frames.at(frameIndex + 1).timeMs - frameStep;
+                const qint64 safeTime = earliestTime <= latestTime
+                    ? qBound(earliestTime, nextTime, latestTime)
+                    : frame.timeMs;
+
+                frame.timeMs = safeTime;
+                m_dragKeyframeTimeMs = safeTime;
+                std::sort(frames.begin(), frames.end(),
+                    [](const auto &a, const auto &b) { return a.timeMs < b.timeMs; });
+                return true;
             }
             return false;
         };
