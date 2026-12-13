@@ -38,6 +38,22 @@ int main()
     assert(KadrisProject::backupPathsToPrune(backups, 0) == backups);
     assert(KadrisProject::backupPathsToPrune({}, 10).isEmpty());
 
+    // Retention must keep the ten newest backups when a long editing session
+    // has accumulated more than the configured maximum.
+    QStringList longBackupHistory;
+    for (int hour = 0; hour < 12; ++hour) {
+        longBackupHistory.append(QString("project.backup-20261130-%1-000.kadris")
+            .arg(90000 + hour * 10000, 6, 10, QLatin1Char('0')));
+    }
+    const QStringList expiredBackups =
+        KadrisProject::backupPathsToPrune(longBackupHistory, 10);
+    assert(expiredBackups.size() == 2);
+    assert(expiredBackups.at(0) == longBackupHistory.at(0));
+    assert(expiredBackups.at(1) == longBackupHistory.at(1));
+    assert(KadrisProject::backupPathsToPrune(longBackupHistory, 12).isEmpty());
+    assert(KadrisProject::backupPathsToPrune(longBackupHistory, -1)
+           == longBackupHistory);
+
     const QString backupTimestamp = "20261212-073300-123";
     assert(KadrisProject::backupFileName("project", backupTimestamp)
            == "project.backup-20261212-073300-123.kadris");
