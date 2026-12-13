@@ -97,6 +97,33 @@ int main()
         assert(preservedFile.readAll() == backupPayload);
     }
 
+    // An empty source is still a valid project snapshot: it must atomically
+    // replace stale destination bytes with a zero-length file.
+    const QString emptySourcePath = backupCopyDirectory.filePath("empty.kadris");
+    {
+        QFile emptySource(emptySourcePath);
+        assert(emptySource.open(QIODevice::WriteOnly));
+    }
+    backupCopyError = "stale error";
+    assert(KadrisProject::copyFileAtomically(
+        emptySourcePath, backupDestinationPath, &backupCopyError));
+    assert(backupCopyError.isEmpty());
+    {
+        QFile emptyCopy(backupDestinationPath);
+        assert(emptyCopy.open(QIODevice::ReadOnly));
+        assert(emptyCopy.size() == 0);
+        assert(emptyCopy.readAll().isEmpty());
+    }
+    assert(!KadrisProject::copyFileAtomically(
+        backupCopyDirectory.filePath("missing.kadris"),
+        backupDestinationPath, &backupCopyError));
+    assert(!backupCopyError.isEmpty());
+    {
+        QFile stillEmpty(backupDestinationPath);
+        assert(stillEmpty.open(QIODevice::ReadOnly));
+        assert(stillEmpty.size() == 0);
+    }
+
 
     // Exercise the on-disk recovery lifecycle: an autosave survives the
     // simulated process boundary, is recognized as newer, can be reopened,
