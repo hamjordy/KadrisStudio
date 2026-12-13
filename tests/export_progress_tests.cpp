@@ -3,6 +3,8 @@
 #include <cassert>
 #include <cstdint>
 #include <limits>
+#include <string>
+#include <vector>
 
 int main()
 {
@@ -60,5 +62,26 @@ int main()
     assert(parseProgressTimeMicroseconds("out_time_ms=12x") == -1);
     assert(parseProgressTimeMicroseconds("out_time=bad") == -1);
     assert(parseProgressTimeMicroseconds("progress=end") == -1);
+
+    // FFmpeg output can arrive in arbitrary chunks, including inside a key or value.
+    std::string partialBuffer;
+    std::vector<std::int64_t> streamedTimes;
+    KadrisExportProgress::appendProgressChunk(
+        partialBuffer, "out_time_us=15", streamedTimes);
+    assert(streamedTimes.empty());
+    assert(partialBuffer == "out_time_us=15");
+    KadrisExportProgress::appendProgressChunk(
+        partialBuffer, "00000\\r\\nout_time=00:00:02.", streamedTimes);
+    assert((streamedTimes == std::vector<std::int64_t>{1500000}));
+    assert(partialBuffer == "out_time=00:00:02.");
+    KadrisExportProgress::appendProgressChunk(
+        partialBuffer, "250000\\nprogress=end\\n", streamedTimes);
+    assert((streamedTimes == std::vector<std::int64_t>{1500000, 2250000}));
+    assert(partialBuffer.empty());
+
+    // An unterminated corrupt record must not grow the buffer indefinitely.
+    KadrisExportProgress::appendProgressChunk(
+        partialBuffer, std::string(4097, 'x'), streamedTimes);
+    assert(partialBuffer.empty());
     return 0;
 }
