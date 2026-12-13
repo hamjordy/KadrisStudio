@@ -92,6 +92,11 @@ if(BUILD_TESTING)
     target_include_directories(frame-timebase-tests PRIVATE src)
     add_test(NAME frame-timebase-tests COMMAND frame-timebase-tests)
 
+    add_executable(playback-time-tests tests/playback_time_tests.cpp)
+    target_include_directories(playback-time-tests PRIVATE src)
+    target_compile_options(playback-time-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+    add_test(NAME playback-time-tests COMMAND playback-time-tests)
+
     add_executable(project-format-tests tests/project_format_tests.cpp)
     target_include_directories(project-format-tests PRIVATE src)
     target_link_libraries(project-format-tests PRIVATE Qt6::Widgets)
