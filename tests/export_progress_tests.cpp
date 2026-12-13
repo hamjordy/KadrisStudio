@@ -71,11 +71,11 @@ int main()
     assert(streamedTimes.empty());
     assert(partialBuffer == "out_time_us=15");
     KadrisExportProgress::appendProgressChunk(
-        partialBuffer, "00000\\r\\nout_time=00:00:02.", streamedTimes);
+        partialBuffer, "00000\r\nout_time=00:00:02.", streamedTimes);
     assert((streamedTimes == std::vector<std::int64_t>{1500000}));
     assert(partialBuffer == "out_time=00:00:02.");
     KadrisExportProgress::appendProgressChunk(
-        partialBuffer, "250000\\nprogress=end\\n", streamedTimes);
+        partialBuffer, "250000\nprogress=end\n", streamedTimes);
     assert((streamedTimes == std::vector<std::int64_t>{1500000, 2250000}));
     assert(partialBuffer.empty());
 
