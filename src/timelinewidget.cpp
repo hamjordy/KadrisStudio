@@ -4179,9 +4179,19 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
         const int usableWidth = qMax(1, bounds.width() - 8);
         const double relative = qBound(0.0,
             static_cast<double>(pos.x() - (bounds.left() + 4)) / usableWidth, 1.0);
-        const qint64 nextTime = m_timebase.snapMilliseconds(
-            qBound<qint64>(0, qRound64(relative * keyframeClip.durationMs),
-                           keyframeClip.durationMs));
+        const qint64 requestedTime = qBound<qint64>(
+            0, qRound64(relative * keyframeClip.durationMs),
+            keyframeClip.durationMs);
+        // Keep dragged keyframes on a real frame boundary without allowing
+        // rounding to push the final keyframe beyond the clip's duration.
+        qint64 lastFrame = m_timebase.millisecondsToFrame(keyframeClip.durationMs);
+        qint64 lastFrameTime = m_timebase.frameToMilliseconds(lastFrame);
+        if (lastFrameTime > keyframeClip.durationMs && lastFrame > 0) {
+            --lastFrame;
+            lastFrameTime = m_timebase.frameToMilliseconds(lastFrame);
+        }
+        const qint64 nextTime = qMin(
+            m_timebase.snapMilliseconds(requestedTime), lastFrameTime);
         auto moveFrame = [&](auto &frames) {
             for (auto &frame : frames) {
                 if (frame.timeMs == m_dragKeyframeTimeMs) {
