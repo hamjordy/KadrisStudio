@@ -62,6 +62,41 @@ int main()
     assert(KadrisProject::backupFileName("project", backupTimestamp, 12)
            == "project.backup-20261212-073300-123-12.kadris");
 
+    // Atomic backup copies must reproduce the complete project and must not
+    // disturb an existing destination when the source cannot be opened.
+    QTemporaryDir backupCopyDirectory;
+    assert(backupCopyDirectory.isValid());
+    const QString backupSourcePath = backupCopyDirectory.filePath("source.kadris");
+    const QString backupDestinationPath = backupCopyDirectory.filePath("backup.kadris");
+    QByteArray backupPayload(2 * 1024 * 1024 + 37, 'K');
+    {
+        QFile sourceFile(backupSourcePath);
+        assert(sourceFile.open(QIODevice::WriteOnly));
+        assert(sourceFile.write(backupPayload) == backupPayload.size());
+    }
+    {
+        QFile destinationFile(backupDestinationPath);
+        assert(destinationFile.open(QIODevice::WriteOnly));
+        assert(destinationFile.write("old backup") == 10);
+    }
+    QString backupCopyError;
+    assert(KadrisProject::copyFileAtomically(
+        backupSourcePath, backupDestinationPath, &backupCopyError));
+    assert(backupCopyError.isEmpty());
+    {
+        QFile copiedFile(backupDestinationPath);
+        assert(copiedFile.open(QIODevice::ReadOnly));
+        assert(copiedFile.readAll() == backupPayload);
+    }
+    assert(!KadrisProject::copyFileAtomically(
+        backupCopyDirectory.filePath("missing.kadris"),
+        backupDestinationPath, &backupCopyError));
+    {
+        QFile preservedFile(backupDestinationPath);
+        assert(preservedFile.open(QIODevice::ReadOnly));
+        assert(preservedFile.readAll() == backupPayload);
+    }
+
 
     // Exercise the on-disk recovery lifecycle: an autosave survives the
     // simulated process boundary, is recognized as newer, can be reopened,
