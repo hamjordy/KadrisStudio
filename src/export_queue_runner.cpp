@@ -115,14 +115,14 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     m_cancelRequested = false;
     m_process = new QProcess(this);
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
-        m_progressBuffer += QString::fromLocal8Bit(m_process->readAllStandardOutput());
-        qsizetype newline = -1;
-        while ((newline = m_progressBuffer.indexOf(QLatin1Char('\n'))) >= 0) {
-            const QString line = m_progressBuffer.left(newline).trimmed();
-            m_progressBuffer.remove(0, newline + 1);
-            const qint64 renderedUs = KadrisExportProgress::parseProgressTimeMicroseconds(
-                line.toStdString());
-            if (renderedUs < 0 || m_totalDurationUs <= 0) continue;
+        const QByteArray chunk = m_process->readAllStandardOutput();
+        std::vector<std::int64_t> timestamps;
+        KadrisExportProgress::appendProgressChunk(
+            m_progressBuffer, std::string_view(chunk.constData(),
+                                               static_cast<std::size_t>(chunk.size())),
+            timestamps);
+        for (const qint64 renderedUs : timestamps) {
+            if (m_totalDurationUs <= 0) continue;
             const int permille =
                 KadrisExportProgress::toPermilleForMicroseconds(
                     renderedUs, m_totalDurationUs);
