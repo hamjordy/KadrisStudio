@@ -17,6 +17,21 @@ public:
     std::int64_t fpsNumerator() const noexcept { return m_numerator; }
     std::int64_t fpsDenominator() const noexcept { return m_denominator; }
 
+    // Return a conservative millisecond window covering the requested number
+    // of sequence frames. Ceiling avoids a threshold shorter than the frame span.
+    std::int64_t frameWindowMilliseconds(std::int64_t frames) const noexcept
+    {
+        if (frames <= 0) return 0;
+        const long double milliseconds =
+            (static_cast<long double>(frames) * 1000.0L * m_denominator)
+            / m_numerator;
+        if (!std::isfinite(milliseconds)
+            || milliseconds >= static_cast<long double>(
+                std::numeric_limits<std::int64_t>::max()))
+            return std::numeric_limits<std::int64_t>::max();
+        return static_cast<std::int64_t>(std::ceil(milliseconds));
+    }
+
     std::int64_t frameToMilliseconds(std::int64_t frame) const noexcept
     {
         if (frame <= 0) return 0;
