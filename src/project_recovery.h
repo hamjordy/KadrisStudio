@@ -1,9 +1,56 @@
 #pragma once
 
 #include <QDateTime>
+#include <QFile>
+#include <QSaveFile>
 #include <QStringList>
 
 namespace KadrisProject {
+
+inline bool copyFileAtomically(const QString &sourcePath,
+                               const QString &destinationPath,
+                               QString *error = nullptr)
+{
+    QFile source(sourcePath);
+    if (!source.open(QIODevice::ReadOnly)) {
+        if (error) *error = source.errorString();
+        return false;
+    }
+
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly)) {
+        if (error) *error = destination.errorString();
+        return false;
+    }
+
+    QByteArray buffer;
+    while (!(buffer = source.read(1024 * 1024)).isEmpty()) {
+        qint64 written = 0;
+        while (written < buffer.size()) {
+            const qint64 count = destination.write(
+                buffer.constData() + written, buffer.size() - written);
+            if (count <= 0) {
+                if (error) *error = destination.errorString();
+                destination.cancelWriting();
+                return false;
+            }
+            written += count;
+        }
+    }
+
+    if (source.error() != QFileDevice::NoError) {
+        if (error) *error = source.errorString();
+        destination.cancelWriting();
+        return false;
+    }
+    if (!destination.commit()) {
+        if (error) *error = destination.errorString();
+        return false;
+    }
+    if (error) error->clear();
+    return true;
+}
+
 
 // A recovery snapshot is eligible only when it exists and is strictly newer
 // than the saved project. Equal timestamps must not trigger a recovery prompt.
