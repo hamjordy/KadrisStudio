@@ -9,6 +9,7 @@
 #include "programmonitorwidget.h"
 #include "frame_timebase.h"
 #include "playback_time.h"
+#include "video_frame_timing.h"
 #include "project_media_paths.h"
 #include "project_media_collection.h"
 #include "ffmpeg_export.h"
@@ -375,6 +376,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                                 == m_videoTrackPlayers[slot]->source();
                     });
                 if (activeClip == clips.cend()) return;
+
+                // Ignore delayed frames from an earlier seek on the same clip.
+                // Keep frames when the backend does not expose a presentation timestamp.
+                if (!kadrisVideoFrameMatchesPlaybackPosition(
+                        frame.startTime(), m_videoTrackPlayers[slot]->position()))
+                    return;
                 m_monitor->setFrame(slot, frame.toImage());
             });
         connect(m_videoTrackPlayers[slot], &QMediaPlayer::mediaStatusChanged, this,
