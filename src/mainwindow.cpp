@@ -5654,9 +5654,9 @@ void MainWindow::refreshPausedTimelinePreview()
             if (m_activeVideoClipIds[slot] == clip.id
                 && !m_waitingForVideoTrack[slot] && !m_failedVideoTrack[slot]) {
                 player->setPlaybackRate(clip.playbackRate);
-                const qint64 source = qMax<qint64>(0, clip.sourceInMs
-                    + qRound64(qMax<qint64>(0, m_sequencePositionMs - clip.timelineStartMs)
-                        * clip.playbackRate));
+                const qint64 source = kadrisSourcePositionMilliseconds(
+                    clip.sourceInMs, m_sequencePositionMs,
+                    clip.timelineStartMs, clip.playbackRate);
                 player->setPosition(source);
                 player->pause();
                 continue;
