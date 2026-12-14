@@ -16,7 +16,9 @@ int main()
     assert(kadrisVideoFrameMatchesPlaybackPosition(1000000, -1));
 
     // Boundary and very large values must not overflow during comparison.
-    assert(kadrisVideoFrameMatchesPlaybackPosition(
+    // Frame timestamps are microseconds while player positions are milliseconds.
+    // Even the largest timestamp therefore does not equal the largest millisecond value.
+    assert(!kadrisVideoFrameMatchesPlaybackPosition(
         std::numeric_limits<std::int64_t>::max(),
         std::numeric_limits<std::int64_t>::max(), 0));
     assert(!kadrisVideoFrameMatchesPlaybackPosition(
