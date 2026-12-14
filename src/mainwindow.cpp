@@ -341,8 +341,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     connect(m_sourceSink, &QVideoSink::videoFrameChanged, this,
         [this](const QVideoFrame &frame) {
-            if (!m_sequencePlaying && m_monitor && frame.isValid())
-                m_monitor->setFrame(0, frame.toImage());
+            if (m_sequencePlaying || !m_monitor || !frame.isValid())
+                return;
+
+            // Source-preview decoder callbacks can also arrive after a seek.
+            // Reject frames whose presentation timestamp no longer matches
+            // the source player's current position.
+            if (!kadrisVideoFrameMatchesPlaybackPosition(
+                    frame.startTime(), m_player->position()))
+                return;
+
+            m_monitor->setFrame(0, frame.toImage());
         });
 
     for (int slot = 0; slot < 9; ++slot) {
