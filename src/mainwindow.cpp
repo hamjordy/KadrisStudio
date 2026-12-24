@@ -386,10 +386,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                     });
                 if (activeClip == clips.cend()) return;
 
-                // Ignore delayed frames from an earlier seek on the same clip.
-                // Keep frames when the backend does not expose a presentation timestamp.
+                // Compare against the sequence clock, not the decoder's reported
+                // position: after a seek that position may still describe the old frame.
+                // Unknown backend timestamps remain accepted by the timing helper.
+                const qint64 expectedSourcePosition = kadrisSourcePositionMilliseconds(
+                    activeClip->sourceInMs, m_sequencePositionMs,
+                    activeClip->timelineStartMs, activeClip->playbackRate);
+                const qint64 frameToleranceMs = FrameTimebase(
+                    m_sequenceFpsNumerator, m_sequenceFpsDenominator)
+                    .frameWindowMilliseconds(2);
                 if (!kadrisVideoFrameMatchesPlaybackPosition(
-                        frame.startTime(), m_videoTrackPlayers[slot]->position()))
+                        frame.startTime(), expectedSourcePosition, frameToleranceMs))
                     return;
                 m_monitor->setFrame(slot, frame.toImage());
             });
