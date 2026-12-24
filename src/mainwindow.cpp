@@ -5664,7 +5664,9 @@ void MainWindow::refreshPausedTimelinePreview()
                 clip.greenCurve, clip.blueCurve);
             m_monitor->setTrackImageEffects(slot, clip.blur, clip.sharpen, clip.vignette);
 
+            const QUrl expectedVideoSource = QUrl::fromLocalFile(clip.path);
             if (m_activeVideoClipIds[slot] == clip.id
+                && player->source() == expectedVideoSource
                 && !m_waitingForVideoTrack[slot] && !m_failedVideoTrack[slot]) {
                 player->setPlaybackRate(clip.playbackRate);
                 const qint64 source = kadrisSourcePositionMilliseconds(
@@ -5830,7 +5832,9 @@ void MainWindow::syncVideoTracks()
                 clip.shadows, clip.midtones, clip.highlights, clip.redCurve,
                 clip.greenCurve, clip.blueCurve);
 
-            if (m_activeVideoClipIds[slot] == clip.id) {
+            const QUrl expectedVideoSource = QUrl::fromLocalFile(clip.path);
+            if (m_activeVideoClipIds[slot] == clip.id
+                && player->source() == expectedVideoSource) {
                 player->setPlaybackRate(clip.playbackRate);
                 if (m_waitingForVideoTrack[slot]) {
                     handleVideoTrackStatus(slot);
@@ -6068,7 +6072,9 @@ void MainWindow::syncAudioTracks()
                 const qint64 sourcePosition = kadrisSourcePositionMilliseconds(
                     clip.sourceInMs, m_sequencePositionMs,
                     clip.timelineStartMs, clip.playbackRate);
-                if (clip.id == m_activeAudioClipIds[slot]) {
+                const QUrl expectedAudioSource = QUrl::fromLocalFile(clip.path);
+                if (clip.id == m_activeAudioClipIds[slot]
+                    && player->source() == expectedAudioSource) {
                     player->setPlaybackRate(clip.playbackRate);
                     if (m_waitingForAudioTrack[slot]) {
                         handleAudioTrackStatus(slot);
