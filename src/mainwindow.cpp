@@ -406,6 +406,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             });
         connect(m_videoTrackPlayers[slot], &QMediaPlayer::errorOccurred, this,
             [this, slot](QMediaPlayer::Error, const QString &message) {
+                if (!m_timeline || m_activeVideoClipIds[slot] < 0) return;
+                const int parentTrack = slot / 3;
+                const int childLayer = slot % 3;
+                const auto clips = m_timeline->clipsAtTimeOnTrack(
+                    m_sequencePositionMs, parentTrack);
+                const auto active = std::find_if(clips.cbegin(), clips.cend(),
+                    [this, slot, childLayer](const TimelineWidget::ClipInfo &clip) {
+                        const int layer = clip.nestedTrack < 0 ? 0 : clip.nestedTrack;
+                        return layer == childLayer
+                            && clip.id == m_activeVideoClipIds[slot]
+                            && QUrl::fromLocalFile(clip.path)
+                                == m_videoTrackPlayers[slot]->source();
+                    });
+                if (active == clips.cend()) return;
                 m_waitingForVideoTrack[slot] = false;
                 m_failedVideoTrack[slot] = true;
                 if (m_monitor) m_monitor->clearFrame(slot);
@@ -435,6 +449,21 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             });
         connect(m_audioTrackPlayers[track], &QMediaPlayer::errorOccurred, this,
             [this, track](QMediaPlayer::Error, const QString &message) {
+                if (!m_timeline || m_activeAudioClipIds[track] < 0) return;
+                constexpr int firstAudioTrack = 3;
+                const int parentIndex = track / 4;
+                const int childLayer = (track % 4) / 2;
+                const auto clips = m_timeline->clipsAtTimeOnTrack(
+                    m_sequencePositionMs, firstAudioTrack + parentIndex);
+                const auto active = std::find_if(clips.cbegin(), clips.cend(),
+                    [this, track, childLayer](const TimelineWidget::ClipInfo &clip) {
+                        const int layer = clip.nestedTrack < 0 ? 0 : clip.nestedTrack - 3;
+                        return layer == childLayer
+                            && clip.id == m_activeAudioClipIds[track]
+                            && QUrl::fromLocalFile(clip.path)
+                                == m_audioTrackPlayers[track]->source();
+                    });
+                if (active == clips.cend()) return;
                 m_waitingForAudioTrack[track] = false;
                 m_failedAudioTrack[track] = true;
                 statusBar()->showMessage(
@@ -5904,7 +5933,8 @@ void MainWindow::handleVideoTrackStatus(int slot)
     if (!m_waitingForVideoTrack[slot]) return;
     if (status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia) {
         TimelineWidget::ClipInfo clip;
-        if (!findClip(&clip) || clip.id != m_activeVideoClipIds[slot]) {
+        if (!findClip(&clip) || clip.id != m_activeVideoClipIds[slot]
+            || QUrl::fromLocalFile(clip.path) != player->source()) {
             m_waitingForVideoTrack[slot] = false;
             return;
         }
@@ -6137,7 +6167,8 @@ void MainWindow::handleAudioTrackStatus(int slot)
         bool found = false;
         for (const auto &candidate : clips) {
             const int candidateLayer = candidate.nestedTrack < 0 ? 0 : candidate.nestedTrack - 3;
-            if (candidateLayer == childLayer && candidate.id == m_activeAudioClipIds[slot]) {
+            if (candidateLayer == childLayer && candidate.id == m_activeAudioClipIds[slot]
+                && QUrl::fromLocalFile(candidate.path) == player->source()) {
                 clip = candidate; found = true; break;
             }
         }
