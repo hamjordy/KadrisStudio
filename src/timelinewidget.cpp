@@ -278,19 +278,39 @@ int TimelineWidget::replaceMediaPath(const QString &oldPath, const QString &newP
         || !QFileInfo::exists(newPath)) return 0;
 
     int replaced = 0;
+    auto replaceNestedPaths = [&oldPath, &newPath, &replaced](
+        auto &&self, QJsonArray &nestedClips) -> void {
+        for (int i = 0; i < nestedClips.size(); ++i) {
+            if (!nestedClips.at(i).isObject()) continue;
+            QJsonObject nestedClip = nestedClips.at(i).toObject();
+            if (nestedClip.value("path").toString() == oldPath) {
+                nestedClip.insert("path", newPath);
+                ++replaced;
+            }
+            QJsonArray children = nestedClip.value("nestedClips").toArray();
+            if (!children.isEmpty()) {
+                self(self, children);
+                nestedClip.insert("nestedClips", children);
+            }
+            nestedClips.replace(i, nestedClip);
+        }
+    };
+
     for (Clip &clip : m_clips) {
-        if (clip.path != oldPath) continue;
-        clip.path = newPath;
-        clip.waveformPeaks.clear();
-        if (clip.track >= 3 && QFileInfo(newPath).suffix().compare(
-                "wav", Qt::CaseInsensitive) == 0) {
-            clip.waveformPeaks = readWaveformPeaks(newPath);
+        if (clip.path == oldPath) {
+            clip.path = newPath;
+            clip.waveformPeaks.clear();
+            if (clip.track >= 3 && QFileInfo(newPath).suffix().compare(
+                    "wav", Qt::CaseInsensitive) == 0) {
+                clip.waveformPeaks = readWaveformPeaks(newPath);
+            }
+            ++replaced;
+            if (clip.id == selectedClipId()) {
+                emit clipActivated(clip.path);
+                emit clipSelectionChanged(clip.id, clip.path, clip.track);
+            }
         }
-        ++replaced;
-        if (clip.id == selectedClipId()) {
-            emit clipActivated(clip.path);
-            emit clipSelectionChanged(clip.id, clip.path, clip.track);
-        }
+        replaceNestedPaths(replaceNestedPaths, clip.nestedClips);
     }
 
     if (replaced > 0) {
