@@ -278,7 +278,37 @@ int TimelineWidget::replaceMediaPath(const QString &oldPath, const QString &newP
         || !QFileInfo::exists(newPath)) return 0;
 
     int replaced = 0;
+    // Nested sequence contents are stored as serialized clip objects rather
+    // than entries in m_clips. Walk every nesting level so relinking a source
+    // also repairs clips inside nested and multicam sequences.
+    const auto replaceNestedPaths = [&replaced, &oldPath, &newPath](
+        const auto &self, const QJsonArray &items) -> QJsonArray {
+        QJsonArray updated;
+        for (const QJsonValue &value : items) {
+            if (!value.isObject()) {
+                updated.append(value);
+                continue;
+            }
+            QJsonObject item = value.toObject();
+            if (item.value("path").toString() == oldPath) {
+                item.insert("path", newPath);
+                ++replaced;
+            }
+            if (item.value("nestedSequence").toBool(false)) {
+                item.insert("nestedClips",
+                    self(self, item.value("nestedClips").toArray()));
+            }
+            updated.append(item);
+        }
+        return updated;
+    };
+
     for (Clip &clip : m_clips) {
+        if (clip.nestedSequence) {
+            clip.nestedClips = replaceNestedPaths(
+                replaceNestedPaths, clip.nestedClips);
+            continue;
+        }
         if (clip.path != oldPath) continue;
         clip.path = newPath;
         clip.waveformPeaks.clear();
