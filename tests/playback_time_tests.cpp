@@ -17,6 +17,14 @@ int main()
     assert(kadrisSourcePositionMilliseconds(120, 1000, 0,
         std::numeric_limits<double>::infinity()) == 120);
 
+    // Reject positions at or beyond a known media duration, but allow
+    // unknown durations while the backend is still probing the source.
+    assert(kadrisSourcePositionWithinMedia(999, 1000));
+    assert(!kadrisSourcePositionWithinMedia(1000, 1000));
+    assert(!kadrisSourcePositionWithinMedia(1001, 1000));
+    assert(kadrisSourcePositionWithinMedia(5000, 0));
+    assert(kadrisSourcePositionWithinMedia(5000, -1));
+
     // Long projects saturate instead of overflowing into negative timestamps.
     assert(kadrisSourcePositionMilliseconds(0,
         std::numeric_limits<std::int64_t>::max(), 0, 4.0)
