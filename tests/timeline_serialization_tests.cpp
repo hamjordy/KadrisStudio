@@ -599,6 +599,17 @@ int main(int argc, char **argv)
     assert(restoredInner.value("nestedSequence").toBool());
     assert(restoredInner.value("nestedClips").toArray() == nestedSaved);
     assert(restoredInner.value("nestedTrackStates").toArray() == savedNestedTrackStates);
+
+    // Relinking must reach media several levels below the top-level timeline,
+    // including nested sequences nested inside another nested sequence.
+    assert(recursiveNested.replaceMediaPath("clip-a.mp4", replacementPath) == 1);
+    const QJsonArray recursivelyRelinked = recursiveNested.toJson();
+    const QJsonArray relinkedOuterChildren =
+        recursivelyRelinked.first().toObject().value("nestedClips").toArray();
+    const QJsonArray relinkedInnerChildren =
+        relinkedOuterChildren.first().toObject().value("nestedClips").toArray();
+    assert(relinkedInnerChildren.first().toObject().value("path").toString()
+        == replacementPath);
     TimelineWidget recursivePreview;
     recursivePreview.fromJson(recursiveSaved);
     TimelineWidget::ClipInfo recursiveResolved;
