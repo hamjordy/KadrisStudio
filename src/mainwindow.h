@@ -132,6 +132,7 @@ private:
     QElapsedTimer m_sequenceClock;
     qint64 m_sequenceClockOriginMs = 0;
     bool m_sequencePlaying = false;
+    bool m_updatingPlayheadFromPlayback = false;
     qint64 m_sequencePositionMs = 0;
     QString m_lastMulticamAudioSyncReport;
     QString m_lastMulticamAudioSyncAt;
