@@ -7,6 +7,9 @@ namespace ProjectMediaPaths {
 inline QString toStoredPath(const QString &projectFilePath, const QString &mediaPath)
 {
     if (mediaPath.isEmpty()) return {};
+    // Nested sequences carry an internal URI, not a filesystem media path.
+    if (mediaPath.startsWith(QStringLiteral("nest://"), Qt::CaseInsensitive))
+        return mediaPath;
     if (!QFileInfo(mediaPath).isAbsolute())
         return QDir::fromNativeSeparators(QDir::cleanPath(mediaPath));
     return QDir::fromNativeSeparators(
@@ -15,6 +18,9 @@ inline QString toStoredPath(const QString &projectFilePath, const QString &media
 inline QString resolveStoredPath(const QString &projectFilePath, const QString &storedPath)
 {
     if (storedPath.isEmpty()) return {};
+    // Preserve internal nested-sequence identifiers when opening a project.
+    if (storedPath.startsWith(QStringLiteral("nest://"), Qt::CaseInsensitive))
+        return storedPath;
     const QString resolved = QFileInfo(storedPath).isAbsolute()
         ? storedPath : QFileInfo(projectFilePath).absoluteDir().absoluteFilePath(storedPath);
     return QDir::cleanPath(resolved);

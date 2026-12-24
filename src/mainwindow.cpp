@@ -4679,10 +4679,8 @@ void MainWindow::collectProjectMedia()
 
     QStringList referencedPaths = m_mediaPaths;
     const QJsonArray clips = m_timeline->toJson();
-    for (const QJsonValue &value : clips) {
-        const QString path = value.toObject().value("path").toString();
-        if (!path.isEmpty()) referencedPaths.append(path);
-    }
+    referencedPaths.append(
+        ProjectMediaCollection::collectReferencedMediaPaths(clips));
 
     QHash<QString, QString> pathMap;
     QStringList missingFiles;
@@ -4946,6 +4944,17 @@ bool MainWindow::readProject(const QString &path)
         }
     };
     resolveNestedMediaPaths(resolveNestedMediaPaths, timelineClips);
+
+    // Keep every timeline source visible in the media bin, even when older
+    // project files omitted it from mediaFiles. Missing entries remain visible
+    // so the user can relink them instead of silently losing the reference.
+    const QStringList timelineMediaPaths =
+        ProjectMediaCollection::collectReferencedMediaPaths(timelineClips);
+    for (const QString &mediaPath : timelineMediaPaths) {
+        if (!m_mediaPaths.contains(mediaPath))
+            addMediaPath(mediaPath);
+    }
+
     int fpsNumerator = root.value("sequenceFrameRateNumerator").toInt(25);
     int fpsDenominator = root.value("sequenceFrameRateDenominator").toInt(1);
     const bool supportedRate = (fpsDenominator == 1
