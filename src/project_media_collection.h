@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QSet>
+#include <QStringList>
 #include <QJsonArray>
 #include <QJsonObject>
 
@@ -21,8 +22,6 @@ inline void appendTimelineClipPaths(const QJsonArray &clips, QStringList *paths)
     }
 }
 }
-#include <QStringList>
-
 namespace ProjectMediaCollection {
 inline bool copyReferencedMedia(const QStringList &mediaPaths,
                                 const QString &projectFolder,
