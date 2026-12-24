@@ -14,6 +14,9 @@ int main()
     // Unknown timestamps are common on some platform multimedia backends.
     assert(kadrisVideoFrameMatchesPlaybackPosition(-1, 2000));
     assert(kadrisVideoFrameMatchesPlaybackPosition(1000000, -1));
+    // Invalid tolerances must never accept a frame, even when timestamps are unknown.
+    assert(!kadrisVideoFrameMatchesPlaybackPosition(-1, 2000, -1));
+    assert(!kadrisVideoFrameMatchesPlaybackPosition(1000000, -1, -1));
 
     // Boundary and very large values must not overflow during comparison.
     // Frame timestamps are microseconds while player positions are milliseconds.
