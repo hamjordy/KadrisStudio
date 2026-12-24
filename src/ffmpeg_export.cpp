@@ -2,6 +2,7 @@
 #include "audio_crossfade.h"
 
 #include <QFileInfo>
+#include <QDir>
 #include <QPointF>
 #include <QVector>
 #include <QRegularExpression>
@@ -238,6 +239,25 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
 
     QJsonArray renderClips;
     if (!expandNestedClips(clips, 0.0, &renderClips, error)) return false;
+
+    // Never let an export replace one of its own source files. This check is
+    // performed after nested sequences are flattened so nested media is covered.
+    const auto normalizedPath = [](const QString &path) {
+        const QFileInfo info(path);
+        const QString canonical = info.canonicalFilePath();
+        return QDir::cleanPath(canonical.isEmpty()
+            ? info.absoluteFilePath() : canonical).toCaseFolded();
+    };
+    const QString normalizedOutput = normalizedPath(outputPath);
+    for (const QJsonValue &value : renderClips) {
+        if (!value.isObject()) continue;
+        const QString sourcePath = value.toObject().value("path").toString();
+        if (!sourcePath.isEmpty()
+            && normalizedPath(sourcePath) == normalizedOutput) {
+            return fail(QStringLiteral(
+                "The export destination is also used as source media. Choose a different output file to protect the original."));
+        }
+    }
 
     struct Segment {
         int input = -1;
