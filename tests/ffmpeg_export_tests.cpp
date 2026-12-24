@@ -159,14 +159,13 @@ int main()
     assert(error.contains("source media"));
 
     // The same protection applies to media referenced only by nested sequences.
-    QJsonObject sourceNested = nested;
-    QJsonArray sourceNestedClips = sourceNested.value("nestedClips").toArray();
-    QJsonObject nestedSource = sourceNestedClips.first().toObject();
-    nestedSource.insert("path", fixture.fileName());
-    sourceNestedClips[0] = nestedSource;
-    sourceNested.insert("nestedClips", sourceNestedClips);
-    assert(!FfmpegExport::buildArguments(QJsonArray{sourceNested}, 1280, 720, 25, 1,
-                                        fixture.fileName(), &args, &error));
+    QJsonObject nestedSourceSequence{
+        {"id", 90}, {"path", "nest://90"}, {"nestedSequence", true},
+        {"timelineStartMs", 0}, {"durationMs", 2000},
+        {"nestedClips", QJsonArray{video}}
+    };
+    assert(!FfmpegExport::buildArguments(QJsonArray{nestedSourceSequence},
+        1280, 720, 25, 1, fixture.fileName(), &args, &error));
     assert(error.contains("source media"));
 
     assert(FfmpegExport::buildArguments(QJsonArray{video, audio}, 1280, 720, 25, 1,
