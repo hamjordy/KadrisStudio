@@ -96,6 +96,22 @@ int main(int argc, char **argv)
     failedSettings.insert("timeline", QJsonArray{failedClip});
     QString startError;
     progressValues.clear();
+
+    // Never allow an export to replace a source file, including media nested
+    // inside a nested-sequence snapshot.
+    assert(!runner.start(settings, source, &startError));
+    assert(startError.contains("source media"));
+    assert(QFileInfo(source).size() > 0);
+    QJsonObject nestedSourceClip{
+        {"id", 99}, {"path", "nest://99"}, {"track", 0},
+        {"timelineStartMs", 0}, {"durationMs", 15000},
+        {"nestedSequence", true}, {"nestedClips", QJsonArray{clip}}
+    };
+    QJsonObject nestedSourceSettings = settings;
+    nestedSourceSettings.insert("timeline", QJsonArray{nestedSourceClip});
+    assert(!runner.start(nestedSourceSettings, source, &startError));
+    assert(startError.contains("source media"));
+    assert(QFileInfo(source).size() > 0);
     const QString missingFolderDestination = directory.filePath(
         QStringLiteral("missing-folder/output.mp4"));
     assert(!runner.start(settings, missingFolderDestination, &startError));
