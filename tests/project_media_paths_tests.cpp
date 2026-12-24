@@ -53,6 +53,14 @@ int main()
         == QStringLiteral("Media/clip.mp4"));
     assert(ProjectMediaPaths::resolveStoredPath(movedProject, QStringLiteral("Media/clip.mp4"))
         == QDir::cleanPath(movedMedia));
+    // Virtual nested-sequence IDs must survive project save/load unchanged;
+    // resolving them as relative file paths would corrupt the sequence identity.
+    const QString nestedSequencePath = QStringLiteral("nest://9104");
+    assert(ProjectMediaPaths::toStoredPath(movedProject, nestedSequencePath)
+        == nestedSequencePath);
+    assert(ProjectMediaPaths::resolveStoredPath(movedProject, nestedSequencePath)
+        == nestedSequencePath);
+
     assert(ProjectMediaPaths::resolveStoredPath(movedProject, QString()).isEmpty());
     return 0;
 }
