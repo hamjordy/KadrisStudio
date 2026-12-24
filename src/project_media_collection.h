@@ -6,7 +6,26 @@
 #include <QHash>
 #include <QSet>
 #include <QStringList>
+#include <QJsonArray>
+#include <QJsonObject>
 
+namespace ProjectMediaCollection {
+inline void appendTimelineClipPaths(const QJsonArray &clips, QStringList *paths)
+{
+    if (!paths) return;
+    for (const QJsonValue &value : clips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        // Nested-sequence containers use virtual nest:// paths, not source media.
+        // Their real media dependencies live in nestedClips and are collected below.
+        if (!clip.value("nestedSequence").toBool()) {
+            const QString path = clip.value("path").toString();
+            if (!path.trimmed().isEmpty()) paths->append(path);
+        }
+        appendTimelineClipPaths(clip.value("nestedClips").toArray(), paths);
+    }
+}
+}
 namespace ProjectMediaCollection {
 inline bool copyReferencedMedia(const QStringList &mediaPaths,
                                 const QString &projectFolder,

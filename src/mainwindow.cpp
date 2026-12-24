@@ -4699,10 +4699,7 @@ void MainWindow::collectProjectMedia()
 
     QStringList referencedPaths = m_mediaPaths;
     const QJsonArray clips = m_timeline->toJson();
-    for (const QJsonValue &value : clips) {
-        const QString path = value.toObject().value("path").toString();
-        if (!path.isEmpty()) referencedPaths.append(path);
-    }
+    ProjectMediaCollection::appendTimelineClipPaths(clips, &referencedPaths);
 
     QHash<QString, QString> pathMap;
     QStringList missingFiles;
