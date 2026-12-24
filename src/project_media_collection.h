@@ -17,7 +17,10 @@ inline void appendNestedClipMediaPaths(const QJsonArray &clips, QStringList *pat
         if (!value.isObject()) continue;
         const QJsonObject clip = value.toObject();
         const QString path = clip.value("path").toString();
-        if (!path.isEmpty()) paths->append(path);
+        // Nested-sequence clips use an internal nest:// identifier, not a media file.
+        const bool isSequenceContainer = clip.value("nestedSequence").toBool()
+            || path.startsWith(QStringLiteral("nest://"), Qt::CaseInsensitive);
+        if (!path.isEmpty() && !isSequenceContainer) paths->append(path);
         appendNestedClipMediaPaths(clip.value("nestedClips").toArray(), paths);
     }
 }
