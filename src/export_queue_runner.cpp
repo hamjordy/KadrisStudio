@@ -13,6 +13,34 @@
 #include <limits>
 #include <QtMath>
 
+namespace {
+QString normalizedExportPath(const QString &path)
+{
+    const QFileInfo info(path);
+    const QString canonical = info.canonicalFilePath();
+    return QDir::cleanPath(canonical.isEmpty()
+        ? info.absoluteFilePath() : canonical).toCaseFolded();
+}
+
+bool outputWouldOverwriteSource(const QJsonArray &clips, const QString &outputPath)
+{
+    const QString destination = normalizedExportPath(outputPath);
+    for (const QJsonValue &value : clips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        const QString sourcePath = clip.value("path").toString();
+        if (!sourcePath.isEmpty() && QFileInfo::exists(sourcePath)
+            && normalizedExportPath(sourcePath) == destination)
+            return true;
+        const QJsonValue nested = clip.value("nestedClips");
+        if (nested.isArray()
+            && outputWouldOverwriteSource(nested.toArray(), outputPath))
+            return true;
+    }
+    return false;
+}
+} // namespace
+
 ExportQueueRunner::ExportQueueRunner(QObject *parent) : QObject(parent) {}
 
 bool ExportQueueRunner::isRunning() const
@@ -46,6 +74,13 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
         return false;
     }
     const QFileInfo outputInfo(outputPath);
+    const QJsonValue timelineValue = settings.value("timeline");
+    if (timelineValue.isArray()
+        && outputWouldOverwriteSource(timelineValue.toArray(), outputPath)) {
+        if (error) *error = QStringLiteral(
+            "The export destination is also used as source media. Choose a different output file to protect your original footage.");
+        return false;
+    }
     const QDir outputDirectory(outputInfo.absolutePath());
     const QFileInfo outputDirectoryInfo(outputDirectory.absolutePath());
     if (outputInfo.fileName().isEmpty() || (outputInfo.exists() && outputInfo.isDir())) {
