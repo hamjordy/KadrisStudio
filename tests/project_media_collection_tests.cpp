@@ -1,6 +1,8 @@
 #include "project_media_collection.h"
 
 #include <QTemporaryDir>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <cassert>
 
 int main()
@@ -20,6 +22,20 @@ int main()
     assert(fileB.open(QIODevice::WriteOnly));
     fileB.write("camera-b");
     fileB.close();
+
+    const QJsonArray nestedTimeline{
+        QJsonObject{{"path", sourceA}, {"nestedClips", QJsonArray{
+            QJsonObject{{"path", sourceB}},
+            QJsonObject{{"nestedSequence", true}, {"nestedClips", QJsonArray{
+                QJsonObject{{"path", sourceA}}
+            }}}
+        }}}
+    };
+    const QStringList nestedPaths =
+        ProjectMediaCollection::collectReferencedMediaPaths(nestedTimeline);
+    assert(nestedPaths.size() == 3);
+    assert(nestedPaths.contains(sourceA));
+    assert(nestedPaths.contains(sourceB));
 
     const QString destination = temp.filePath("Project/Media");
     QHash<QString, QString> mapping;
