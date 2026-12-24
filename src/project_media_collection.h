@@ -5,6 +5,22 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QSet>
+#include <QJsonArray>
+#include <QJsonObject>
+
+namespace ProjectMediaCollection {
+inline void appendTimelineClipPaths(const QJsonArray &clips, QStringList *paths)
+{
+    if (!paths) return;
+    for (const QJsonValue &value : clips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        const QString path = clip.value("path").toString();
+        if (!path.trimmed().isEmpty()) paths->append(path);
+        appendTimelineClipPaths(clip.value("nestedClips").toArray(), paths);
+    }
+}
+}
 #include <QStringList>
 
 namespace ProjectMediaCollection {
