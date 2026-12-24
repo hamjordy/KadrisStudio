@@ -4,6 +4,9 @@
 #include "export_progress.h"
 
 #include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonObject>
+
 
 #include <QFile>
 #include <QFileInfo>
@@ -12,6 +15,26 @@
 #include <QUuid>
 #include <limits>
 #include <QtMath>
+
+namespace {
+bool timelineContainsAudio(const QJsonArray &clips)
+{
+    for (const QJsonValue &value : clips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        if (clip.value("nestedSequence").toBool(false)) {
+            if (timelineContainsAudio(clip.value("nestedClips").toArray()))
+                return true;
+        } else {
+            const int track = clip.value("track").toInt(-1);
+            if (track >= 3 && track <= 4) return true;
+        }
+    }
+    return false;
+}
+} // namespace
+
+
 
 ExportQueueRunner::ExportQueueRunner(QObject *parent) : QObject(parent) {}
 
@@ -96,6 +119,7 @@ bool ExportQueueRunner::start(const QJsonObject &settings, const QString &output
     }
 
     m_outputPath = outputPath;
+    m_requiresAudio = timelineContainsAudio(settings.value("timeline").toArray());
     const qint64 durationMs = FfmpegExport::durationMsFromJob(settings);
     m_totalDurationUs = durationToMicroseconds(durationMs);
     m_lastProgressPermille = -1;
@@ -199,7 +223,9 @@ bool ExportQueueRunner::verifyAndInstall(QString *error)
         return false;
     }
     QString validationError;
-    if (!FfmpegExport::validateProbeOutput(verifier.readAllStandardOutput(), &validationError)) {
+    const double expectedDurationSeconds = static_cast<double>(m_totalDurationUs) / 1000000.0;
+    if (!FfmpegExport::validateProbeOutput(verifier.readAllStandardOutput(),
+            &validationError, expectedDurationSeconds, m_requiresAudio)) {
         if (error) *error = validationError;
         return false;
     }

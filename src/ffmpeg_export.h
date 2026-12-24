@@ -10,7 +10,9 @@ class FfmpegExport
 {
 public:
     // Validates ffprobe JSON for a completed render: a video stream and positive duration are required.
-    static bool validateProbeOutput(const QByteArray &data, QString *error = nullptr);
+    static bool validateProbeOutput(const QByteArray &data, QString *error = nullptr,
+                                    double expectedDurationSeconds = 0.0,
+                                    bool requireAudio = false);
     // Builds an FFmpeg command for timeline cuts and supported two-layer video Cross Dissolves.
     // Unsupported clip effects are rejected rather than silently omitted.
     // Builds a render command from an immutable export-queue job snapshot.

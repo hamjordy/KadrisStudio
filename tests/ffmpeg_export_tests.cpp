@@ -30,6 +30,22 @@ int main()
         R"({"format":{"duration":2.5},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
         &validationError));
     assert(validationError.isEmpty());
+
+    // Video-only timelines remain valid, but audio timelines must retain an audio stream.
+    assert(FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
+        &validationError, 2.5, false));
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
+        &validationError, 2.5, true));
+    assert(validationError.contains("no audio"));
+    assert(FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":1280,"height":720},{"codec_type":"audio"}]})",
+        &validationError, 2.5, true));
+    assert(!FfmpegExport::validateProbeOutput(
+        R"({"format":{"duration":"2.9"},"streams":[{"codec_type":"video","width":1280,"height":720}]})",
+        &validationError, 2.5, false));
+    assert(validationError.contains("duration does not match"));
     assert(!FfmpegExport::validateProbeOutput(
         R"({"format":{"duration":"2.5"},"streams":[{"codec_type":"video","width":0,"height":720}]})",
         &validationError));

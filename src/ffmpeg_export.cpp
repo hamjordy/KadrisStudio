@@ -99,7 +99,9 @@ bool expandNestedClips(const QJsonArray &source, double offsetMs,
 }
 
 
-bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
+bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error,
+                                        double expectedDurationSeconds,
+                                        bool requireAudio)
 {
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
@@ -124,9 +126,21 @@ bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
         return false;
     }
 
+    if (expectedDurationSeconds > 0.0
+        && (!qIsFinite(expectedDurationSeconds)
+            || qAbs(duration - expectedDurationSeconds) > 0.25)) {
+        if (error) *error = QStringLiteral(
+            "The rendered file duration does not match the timeline (expected %1 s, got %2 s).")
+            .arg(expectedDurationSeconds, 0, 'f', 3).arg(duration, 0, 'f', 3);
+        return false;
+    }
+
     bool hasVideo = false;
+    bool hasAudio = false;
     for (const QJsonValue &value : root.value("streams").toArray()) {
         const QJsonObject stream = value.toObject();
+        if (stream.value("codec_type").toString() == QStringLiteral("audio"))
+            hasAudio = true;
         if (stream.value("codec_type").toString() != QStringLiteral("video"))
             continue;
         const int width = stream.value("width").toInt(0);
@@ -140,6 +154,11 @@ bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
     }
     if (!hasVideo) {
         if (error) *error = QStringLiteral("The rendered file contains no video stream.");
+        return false;
+    }
+    if (requireAudio && !hasAudio) {
+        if (error) *error = QStringLiteral(
+            "The timeline contains audio, but the rendered file has no audio stream.");
         return false;
     }
     if (error) error->clear();
