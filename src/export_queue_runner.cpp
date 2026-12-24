@@ -4,6 +4,7 @@
 #include "export_progress.h"
 
 #include <QCoreApplication>
+#include <QJsonArray>
 
 #include <QFile>
 #include <QFileInfo>
