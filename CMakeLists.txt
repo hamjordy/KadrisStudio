@@ -148,14 +148,13 @@ if(BUILD_TESTING)
     target_compile_options(project-media-paths-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     target_compile_options(frame-timebase-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     target_compile_options(timeline-serialization-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
-endif()
-
 
     add_executable(language-settings-tests tests/language_settings_tests.cpp)
     target_include_directories(language-settings-tests PRIVATE src)
     target_link_libraries(language-settings-tests PRIVATE Qt6::Core)
     add_test(NAME language-settings-tests COMMAND language-settings-tests)
     target_compile_options(language-settings-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+endif()
 
 if(MSVC)
     target_compile_options(kadris-studio PRIVATE /W4 /permissive-)
