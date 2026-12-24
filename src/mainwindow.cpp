@@ -5926,6 +5926,10 @@ void MainWindow::handleVideoTrackStatus(int slot)
     };
     const auto status = player->mediaStatus();
     if (status == QMediaPlayer::EndOfMedia && !m_waitingForVideoTrack[slot]) {
+        TimelineWidget::ClipInfo currentClip;
+        if (!findClip(&currentClip) || currentClip.id != m_activeVideoClipIds[slot]
+            || QUrl::fromLocalFile(currentClip.path) != player->source())
+            return;
         m_failedVideoTrack[slot] = true;
         m_monitor->clearFrame(slot);
         return;
@@ -6154,6 +6158,18 @@ void MainWindow::handleAudioTrackStatus(int slot)
     QMediaPlayer *player = m_audioTrackPlayers[slot];
     const QMediaPlayer::MediaStatus status = player->mediaStatus();
     if (status == QMediaPlayer::EndOfMedia && !m_waitingForAudioTrack[slot]) {
+        constexpr int firstAudioTrack = 3;
+        const int parentIndex = slot / 4;
+        const int childLayer = (slot % 4) / 2;
+        const auto currentClips = m_timeline->clipsAtTimeOnTrack(
+            m_sequencePositionMs, firstAudioTrack + parentIndex);
+        const auto current = std::find_if(currentClips.cbegin(), currentClips.cend(),
+            [this, slot, childLayer, player](const TimelineWidget::ClipInfo &clip) {
+                const int layer = clip.nestedTrack < 0 ? 0 : clip.nestedTrack - 3;
+                return layer == childLayer && clip.id == m_activeAudioClipIds[slot]
+                    && QUrl::fromLocalFile(clip.path) == player->source();
+            });
+        if (current == currentClips.cend()) return;
         m_failedAudioTrack[slot] = true; return;
     }
     if (!m_waitingForAudioTrack[slot]) return;
