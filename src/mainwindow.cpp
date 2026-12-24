@@ -5199,6 +5199,10 @@ void MainWindow::relinkSelectedMedia()
     m_recentlyRelinkedMedia.append(QFileInfo(oldPath).fileName()
         + QStringLiteral(" → ") + selectedPath);
 
+    // Relinking while paused does not move the playhead, so explicitly
+    // rebuild the timeline monitor preview from the newly selected source.
+    refreshPausedTimelinePreview();
+
     statusBar()->showMessage(
         uiText("Media relinked. Updated %1 timeline clip(s). Save the project to keep this change.")
             .arg(updatedClips), 7000);
@@ -5282,7 +5286,12 @@ void MainWindow::relinkMissingMedia()
         ++relinked;
     }
 
-    if (relinked > 0) m_projectDirty = true;
+    if (relinked > 0) {
+        m_projectDirty = true;
+        // The playhead may be stationary after relinking missing media.
+        // Refresh once after the batch, rather than leaving stale preview frames.
+        refreshPausedTimelinePreview();
+    }
     statusBar()->showMessage(
         uiText("Automatically relinked %1 missing media file(s); %2 ambiguous match(es) skipped. Save the project to keep changes.")
             .arg(relinked).arg(ambiguous), 8000);
