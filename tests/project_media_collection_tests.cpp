@@ -24,9 +24,15 @@ int main()
     // Media collection must include paths in arbitrarily nested sequences.
     const QJsonArray nestedReferences{
         QJsonObject{{"path", "top-level.mp4"}, {"nestedClips", QJsonArray{
-            QJsonObject{{"path", "nested-a.wav"}, {"nestedClips", QJsonArray{
-                QJsonObject{{"path", "deep-child.mov"}}
-            }}}
+            QJsonObject{{"path", "nest://100"}, {"nestedSequence", true},
+                {"nestedClips", QJsonArray{
+                    QJsonObject{{"path", "nested-a.wav"}, {"nestedClips", QJsonArray{
+                        QJsonObject{{"path", "nest://200"}, {"nestedSequence", true},
+                            {"nestedClips", QJsonArray{
+                                QJsonObject{{"path", "deep-child.mov"}}
+                            }}}
+                    }}}
+                }}}
         }}}
     };
     QStringList collectedTimelinePaths;
