@@ -16,8 +16,12 @@ inline void appendTimelineClipPaths(const QJsonArray &clips, QStringList *paths)
     for (const QJsonValue &value : clips) {
         if (!value.isObject()) continue;
         const QJsonObject clip = value.toObject();
-        const QString path = clip.value("path").toString();
-        if (!path.trimmed().isEmpty()) paths->append(path);
+        // Nested-sequence containers use virtual nest:// paths, not source media.
+        // Their real media dependencies live in nestedClips and are collected below.
+        if (!clip.value("nestedSequence").toBool()) {
+            const QString path = clip.value("path").toString();
+            if (!path.trimmed().isEmpty()) paths->append(path);
+        }
         appendTimelineClipPaths(clip.value("nestedClips").toArray(), paths);
     }
 }
