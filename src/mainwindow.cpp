@@ -6087,7 +6087,7 @@ void MainWindow::syncAudioTracks()
                         // Correct audible drift sooner than the former 300 ms threshold,
                         // while avoiding seeks for small decoder-clock variations.
                         if (TimelineWidget::absoluteTimeDifference(
-                                player->position(), sourcePosition) > 100)
+                                player->position(), sourcePosition) > 40)
                             player->setPosition(sourcePosition);
                     } else {
                         player->setPosition(qMax<qint64>(0, sourcePosition));
