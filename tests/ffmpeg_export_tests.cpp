@@ -153,6 +153,21 @@ int main()
     video.insert("path", fixture.fileName());
     audio.insert("path", fixture.fileName());
 
+    // Exporting over a source file must be rejected before the renderer runs.
+    assert(!FfmpegExport::buildArguments(QJsonArray{video}, 1280, 720, 25, 1,
+                                        fixture.fileName(), &args, &error));
+    assert(error.contains("source media"));
+
+    // The same protection applies to media referenced only by nested sequences.
+    QJsonObject nestedSourceSequence{
+        {"id", 90}, {"path", "nest://90"}, {"nestedSequence", true},
+        {"timelineStartMs", 0}, {"durationMs", 2000},
+        {"nestedClips", QJsonArray{video}}
+    };
+    assert(!FfmpegExport::buildArguments(QJsonArray{nestedSourceSequence},
+        1280, 720, 25, 1, fixture.fileName(), &args, &error));
+    assert(error.contains("source media"));
+
     assert(FfmpegExport::buildArguments(QJsonArray{video, audio}, 1280, 720, 25, 1,
                                         "render.mp4", &args, &error));
     assert(args.contains("-filter_complex"));
