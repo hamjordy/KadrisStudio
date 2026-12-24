@@ -5,6 +5,16 @@
 #include <cstdint>
 #include <limits>
 
+// A non-positive duration means the backend has not reported a usable duration.
+// In that case keep the seek permissive; otherwise the final valid timestamp is
+// strictly before the media duration.
+inline bool kadrisSourcePositionWithinMedia(
+    std::int64_t sourcePositionMs,
+    std::int64_t mediaDurationMs) noexcept
+{
+    return mediaDurationMs <= 0 || sourcePositionMs < mediaDurationMs;
+}
+
 // Convert sequence-relative elapsed time into a source timestamp without
 // overflowing when projects contain very long clips or unusual playback rates.
 inline std::int64_t kadrisSourcePositionMilliseconds(
