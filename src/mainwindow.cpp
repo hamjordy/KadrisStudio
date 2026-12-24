@@ -5689,6 +5689,15 @@ void MainWindow::refreshPausedTimelinePreview()
                 const qint64 source = kadrisSourcePositionMilliseconds(
                     clip.sourceInMs, m_sequencePositionMs,
                     clip.timelineStartMs, clip.playbackRate);
+                if (!kadrisSourcePositionWithinMedia(source, player->duration())) {
+                    player->stop();
+                    m_failedVideoTrack[slot] = true;
+                    m_videoTrackAudioOutputs[slot]->setMuted(true);
+                    m_monitor->clearFrame(slot);
+                    statusBar()->showMessage(QString("VIDEO %1 layer %2 reached the end of its source media")
+                        .arg(parentTrack + 1).arg(childLayer + 1), 5000);
+                    continue;
+                }
                 player->setPosition(source);
                 player->pause();
                 continue;
@@ -5857,6 +5866,15 @@ void MainWindow::syncVideoTracks()
                     const qint64 source = kadrisSourcePositionMilliseconds(
                         clip.sourceInMs, m_sequencePositionMs,
                         clip.timelineStartMs, clip.playbackRate);
+                    if (!kadrisSourcePositionWithinMedia(source, player->duration())) {
+                        player->stop();
+                        m_failedVideoTrack[slot] = true;
+                        m_videoTrackAudioOutputs[slot]->setMuted(true);
+                        m_monitor->clearFrame(slot);
+                        statusBar()->showMessage(QString("VIDEO %1 layer %2 reached the end of its source media")
+                            .arg(parentTrack + 1).arg(childLayer + 1), 5000);
+                        continue;
+                    }
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
                         // Keep active video decoders aligned within two sequence frames.
                         // A fixed 500 ms window can leave visible drift at common frame rates.
@@ -5926,6 +5944,15 @@ void MainWindow::handleVideoTrackStatus(int slot)
         const qint64 source = kadrisSourcePositionMilliseconds(
             clip.sourceInMs, m_sequencePositionMs,
             clip.timelineStartMs, clip.playbackRate);
+        if (!kadrisSourcePositionWithinMedia(source, player->duration())) {
+            m_waitingForVideoTrack[slot] = false;
+            m_failedVideoTrack[slot] = true;
+            m_videoTrackAudioOutputs[slot]->setMuted(true);
+            m_monitor->clearFrame(slot);
+            statusBar()->showMessage(QString("VIDEO %1 layer %2 starts beyond the end of its source media")
+                .arg(parentTrack + 1).arg(childLayer + 1), 6000);
+            return;
+        }
         player->setPlaybackRate(clip.playbackRate);
         player->setPosition(source);
         m_waitingForVideoTrack[slot] = false;
