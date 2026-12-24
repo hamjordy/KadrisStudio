@@ -26,7 +26,7 @@ int main()
     const QJsonArray nestedTimeline{
         QJsonObject{{"path", sourceA}, {"nestedClips", QJsonArray{
             QJsonObject{{"path", sourceB}},
-            QJsonObject{{"nestedSequence", true}, {"nestedClips", QJsonArray{
+            QJsonObject{{"path", "nest://99"}, {"nestedSequence", true}, {"nestedClips", QJsonArray{
                 QJsonObject{{"path", sourceA}}
             }}}
         }}}
