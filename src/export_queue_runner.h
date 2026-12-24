@@ -31,6 +31,7 @@ private:
     QString m_ffmpegPath;
     bool m_completed = false;
     bool m_cancelRequested = false;
+    bool m_requiresAudio = false;
     qint64 m_totalDurationUs = 0;
     int m_lastProgressPermille = -1;
     std::string m_progressBuffer;
