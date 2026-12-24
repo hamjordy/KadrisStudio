@@ -770,30 +770,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                     m_transformBezierControls[3]->setValue(y2);
                 }
             }
-            if (m_sequencePlaying) {
-                // A manual timeline seek must reload every active track at its new source in-point.
-                m_sequenceClockOriginMs = position;
-                if (m_sequenceClock.isValid()) m_sequenceClock.restart();
-                else m_sequenceClock.start();
-
-                for (int slot = 0; slot < 9; ++slot) {
-                    m_videoTrackPlayers[slot]->stop();
-                    m_videoTrackPlayers[slot]->setSource(QUrl());
-                    m_activeVideoClipIds[slot] = -1;
-                    m_waitingForVideoTrack[slot] = false;
-                    m_failedVideoTrack[slot] = false;
-                    m_monitor->clearFrame(slot);
-                }
-                for (int track = 0; track < 8; ++track) {
-                    m_audioTrackPlayers[track]->stop();
-                    m_audioTrackPlayers[track]->setSource(QUrl());
-                    m_activeAudioClipIds[track] = -1;
-                    m_waitingForAudioTrack[track] = false;
-                    m_failedAudioTrack[track] = false;
-                }
-                syncVideoTracks();
-                syncAudioTracks();
-            } else {
+            if (!m_sequencePlaying) {
                 refreshPausedTimelinePreview();
             }
         });
