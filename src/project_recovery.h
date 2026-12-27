@@ -87,6 +87,25 @@ inline bool isRecoveryNewer(bool recoveryExists,
         && (!projectModified.isValid() || recoveryModified > projectModified);
 }
 
+// A project autosave is offered only when it is a valid Kadris document and
+// newer than the saved project. This prevents stale snapshots from appearing
+// in the Recovery Center after a successful manual save.
+inline bool isRecoverableProjectAutosave(const QString &projectPath)
+{
+    if (projectPath.isEmpty())
+        return false;
+
+    const QString autosavePath = projectPath + QStringLiteral(".autosave");
+    const QFileInfo projectInfo(projectPath);
+    const QFileInfo autosaveInfo(autosavePath);
+    if (!autosaveInfo.exists() || !autosaveInfo.isFile()
+        || !isValidProjectDocumentFile(autosavePath))
+        return false;
+
+    return isRecoveryNewer(true, projectInfo.lastModified(),
+                           autosaveInfo.lastModified());
+}
+
  
 // Produce deterministic backup names; a positive collision index keeps rapid saves unique.
 inline QString backupFileName(const QString &projectBaseName,
