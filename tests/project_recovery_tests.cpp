@@ -169,6 +169,53 @@ int main()
 
     assert(KadrisProject::isValidProjectDocumentFile(projectPath));
 
+    // The Recovery Center must hide stale autosaves after a successful save,
+    // offer only valid newer snapshots, and ignore corrupt recovery files.
+    const QString eligibilityPath = recoveryDirectory.filePath("eligibility.kadris");
+    const QString eligibilityAutosave = eligibilityPath + ".autosave";
+    {
+        QSaveFile eligibilityProject(eligibilityPath);
+        assert(eligibilityProject.open(QIODevice::WriteOnly));
+        assert(eligibilityProject.write(QJsonDocument(savedProject).toJson()) > 0);
+        assert(eligibilityProject.commit());
+    }
+    {
+        QSaveFile staleAutosave(eligibilityAutosave);
+        assert(staleAutosave.open(QIODevice::WriteOnly));
+        assert(staleAutosave.write(QJsonDocument(savedProject).toJson()) > 0);
+        assert(staleAutosave.commit());
+    }
+    QFile staleTouch(eligibilityAutosave);
+    assert(staleTouch.open(QIODevice::ReadWrite));
+    assert(staleTouch.setFileTime(
+        QFileInfo(eligibilityPath).lastModified().addSecs(-2),
+        QFileDevice::FileModificationTime));
+    staleTouch.close();
+    assert(!KadrisProject::isRecoverableProjectAutosave(eligibilityPath));
+
+    QFile newerTouch(eligibilityAutosave);
+    assert(newerTouch.open(QIODevice::ReadWrite));
+    assert(newerTouch.setFileTime(
+        QFileInfo(eligibilityPath).lastModified().addSecs(2),
+        QFileDevice::FileModificationTime));
+    newerTouch.close();
+    assert(KadrisProject::isRecoverableProjectAutosave(eligibilityPath));
+
+    {
+        QSaveFile corruptAutosave(eligibilityAutosave);
+        assert(corruptAutosave.open(QIODevice::WriteOnly));
+        assert(corruptAutosave.write("{broken autosave") > 0);
+        assert(corruptAutosave.commit());
+    }
+    QFile corruptTouch(eligibilityAutosave);
+    assert(corruptTouch.open(QIODevice::ReadWrite));
+    assert(corruptTouch.setFileTime(
+        QFileInfo(eligibilityPath).lastModified().addSecs(3),
+        QFileDevice::FileModificationTime));
+    corruptTouch.close();
+    assert(!KadrisProject::isRecoverableProjectAutosave(eligibilityPath));
+    assert(!KadrisProject::isRecoverableProjectAutosave(QString()));
+
     // A malformed in-memory document must never replace a valid project on disk.
     QJsonObject malformedProject = savedProject;
     malformedProject.insert("format", "not-a-kadris-project");
