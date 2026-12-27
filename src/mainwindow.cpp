@@ -4537,8 +4537,7 @@ void MainWindow::openRecoveryCenter()
         originals.append(QString());
     }
     const QString projectAutosavePath = m_projectPath + ".autosave";
-    if (!m_projectPath.isEmpty() && QFileInfo::exists(projectAutosavePath)
-        && KadrisProject::isValidProjectDocumentFile(projectAutosavePath)) {
+    if (KadrisProject::isRecoverableProjectAutosave(m_projectPath)) {
         recoveryPaths.append(projectAutosavePath);
         descriptions.append(QFileInfo(m_projectPath).fileName());
         kinds.append("project");
