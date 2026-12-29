@@ -531,11 +531,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         });
     buildMenus();
 
-    // Restore the user's last dock arrangement after every panel has been created.
+    // Dock topology changed when the Program Monitor became independently dockable.
+    // Older saved states can restore incompatible split geometry and collapse the
+    // central editor area, so migrate once to the new default layout.
     QSettings workspaceSettings;
-    const QByteArray savedWorkspace = workspaceSettings.value("Workspace/Layout").toByteArray();
-    if (!savedWorkspace.isEmpty() && !restoreState(savedWorkspace, 1))
-        statusBar()->showMessage("Saved workspace layout could not be restored; using defaults", 5000);
+    constexpr int workspaceLayoutVersion = 2;
+    const int savedLayoutVersion =
+        workspaceSettings.value("Workspace/LayoutVersion", 0).toInt();
+    if (savedLayoutVersion < workspaceLayoutVersion) {
+        workspaceSettings.remove("Workspace/Layout");
+        workspaceSettings.setValue("Workspace/LayoutVersion", workspaceLayoutVersion);
+        workspaceSettings.sync();
+    } else {
+        const QByteArray savedWorkspace =
+            workspaceSettings.value("Workspace/Layout").toByteArray();
+        if (!savedWorkspace.isEmpty() && !restoreState(savedWorkspace, 1))
+            statusBar()->showMessage(
+                "Saved workspace layout could not be restored; using defaults", 5000);
+    }
 
     connect(m_player, &QMediaPlayer::positionChanged, this, &MainWindow::updatePosition);
     connect(m_player, &QMediaPlayer::durationChanged, this, &MainWindow::updateDuration);
@@ -1299,7 +1312,10 @@ void MainWindow::buildInterface()
     setDockNestingEnabled(true);
     auto *workspaceHost = new QWidget(this);
     workspaceHost->setObjectName("editorWorkspaceHost");
-    workspaceHost->setMinimumSize(1, 1);
+    // Reserve a real editor canvas in the middle of the dock layout.
+    // A 1x1 central widget lets side docks consume nearly the entire window,
+    // leaving the docked Program Monitor and Timeline squeezed into a strip.
+    workspaceHost->setMinimumSize(420, 280);
     setCentralWidget(workspaceHost);
 
     auto *mediaDock = new QDockWidget("Media", this);
