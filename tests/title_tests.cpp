@@ -1,5 +1,6 @@
 #include "ffmpeg_export.h"
 #include "still_image.h"
+#include "subtitles.h"
 #include "title_renderer.h"
 
 #include <QGuiApplication>
@@ -44,6 +45,14 @@ int main(int argc, char **argv)
     assert(FfmpegExport::buildArgumentsFromJob(job, output, &arguments, &error));
     assert(arguments.contains("-loop"));
 
+    const auto cues = KadrisSubtitles::parseSrt(QString::fromUtf8(
+        "\xEF\xBB\xBF" "1\r\n00:00:00,500 --> 00:00:01,000\r\n<i>Eerste</i>\r\n\r\n"
+        "2\r\n00:00:01,500 --> 00:00:02,000\r\nTWEEDE REGEL\r\n"));
+    assert(cues.size() == 2 && cues.at(0).text == "Eerste" && cues.at(0).startMs == 500);
+    assert(KadrisSubtitles::cueIndexAt(cues, 700) == 0);
+    assert(KadrisSubtitles::cueIndexAt(cues, 1200) == -1);
+    assert(KadrisSubtitles::parseSrt("geen ondertitels").isEmpty());
+
     // With FFmpeg available, prove the title is still there near the end.
     const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
     if (ffmpeg.isEmpty()) return 0;
@@ -63,5 +72,30 @@ int main(int argc, char **argv)
         for (int x = 0; x < last.width(); x += 4)
             if (qGray(last.pixel(x, y)) > 200) ++bright;
     assert(bright > 50);
+
+    // The subtitle video is transparent between cues and opaque where text is.
+    const QString list = KadrisSubtitles::writeConcatList(cues, directory.path());
+    assert(!list.isEmpty());
+    const QString movie = directory.filePath("x-subs.mov");
+    QProcess encode;
+    encode.start(ffmpeg, KadrisSubtitles::encodeArguments(list, 25, 1, 2000, movie));
+    assert(encode.waitForFinished(60000) && encode.exitCode() == 0);
+    const auto opaquePixels = [&](const QString &time) {
+        const QString still = directory.filePath("sub-" + time + ".png");
+        QProcess grab;
+        grab.start(ffmpeg, {"-v", "error", "-ss", time, "-i", movie, "-frames:v", "1", still});
+        assert(grab.waitForFinished(60000));
+        const QImage picture(still);
+        assert(!picture.isNull());
+        int count = 0;
+        for (int y = 0; y < picture.height(); y += 4)
+            for (int x = 0; x < picture.width(); x += 4)
+                if (qAlpha(picture.pixel(x, y)) > 200) ++count;
+        return count;
+    };
+    assert(opaquePixels("0.2") == 0);
+    assert(opaquePixels("0.7") > 20);
+    assert(opaquePixels("1.2") == 0);
+    assert(opaquePixels("1.7") > 20);
     return 0;
 }

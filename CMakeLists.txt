@@ -21,6 +21,7 @@ qt_add_executable(kadris-studio WIN32
     src/frame_timebase.h
     src/source_range.h
     src/still_image.h
+    src/subtitles.h
     src/title_renderer.h
     src/audio_crossfade.h
     src/audio_sync.h

@@ -1,6 +1,9 @@
 #pragma once
 
 #include "source_range.h"
+#include "subtitles.h"
+
+#include <QHash>
 #include <QMainWindow>
 #include <QByteArray>
 #include <QtGlobal>
@@ -70,6 +73,8 @@ private slots:
     void setSequenceFrameRate();
     void addSelectedMediaToTimeline();
     void createTitle();
+    void importSubtitles();
+    bool showSubtitleFrame(int slot, const QString &path, qint64 sourceMs);
     void addSourceToTimeline(const QString &path);
     void updateSourceRangeLabel();
     void playPause();
@@ -124,6 +129,8 @@ private:
     QLabel *m_sourceLabel = nullptr;
     QLabel *m_timeLabel = nullptr;
     SourceRange m_sourceRange;
+    QHash<QString, QVector<KadrisSubtitles::Cue>> m_subtitleCues;
+    QHash<QString, QImage> m_subtitleImages;
     QString m_sourceRangePath;
     QLabel *m_sourceRangeLabel = nullptr;
     ProgramMonitorWidget *m_monitor = nullptr;

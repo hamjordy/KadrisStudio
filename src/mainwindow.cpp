@@ -50,6 +50,8 @@
 #include <QFormLayout>
 #include <QSpinBox>
 #include <QComboBox>
+#include <QEventLoop>
+#include <QTemporaryDir>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QDialog>
@@ -2942,6 +2944,10 @@ void MainWindow::buildInterface()
     titleButton->setDefaultAction(titleAction);
     timelineTools->addSpacing(12);
     timelineTools->addWidget(titleButton);
+    auto *subtitleButton = new QPushButton("Subtitles");
+    subtitleButton->setToolTip("Import an .srt file onto VIDEO 3");
+    connect(subtitleButton, &QPushButton::clicked, this, &MainWindow::importSubtitles);
+    timelineTools->addWidget(subtitleButton);
     timelineTools->addSpacing(12);
     timelineTools->addWidget(splitButton);
     timelineTools->addWidget(deleteButton);
@@ -5600,6 +5606,107 @@ void MainWindow::createTitle()
     m_projectDirty = true;
 }
 
+bool MainWindow::showSubtitleFrame(int slot, const QString &path, qint64 sourceMs)
+{
+    if (!path.endsWith("-subs.mov")) return false;
+    auto cues = m_subtitleCues.find(path);
+    if (cues == m_subtitleCues.end()) {
+        QFile file(path.chopped(4) + ".srt");
+        if (!file.open(QIODevice::ReadOnly)) return false;
+        cues = m_subtitleCues.insert(path,
+            KadrisSubtitles::parseSrt(QString::fromUtf8(file.readAll())));
+    }
+    const int index = KadrisSubtitles::cueIndexAt(cues.value(), sourceMs);
+    if (index < 0) {
+        m_monitor->clearFrame(slot);
+        return true;
+    }
+    const QString &text = cues.value().at(index).text;
+    auto image = m_subtitleImages.find(text);
+    if (image == m_subtitleImages.end()) {
+        if (m_subtitleImages.size() > 32) m_subtitleImages.clear();
+        image = m_subtitleImages.insert(text, KadrisSubtitles::renderCue(text));
+    }
+    m_monitor->setFrame(slot, image.value());
+    return true;
+}
+
+void MainWindow::importSubtitles()
+{
+    const QString source = QFileDialog::getOpenFileName(this, "Import Subtitles", QString(),
+        "SubRip subtitles (*.srt)");
+    if (source.isEmpty()) return;
+    QFile file(source);
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, "Import Subtitles", "The file cannot be read:\n" + source);
+        return;
+    }
+    const QByteArray content = file.readAll();
+    const auto cues = KadrisSubtitles::parseSrt(QString::fromUtf8(content));
+    if (cues.isEmpty()) {
+        QMessageBox::warning(this, "Import Subtitles", "No subtitles were found in this file.");
+        return;
+    }
+    // SRT times are sequence times, so the clip starts at zero on VIDEO 3.
+    bool occupied = m_timeline->isTrackLocked(2);
+    const QJsonArray clips = m_timeline->toJson();
+    for (const QJsonValue &value : clips)
+        occupied = occupied || value.toObject().value("track").toInt() == 2;
+    if (occupied) {
+        QMessageBox::information(this, "Import Subtitles",
+            "Subtitles need an empty, unlocked VIDEO 3 track.");
+        return;
+    }
+    const QString ffmpeg = KadrisTools::findFfmpegExecutable(QCoreApplication::applicationDirPath());
+    if (ffmpeg.isEmpty()) {
+        QMessageBox::warning(this, "Import Subtitles", "FFmpeg is required to import subtitles.");
+        return;
+    }
+
+    const QString base = m_projectPath.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        : QFileInfo(m_projectPath).absolutePath();
+    const QString stem = QDir(base).filePath(QString("Titles/%1-%2-subs")
+        .arg(QFileInfo(source).completeBaseName(),
+             QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss")));
+    QTemporaryDir work;
+    QFile copy(stem + ".srt");
+    if (!work.isValid() || !QDir().mkpath(QFileInfo(stem).absolutePath())
+        || !copy.open(QIODevice::WriteOnly) || copy.write(content) != content.size()) {
+        QMessageBox::warning(this, "Import Subtitles", "The subtitles could not be saved.");
+        return;
+    }
+    copy.close();
+
+    if (m_sequencePlaying) stopSequencePlayback(false);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const QString list = KadrisSubtitles::writeConcatList(cues, work.path());
+    const qint64 duration = cues.last().endMs;
+    QProcess process;
+    bool encoded = false;
+    if (!list.isEmpty()) {
+        QEventLoop loop;
+        connect(&process, &QProcess::finished, &loop, &QEventLoop::quit);
+        process.start(ffmpeg, KadrisSubtitles::encodeArguments(list,
+            m_sequenceFpsNumerator, m_sequenceFpsDenominator, duration, stem + ".mov"));
+        if (process.waitForStarted()) {
+            if (process.state() != QProcess::NotRunning)
+                loop.exec(QEventLoop::ExcludeUserInputEvents);
+            encoded = process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+        }
+    }
+    QApplication::restoreOverrideCursor();
+    if (!encoded) {
+        QFile::remove(stem + ".mov");
+        QMessageBox::warning(this, "Import Subtitles",
+            "The subtitles could not be rendered.\n" + QString::fromUtf8(process.readAllStandardError()).right(600));
+        return;
+    }
+    addMediaPath(stem + ".mov");
+    m_timeline->addClip(stem + ".mov", 2, 0, 0, duration, duration);
+    m_projectDirty = true;
+}
+
 void MainWindow::loadPreview(const QString &path)
 {
     if (path != m_sourceRangePath) {
@@ -5866,6 +5973,16 @@ void MainWindow::refreshPausedTimelinePreview()
                 clip.greenCurve, clip.blueCurve);
             m_monitor->setTrackImageEffects(slot, clip.blur, clip.sharpen, clip.vignette);
 
+            // Subtitle clips are drawn from their cue list, without a decoder.
+            if (showSubtitleFrame(slot, clip.path, kadrisSourcePositionMilliseconds(
+                    clip.sourceInMs, m_sequencePositionMs,
+                    clip.timelineStartMs, clip.playbackRate))) {
+                if (player->source().isValid()) player->setSource(QUrl());
+                m_activeVideoClipIds[slot] = clip.id;
+                m_waitingForVideoTrack[slot] = false;
+                continue;
+            }
+
             if (m_activeVideoClipIds[slot] == clip.id
                 && !m_waitingForVideoTrack[slot] && !m_failedVideoTrack[slot]) {
                 player->setPlaybackRate(clip.playbackRate);
@@ -6036,6 +6153,16 @@ void MainWindow::syncVideoTracks()
             m_monitor->setTrackColorGrade(slot, brightness, contrast, saturation,
                 clip.shadows, clip.midtones, clip.highlights, clip.redCurve,
                 clip.greenCurve, clip.blueCurve);
+
+            // Subtitle clips are drawn from their cue list, without a decoder.
+            if (showSubtitleFrame(slot, clip.path, kadrisSourcePositionMilliseconds(
+                    clip.sourceInMs, m_sequencePositionMs,
+                    clip.timelineStartMs, clip.playbackRate))) {
+                if (player->source().isValid()) player->setSource(QUrl());
+                m_activeVideoClipIds[slot] = clip.id;
+                m_waitingForVideoTrack[slot] = false;
+                continue;
+            }
 
             if (m_activeVideoClipIds[slot] == clip.id) {
                 player->setPlaybackRate(clip.playbackRate);
