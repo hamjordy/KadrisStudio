@@ -4,6 +4,7 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QStringList>
@@ -85,6 +86,23 @@ inline bool isRecoveryNewer(bool recoveryExists,
 {
     return recoveryExists && recoveryModified.isValid()
         && (!projectModified.isValid() || recoveryModified > projectModified);
+}
+
+// A project autosave is offered only when it is a valid Kadris document and
+// is strictly newer than the saved project. Keep this policy shared by all
+// project-opening entry points.
+inline bool isNewerValidProjectRecovery(const QString &projectPath,
+                                         const QString &recoveryPath,
+                                         QString *error = nullptr)
+{
+    if (!isValidProjectDocumentFile(recoveryPath, error))
+        return false;
+    const QFileInfo projectInfo(projectPath);
+    const QFileInfo recoveryInfo(recoveryPath);
+    const bool newer = isRecoveryNewer(
+        recoveryInfo.exists(), projectInfo.lastModified(), recoveryInfo.lastModified());
+    if (error) error->clear();
+    return newer;
 }
 
  
