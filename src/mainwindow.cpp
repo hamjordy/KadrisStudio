@@ -1160,6 +1160,50 @@ void MainWindow::buildInterface()
     transport->addWidget(m_timeLabel);
     layout->addLayout(transport);
 
+    auto *markRow = new QHBoxLayout();
+    const auto addMarkButton = [this, markRow](const QString &text, const QString &key,
+                                               const QString &tip, auto handler) {
+        auto *action = new QAction(text, this);
+        action->setShortcut(QKeySequence(key));
+        action->setToolTip(QString("%1 (%2)").arg(tip, key));
+        connect(action, &QAction::triggered, this, handler);
+        addAction(action);
+        auto *button = new QToolButton();
+        button->setDefaultAction(action);
+        markRow->addWidget(button);
+    };
+    const auto mark = [this](bool isIn) {
+        if (m_player->source().isEmpty() || m_player->duration() <= 0) {
+            statusBar()->showMessage("Load a video or audio source before marking", 3000);
+            return;
+        }
+        if (isIn) m_sourceRange.markIn(m_player->position());
+        else m_sourceRange.markOut(m_player->position());
+        updateSourceRangeLabel();
+    };
+    addMarkButton("Mark In", "I", "Start of the part to use", [mark]() { mark(true); });
+    addMarkButton("Mark Out", "O", "End of the part to use", [mark]() { mark(false); });
+    addMarkButton("Clear", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
+        m_sourceRange = SourceRange{};
+        updateSourceRangeLabel();
+    });
+    addMarkButton("Add to timeline", ",", "Append the source to the timeline", [this]() {
+        const QString path = m_player->source().toLocalFile();
+        if (path.isEmpty()) {
+            statusBar()->showMessage("Load a media source first", 3000);
+            return;
+        }
+        if (m_sequencePlaying) stopSequencePlayback(false);
+        addSourceToTimeline(path);
+        m_projectDirty = true;
+    });
+    m_sourceRangeLabel = new QLabel();
+    m_sourceRangeLabel->setObjectName("timecodeLabel");
+    markRow->addStretch();
+    markRow->addWidget(m_sourceRangeLabel);
+    updateSourceRangeLabel();
+    layout->addLayout(markRow);
+
     auto *sequenceTransport = new QHBoxLayout();
     auto *sequenceLabel = new QLabel("SEQUENCE");
     sequenceLabel->setObjectName("sectionTitle");
@@ -5417,7 +5461,7 @@ void MainWindow::addSelectedMediaToTimeline()
             ++missing;
             continue;
         }
-        m_timeline->addClip(path);
+        addSourceToTimeline(path);
         ++added;
     }
 
@@ -5432,8 +5476,35 @@ void MainWindow::addSelectedMediaToTimeline()
     }
 }
 
+void MainWindow::addSourceToTimeline(const QString &path)
+{
+    // Marks only apply to the file they were set on, while it is still loaded.
+    const qint64 duration = m_player->duration();
+    if (m_sourceRange.isMarked() && path == m_sourceRangePath
+        && m_player->source() == QUrl::fromLocalFile(path)) {
+        const qint64 length = m_sourceRange.lengthMs(duration);
+        if (length > 0) {
+            m_timeline->addClip(path, -1, -1, m_sourceRange.startMs(), length, duration);
+            return;
+        }
+    }
+    m_timeline->addClip(path);
+}
+
+void MainWindow::updateSourceRangeLabel()
+{
+    const auto text = [this](qint64 ms) { return ms < 0 ? QString("--:--") : formatTime(ms); };
+    m_sourceRangeLabel->setText(QString("IN %1   OUT %2")
+        .arg(text(m_sourceRange.inMs), text(m_sourceRange.outMs)));
+}
+
 void MainWindow::loadPreview(const QString &path)
 {
+    if (path != m_sourceRangePath) {
+        m_sourceRange = SourceRange{};
+        m_sourceRangePath = path;
+        updateSourceRangeLabel();
+    }
     stopSequencePlayback(false);
     m_monitor->clearAllFrames();
     m_monitor->setCaption(QFileInfo(path).fileName());

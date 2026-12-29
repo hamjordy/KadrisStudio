@@ -1,5 +1,6 @@
 #include "timelinewidget.h"
 #include "audio_crossfade.h"
+#include "source_range.h"
 
 #include <QApplication>
 #include <QMouseEvent>
@@ -1661,6 +1662,25 @@ int main(int argc, char **argv)
         send(QEvent::MouseMove, QPointF(380, 60));
         send(QEvent::MouseButtonRelease, QPointF(380, 60));
         assert(timeline.toJson() == before);
+    }
+
+    // In/out marks: crossing marks drop the older one, and a marked part
+    // lands on the timeline with that source offset and length.
+    {
+        SourceRange range;
+        range.markIn(2000);
+        range.markOut(5000);
+        assert(range.lengthMs(10000) == 3000);
+        range.markIn(6000);
+        assert(range.outMs == -1 && range.lengthMs(10000) == 4000);
+        range.markOut(1000);
+        assert(range.inMs == -1 && range.startMs() == 0 && range.lengthMs(10000) == 1000);
+
+        TimelineWidget timeline;
+        timeline.addClip("a.mp4", -1, -1, 2000, 3000, 10000);
+        const QJsonObject clip = timeline.toJson().at(0).toObject();
+        assert(clip.value("sourceInMs").toDouble() == 2000);
+        assert(clip.value("durationMs").toDouble() == 3000);
     }
 
     return 0;

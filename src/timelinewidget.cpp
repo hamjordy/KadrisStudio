@@ -529,7 +529,8 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
     emit markersChanged();
 }
 
-void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timelineStartMs)
+void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timelineStartMs,
+                             qint64 sourceInMs, qint64 rangeMs, qint64 sourceDurationMs)
 {
     if (path.isEmpty()) return;
 
@@ -559,6 +560,13 @@ void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timeli
     clip.timelineStartMs = timelineStartMs;
     clip.durationMs = kDefaultClipDurationMs;
     clip.durationKnown = false;
+    const bool hasRange = rangeMs > 0;
+    if (hasRange) {
+        clip.sourceInMs = sourceInMs;
+        clip.durationMs = rangeMs;
+        clip.sourceDurationMs = sourceDurationMs;
+        clip.durationKnown = true;
+    }
     if (audioExtensions.contains(suffix) && suffix == "wav")
         clip.waveformPeaks = readWaveformPeaks(path);
 
@@ -574,6 +582,9 @@ void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timeli
     emit clipSelectionChanged(clip.id, clip.path, clip.track);
     emit playheadChanged(m_playheadMs);
     emit timelineEdited();
+
+    // A marked range already has its length; probing would overwrite it.
+    if (hasRange) return;
 
     if (QFileInfo::exists(path) && !audioExtensions.contains(suffix)
         && suffix != "png" && suffix != "jpg" && suffix != "jpeg"

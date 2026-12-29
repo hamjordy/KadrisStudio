@@ -87,7 +87,9 @@ public:
         int videoTransitionInMs = 0, videoTransitionOutMs = 0;
     };
 
-    void addClip(const QString &path, int targetTrack = -1, qint64 timelineStartMs = -1);
+    // A positive rangeMs adds only that part of the source, starting at sourceInMs.
+    void addClip(const QString &path, int targetTrack = -1, qint64 timelineStartMs = -1,
+                 qint64 sourceInMs = 0, qint64 rangeMs = 0, qint64 sourceDurationMs = 0);
     void setFrameRate(int numerator, int denominator);
     int frameRateNumerator() const;
     int frameRateDenominator() const;
