@@ -1282,7 +1282,29 @@ void MainWindow::buildInterface()
     breadcrumbBar->addWidget(m_backToRootButton);
     layout->addLayout(breadcrumbBar);
 
-    setCentralWidget(central);
+    // Host the Program Monitor in a real dock so it can be moved, tabified,
+    // resized, or floated independently from the rest of the workspace.
+    auto *programMonitorDock = new QDockWidget("Program Monitor", this);
+    programMonitorDock->setObjectName("programMonitorDock");
+    programMonitorDock->setWidget(central);
+    programMonitorDock->setAllowedAreas(Qt::AllDockWidgetAreas);
+    programMonitorDock->setFeatures(QDockWidget::DockWidgetMovable
+                                    | QDockWidget::DockWidgetFloatable
+                                    | QDockWidget::DockWidgetClosable);
+    addDockWidget(Qt::TopDockWidgetArea, programMonitorDock);
+
+    // Keep a useful central workspace when the monitor is floated or moved.
+    auto *workspaceHost = new QWidget(this);
+    workspaceHost->setObjectName("editorWorkspaceHost");
+    auto *workspaceLayout = new QVBoxLayout(workspaceHost);
+    workspaceLayout->setContentsMargins(18, 18, 18, 18);
+    auto *workspaceHint = new QLabel(
+        "EDITOR WORKSPACE\\nMove or float the Program Monitor and other panels to arrange your layout.",
+        workspaceHost);
+    workspaceHint->setObjectName("mutedLabel");
+    workspaceHint->setAlignment(Qt::AlignCenter);
+    workspaceLayout->addWidget(workspaceHint, 1);
+    setCentralWidget(workspaceHost);
 
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
