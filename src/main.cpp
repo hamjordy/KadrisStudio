@@ -123,20 +123,37 @@ int main(int argc, char *argv[])
     if (parser.isSet(captureOption)) {
         const QString outputPath = parser.value(captureOption);
         QTimer::singleShot(1800, &window, [&app, &window, outputPath]() {
+            window.setMinimumSize(1920, 1080);
             window.resize(1920, 1080);
             window.show();
+            window.ensurePolished();
+            if (window.layout())
+                window.layout()->activate();
             app.processEvents();
-            QImage image(1920, 1080, QImage::Format_ARGB32_Premultiplied);
-            image.fill(Qt::transparent);
+            window.repaint();
+
+            // The screenshot job runs with Qt's offscreen platform plugin so
+            // hosted-runner desktop limits cannot silently clamp the editor.
+            const QSize actualSize = window.size();
+            if (actualSize.width() != 1920 || actualSize.height() != 1080) {
+                qCritical("Full HD layout sizing failed: Qt window is %dx%d.",
+                    actualSize.width(), actualSize.height());
+                app.exit(3);
+                return;
+            }
+
+            QImage image(window.size(), QImage::Format_ARGB32_Premultiplied);
+            image.fill(QColor("#0d1118"));
             QPainter painter(&image);
-            window.render(&painter);
+            window.render(&painter, QPoint(), QRegion(), QWidget::DrawWindowBackground | QWidget::DrawChildren);
             painter.end();
             if (!image.save(outputPath, "PNG")) {
                 qCritical("Could not save Full HD editor screenshot.");
                 app.exit(2);
                 return;
             }
-            qInfo("Rendered the Qt editor widget at 1920x1080.");
+            qInfo("Rendered the complete Qt editor widget at %dx%d.",
+                image.width(), image.height());
             app.exit(0);
         });
     }
