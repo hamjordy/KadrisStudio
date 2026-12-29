@@ -1151,6 +1151,7 @@ void MainWindow::buildInterface()
         [this](int angle) { selectMulticamAngle(angle); });
     m_monitor->setMinimumSize(260, 160);
     m_monitor->setCaption("Source and timeline preview");
+    layout->addWidget(m_monitor, 1);
     auto *transport = new QHBoxLayout();
     m_playButton = new QPushButton("Play");
     m_playButton->setToolTip("Play or pause the source preview");
@@ -1185,6 +1186,7 @@ void MainWindow::buildInterface()
     transport->addWidget(stopSource);
     transport->addWidget(m_seekSlider, 1);
     transport->addWidget(m_timeLabel);
+    layout->addLayout(transport);
     auto *markRow = new QHBoxLayout();
     const auto addMarkButton = [this, markRow](const QString &text, const QString &key,
                                                const QString &tip, auto handler) {
@@ -1227,6 +1229,7 @@ void MainWindow::buildInterface()
     markRow->addStretch();
     markRow->addWidget(m_sourceRangeLabel);
     updateSourceRangeLabel();
+    layout->addLayout(markRow);
     auto *sequenceTransport = new QHBoxLayout();
     auto *sequenceLabel = new QLabel("SEQUENCE");
     sequenceLabel->setObjectName("sectionTitle");
@@ -1266,23 +1269,6 @@ void MainWindow::buildInterface()
     breadcrumbBar->addWidget(m_backToParentButton);
     breadcrumbBar->addWidget(m_backToRootButton);
     layout->addLayout(breadcrumbBar);
-
-    // Keep the Program Monitor and its source controls together as a first-class dock.
-    layout->removeItem(header);
-    layout->removeItem(transport);
-    layout->removeItem(markRow);
-    auto *monitorDock = new QDockWidget("Program Monitor", this);
-    monitorDock->setObjectName("programMonitorDock");
-    auto *monitorPanel = new QWidget(monitorDock);
-    auto *monitorLayout = new QVBoxLayout(monitorPanel);
-    monitorLayout->setContentsMargins(8, 8, 8, 8);
-    monitorLayout->setSpacing(8);
-    monitorLayout->addLayout(header);
-    monitorLayout->addWidget(m_monitor, 1);
-    monitorLayout->addLayout(transport);
-    monitorLayout->addLayout(markRow);
-    monitorDock->setWidget(monitorPanel);
-    addDockWidget(Qt::RightDockWidgetArea, monitorDock);
 
     setCentralWidget(central);
 
@@ -3784,7 +3770,7 @@ void MainWindow::buildMenus()
         [this, focusTimelineAction, focusLayoutState](bool focused) {
             if (focused) {
                 *focusLayoutState = saveState(1);
-                for (const char *name : {"mediaDock", "programMonitorDock", "inspectorDock", "colorDock", "effectsDock",
+                for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock",
                                          "audioClipDock", "audioMixerDock", "timelineMarkersDock"}) {
                     if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
                         dock->hide();
@@ -4040,7 +4026,6 @@ void MainWindow::buildMenus()
             dock->setVisible(visible);
     };
     connect(editingWorkspace, &QAction::triggered, this, [this, showDock]() {
-        showDock("programMonitorDock", true);
         auto *media = findChild<QDockWidget *>("mediaDock");
         auto *inspector = findChild<QDockWidget *>("inspectorDock");
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
@@ -4109,7 +4094,7 @@ void MainWindow::buildMenus()
     });
     connect(exportWorkspace, &QAction::triggered, exportAction, &QAction::trigger);
     connect(resetWorkspace, &QAction::triggered, this, [this, showDock]() {
-        for (const char *name : {"mediaDock", "programMonitorDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
+        for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                                  "timelineDock", "timelineMarkersDock"})
             showDock(name, true);
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
@@ -4132,7 +4117,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Workspace layout restored", 3000);
     });
     windowMenu->addSeparator();
-    for (const char *name : {"mediaDock", "programMonitorDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
+    for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
             windowMenu->addAction(dock->toggleViewAction());
