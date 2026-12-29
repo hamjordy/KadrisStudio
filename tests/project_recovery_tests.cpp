@@ -1,17 +1,32 @@
 #include "project_recovery.h"
 #include "project_format.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <cassert>
 
-int main()
+int main(int argc, char **argv)
 {
+    QCoreApplication app(argc, argv);
+    // Child mode: start a separate process and validate the on-disk recovery
+    // snapshot exactly as a fresh KadrisStudio launch would after a crash.
+    if (argc == 3 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--verify-recovery")) {
+        QFile snapshot(QString::fromLocal8Bit(argv[2]));
+        if (!snapshot.open(QIODevice::ReadOnly)) return 2;
+        QJsonObject reopened;
+        QString error;
+        if (!KadrisProject::parseDocument(snapshot.readAll(), &reopened, &error)) return 3;
+        return reopened.value("projectName").toString() == "Recovered session"
+            && reopened.value("revision").toInt() == 2 ? 0 : 4;
+    }
+
     const QDateTime saved = QDateTime::fromString(
         "2026-11-30T10:00:00Z", Qt::ISODate);
     const QDateTime newer = saved.addSecs(60);
@@ -242,7 +257,18 @@ int main()
     assert(recoveredInfo.exists());
     assert(KadrisProject::isRecoveryNewer(
         recoveredInfo.exists(), projectTime, recoveredInfo.lastModified()));
-    // Re-open the snapshot as a fresh application process would.
+
+    // Verify the autosave from a genuinely fresh process. This catches
+    // accidental reliance on in-memory state surviving the crash boundary.
+    QProcess restartedProcess;
+    restartedProcess.start(QCoreApplication::applicationFilePath(),
+        {QStringLiteral("--verify-recovery"), recoveryPath});
+    assert(restartedProcess.waitForStarted(5000));
+    assert(restartedProcess.waitForFinished(15000));
+    assert(restartedProcess.exitStatus() == QProcess::NormalExit);
+    assert(restartedProcess.exitCode() == 0);
+
+    // Re-open the snapshot in-process as an additional parser assertion.
     QFile recoveryInput(recoveryPath);
     assert(recoveryInput.open(QIODevice::ReadOnly));
     QJsonObject reopenedRecovery;
