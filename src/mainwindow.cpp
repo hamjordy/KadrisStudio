@@ -1293,39 +1293,14 @@ void MainWindow::buildInterface()
                                     | QDockWidget::DockWidgetClosable);
     addDockWidget(Qt::TopDockWidgetArea, programMonitorDock);
 
-    // Keep a real central workspace so Qt can lay out the docks around it.
-    // This avoids overlapping dock areas on compact 1024x768 displays.
+    // QMainWindow needs a central widget to arrange dock areas reliably.
+    // Keep it intentionally empty and collapsible: the editor itself lives in
+    // the dock panels, so a placeholder must not compete with them on small screens.
     setDockNestingEnabled(true);
     auto *workspaceHost = new QWidget(this);
     workspaceHost->setObjectName("editorWorkspaceHost");
-    workspaceHost->setMinimumSize(180, 120);
-    auto *workspaceLayout = new QVBoxLayout(workspaceHost);
-    workspaceLayout->setContentsMargins(24, 20, 24, 20);
-    workspaceLayout->setSpacing(10);
-    auto *workspaceTitle = new QLabel("EDITING WORKSPACE", workspaceHost);
-    workspaceTitle->setObjectName("sectionTitle");
-    workspaceTitle->setAlignment(Qt::AlignCenter);
-    auto *workspaceHint = new QLabel(
-        "Import media, arrange clips on the timeline, and use the dockable Program Monitor to review your edit.",
-        workspaceHost);
-    workspaceHint->setObjectName("mutedLabel");
-    workspaceHint->setWordWrap(true);
-    workspaceHint->setAlignment(Qt::AlignCenter);
-    auto *workspaceActions = new QHBoxLayout();
-    auto *workspaceImport = new QPushButton("Import Media", workspaceHost);
-    auto *workspaceMonitor = new QPushButton("Show Program Monitor", workspaceHost);
-    workspaceActions->addStretch(1);
-    workspaceActions->addWidget(workspaceImport);
-    workspaceActions->addWidget(workspaceMonitor);
-    workspaceActions->addStretch(1);
-    workspaceLayout->addStretch(1);
-    workspaceLayout->addWidget(workspaceTitle);
-    workspaceLayout->addWidget(workspaceHint);
-    workspaceLayout->addLayout(workspaceActions);
-    workspaceLayout->addStretch(1);
+    workspaceHost->setMinimumSize(1, 1);
     setCentralWidget(workspaceHost);
-    connect(workspaceImport, &QPushButton::clicked, this, &MainWindow::importMedia);
-    connect(workspaceMonitor, &QPushButton::clicked, programMonitorDock, &QDockWidget::raise);
 
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
