@@ -148,6 +148,20 @@ constexpr qint64 kMinimumClipDurationMs = 250;
 constexpr int kTrimHandleWidth = 8;
 constexpr int kTrackCount = 5;
 
+// Drops anywhere in the timeline work area are assigned to the nearest track.
+// This includes the track-name gutter and the narrow gaps between tracks.
+int trackAtDropY(int y, int canvasHeight)
+{
+    if (y < kHeaderHeight || y >= canvasHeight) return -1;
+    const int firstCenter = kTrackTop + kTrackHeight / 2;
+    const int lastCenter = kTrackTop + (kTrackCount - 1) * (kTrackHeight + kTrackGap)
+        + kTrackHeight / 2;
+    const int clampedY = qBound(firstCenter, y, lastCenter);
+    const int stride = kTrackHeight + kTrackGap;
+    return qBound(0, qRound(static_cast<double>(clampedY - firstCenter) / stride),
+                  kTrackCount - 1);
+}
+
 QVector<float> readWaveformPeaks(const QString &path)
 {
     QVector<float> peaks;
@@ -3285,15 +3299,8 @@ void TimelineWidget::dragEnterEvent(QDragEnterEvent *event)
 
 void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
 {
-    int targetTrack = -1;
     const QPoint position = event->position().toPoint();
-    for (int track = 0; track < kTrackCount; ++track) {
-        const int top = kTrackTop + track * (kTrackHeight + kTrackGap);
-        if (position.y() >= top && position.y() < top + kTrackHeight) {
-            targetTrack = track;
-            break;
-        }
-    }
+    const int targetTrack = trackAtDropY(position.y(), height());
 
     bool hasValidFile = false;
     if (event->mimeData()->hasUrls()) {
@@ -3342,14 +3349,7 @@ void TimelineWidget::dropEvent(QDropEvent *event)
     }
 
     const QPoint dropPosition = event->position().toPoint();
-    int targetTrack = -1;
-    for (int track = 0; track < kTrackCount; ++track) {
-        const int top = kTrackTop + track * (kTrackHeight + kTrackGap);
-        if (dropPosition.y() >= top && dropPosition.y() < top + kTrackHeight) {
-            targetTrack = track;
-            break;
-        }
-    }
+    const int targetTrack = trackAtDropY(dropPosition.y(), height());
 
     qint64 startMs = 0;
     if (dropPosition.x() > kTimelineStartX) {

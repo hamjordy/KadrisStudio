@@ -4104,12 +4104,15 @@ void MainWindow::buildMenus()
     auto *playPauseTimelineAction = new QAction(uiText("Play/Pause Timeline"), this);
     playPauseTimelineAction->setShortcut(QKeySequence(Qt::Key_Space));
     // Keep Space scoped to the timeline canvas so typing in text fields remains unaffected.
-    playPauseTimelineAction->setShortcutContext(Qt::WidgetShortcut);
+    playPauseTimelineAction->setShortcutContext(Qt::ApplicationShortcut);
     playPauseTimelineAction->setStatusTip(uiText("Play or pause timeline playback when the timeline has focus"));
     m_timeline->addAction(playPauseTimelineAction);
     sequence->addAction(playPauseTimelineAction);
-    connect(playPauseTimelineAction, &QAction::triggered,
-            this, &MainWindow::toggleSequencePlayback);
+    connect(playPauseTimelineAction, &QAction::triggered, this, [this]() {
+        QWidget *focus = QApplication::focusWidget();
+        if (focus && (focus == m_timeline || m_timeline->isAncestorOf(focus)))
+            toggleSequencePlayback();
+    });
 
     auto *previousFrameAction = sequence->addAction(uiText("Previous Frame"));
     previousFrameAction->setShortcut(QKeySequence("Left"));
@@ -6642,10 +6645,10 @@ void MainWindow::exportVideo()
         return;
     }
 
-    const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
+    const QString ffmpeg = KadrisTools::findFfmpegExecutable(QCoreApplication::applicationDirPath());
     if (ffmpeg.isEmpty()) {
         QMessageBox::warning(this, tr("Export Video"),
-            tr("FFmpeg was not found. Install FFmpeg and add its folder to PATH, then restart KadrisStudio."));
+            tr("FFmpeg was not found. Place ffmpeg.exe beside KadrisStudio, in ffmpeg\\bin or tools\\ffmpeg\\bin, or install it and add its folder to PATH."));
         return;
     }
 
@@ -6867,14 +6870,7 @@ void MainWindow::exportVideo()
             bool succeeded = false;
             QString verificationError;
             if (ffmpegSucceeded) {
-                QString ffprobe = QStandardPaths::findExecutable("ffprobe");
-#ifdef Q_OS_WIN
-                if (ffprobe.isEmpty()) {
-                    const QString besideFfmpeg = QFileInfo(QStandardPaths::findExecutable("ffmpeg"))
-                        .dir().filePath("ffprobe.exe");
-                    if (QFileInfo::exists(besideFfmpeg)) ffprobe = besideFfmpeg;
-                }
-#endif
+                const QString ffprobe = KadrisTools::findFfprobeExecutable(ffmpeg);
                 if (ffprobe.isEmpty()) {
                     verificationError = "FFprobe was not found; the exported MP4 could not be verified.";
                 } else {
