@@ -6199,11 +6199,14 @@ void MainWindow::syncVideoTracks()
                         clip.sourceInMs, m_sequencePositionMs,
                         clip.timelineStartMs, clip.playbackRate);
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
-                        // Keep active video decoders aligned within two sequence frames.
-                        // A fixed 500 ms window can leave visible drift at common frame rates.
+                        // Avoid repeatedly seeking a decoder for small scheduling jitter.
+                        // The old two-frame threshold could trigger corrective seeks almost
+                        // continuously when the decoder reports slightly behind real time.
+                        // Four frames keeps A/V picture alignment tight while allowing normal
+                        // decoder buffering to proceed without unnecessary seek churn.
                         const qint64 videoSyncToleranceMs =
                             FrameTimebase(m_sequenceFpsNumerator,
-                                m_sequenceFpsDenominator).frameWindowMilliseconds(2);
+                                m_sequenceFpsDenominator).frameWindowMilliseconds(4);
                         if (TimelineWidget::absoluteTimeDifference(
                                 player->position(), source) > videoSyncToleranceMs)
                             player->setPosition(source);
