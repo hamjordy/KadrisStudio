@@ -6,6 +6,8 @@
 #include <QCommandLineParser>
 #include <QFile>
 #include <QFont>
+#include <QFontDatabase>
+#include <QDir>
 #include <QIcon>
 #include <QImage>
 #include <QLinearGradient>
@@ -42,20 +44,20 @@ QPixmap createStartupSplash()
     const QPixmap logo = QIcon(":/assets/kadris-studio.svg").pixmap(104, 104);
     painter.drawPixmap(66, 94, logo);
 
-    QFont brandFont("Segoe UI", 30, QFont::Bold);
+    QFont brandFont("Noto Sans", 30, QFont::Bold);
     painter.setFont(brandFont);
     painter.setPen(QColor("#f3edf9"));
     painter.drawText(QRect(190, 108, 500, 48), Qt::AlignLeft | Qt::AlignVCenter,
         "KadrisStudio");
 
-    QFont taglineFont("Segoe UI", 11);
+    QFont taglineFont("Noto Sans", 11);
     painter.setFont(taglineFont);
     painter.setPen(QColor("#b7a9c8"));
     painter.drawText(QRect(193, 162, 500, 30), Qt::AlignLeft | Qt::AlignVCenter,
         "VIDEO  •  SOUND  •  STORY");
 
     painter.setPen(QColor("#d4c9e2"));
-    painter.setFont(QFont("Segoe UI", 10));
+    painter.setFont(QFont("Noto Sans", 10));
     painter.drawText(QRect(68, 294, 620, 28), Qt::AlignLeft | Qt::AlignVCenter,
         "Preparing your creative workspace…");
 
@@ -66,7 +68,7 @@ QPixmap createStartupSplash()
     painter.drawRoundedRect(QRect(68, 338, 180, 5), 2, 2);
 
     painter.setPen(QColor("#82909d"));
-    painter.setFont(QFont("Segoe UI", 9));
+    painter.setFont(QFont("Noto Sans", 9));
     painter.drawText(QRect(68, 365, 624, 22), Qt::AlignLeft | Qt::AlignVCenter,
         "VERSION 0.1.0 BETA");
     painter.drawText(QRect(68, 365, 624, 22), Qt::AlignRight | Qt::AlignVCenter,
@@ -99,6 +101,24 @@ int main(int argc, char *argv[])
     app.setProperty("kadrisLanguage", language);
 
     app.setStyle("Fusion");
+
+    // Ship a predictable UI font with the portable build. This avoids
+    // missing-glyph boxes on clean Windows installs and Qt offscreen tests.
+    const QString bundledFontPath = QDir(QCoreApplication::applicationDirPath())
+        .filePath("fonts/NotoSans.ttf");
+    const int bundledFontId = QFontDatabase::addApplicationFont(bundledFontPath);
+    if (bundledFontId >= 0) {
+        const QStringList families = QFontDatabase::applicationFontFamilies(bundledFontId);
+        if (!families.isEmpty()) {
+            QFont uiFont(families.constFirst(), 9);
+            app.setFont(uiFont);
+            qInfo("Loaded bundled UI font: %s", qPrintable(families.constFirst()));
+        }
+    } else {
+        qWarning("Bundled Noto Sans font could not be loaded from: %s",
+            qPrintable(bundledFontPath));
+    }
+
     app.setWindowIcon(QIcon(":/assets/kadris-studio.svg"));
 
     QFile theme(":/resources/kadris.qss");
