@@ -1,4 +1,6 @@
 #pragma once
+
+#include "source_range.h"
 #include <QMainWindow>
 #include <QByteArray>
 #include <QtGlobal>
@@ -67,6 +69,8 @@ private slots:
     void persistExportQueue();
     void setSequenceFrameRate();
     void addSelectedMediaToTimeline();
+    void addSourceToTimeline(const QString &path);
+    void updateSourceRangeLabel();
     void playPause();
     void stopPlayback();
     void toggleSequencePlayback();
@@ -118,6 +122,9 @@ private:
     QLabel *m_inspectorLabel = nullptr;
     QLabel *m_sourceLabel = nullptr;
     QLabel *m_timeLabel = nullptr;
+    SourceRange m_sourceRange;
+    QString m_sourceRangePath;
+    QLabel *m_sourceRangeLabel = nullptr;
     ProgramMonitorWidget *m_monitor = nullptr;
     QVideoSink *m_sourceSink = nullptr;
     QSlider *m_seekSlider = nullptr;

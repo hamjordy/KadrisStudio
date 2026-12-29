@@ -17,6 +17,7 @@ qt_add_executable(kadris-studio WIN32
     src/timelinewidget.cpp
     src/timelinewidget.h
     src/frame_timebase.h
+    src/source_range.h
     src/audio_crossfade.h
     src/audio_sync.h
     src/ffmpeg_tool_paths.h

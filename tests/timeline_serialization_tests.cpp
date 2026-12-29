@@ -1,5 +1,6 @@
 #include "timelinewidget.h"
 #include "audio_crossfade.h"
+#include "source_range.h"
 
 #include <QApplication>
 #include <QMouseEvent>
@@ -1637,6 +1638,50 @@ int main(int argc, char **argv)
     assert(normalizedMarkerData.at(1).toObject().value("label").toString() == "Middle");
     assert(normalizedMarkerData.at(2).toObject().value("timeMs").toDouble() == 3000.0);
     assert(normalizedMarkerData.at(2).toObject().value("label").toString() == "Later");
+
+    // Editing tools: the razor cuts at the pointer without moving the playhead,
+    // and a single-purpose tool never moves a clip.
+    {
+        TimelineWidget timeline;
+        timeline.resize(1400, 320);
+        timeline.fromJson(QJsonArray{QJsonObject{{"id", 1}, {"path", "a.mp4"}, {"track", 0},
+            {"timelineStartMs", 0}, {"sourceInMs", 0}, {"durationMs", 10000}}});
+        const auto send = [&timeline](QEvent::Type type, const QPointF &pos) {
+            QMouseEvent event(type, pos, pos, Qt::LeftButton,
+                type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(&timeline, &event);
+        };
+        timeline.setTool(TimelineWidget::Tool::Razor);
+        send(QEvent::MouseButtonPress, QPointF(500, 60));
+        send(QEvent::MouseButtonRelease, QPointF(500, 60));
+        assert(timeline.toJson().size() == 2);
+        assert(timeline.playheadMs() == 0);
+        timeline.setTool(TimelineWidget::Tool::Ripple);
+        const QJsonArray before = timeline.toJson();
+        send(QEvent::MouseButtonPress, QPointF(300, 60));
+        send(QEvent::MouseMove, QPointF(380, 60));
+        send(QEvent::MouseButtonRelease, QPointF(380, 60));
+        assert(timeline.toJson() == before);
+    }
+
+    // In/out marks: crossing marks drop the older one, and a marked part
+    // lands on the timeline with that source offset and length.
+    {
+        SourceRange range;
+        range.markIn(2000);
+        range.markOut(5000);
+        assert(range.lengthMs(10000) == 3000);
+        range.markIn(6000);
+        assert(range.outMs == -1 && range.lengthMs(10000) == 4000);
+        range.markOut(1000);
+        assert(range.inMs == -1 && range.startMs() == 0 && range.lengthMs(10000) == 1000);
+
+        TimelineWidget timeline;
+        timeline.addClip("a.mp4", -1, -1, 2000, 3000, 10000);
+        const QJsonObject clip = timeline.toJson().at(0).toObject();
+        assert(clip.value("sourceInMs").toDouble() == 2000);
+        assert(clip.value("durationMs").toDouble() == 3000);
+    }
 
     return 0;
 }

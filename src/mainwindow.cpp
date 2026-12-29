@@ -42,6 +42,7 @@
 #include <QAudioBuffer>
 #include <QAudioBufferOutput>
 #endif
+#include <QToolButton>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QDialog>
@@ -1158,6 +1159,50 @@ void MainWindow::buildInterface()
     transport->addWidget(m_seekSlider, 1);
     transport->addWidget(m_timeLabel);
     layout->addLayout(transport);
+
+    auto *markRow = new QHBoxLayout();
+    const auto addMarkButton = [this, markRow](const QString &text, const QString &key,
+                                               const QString &tip, auto handler) {
+        auto *action = new QAction(text, this);
+        action->setShortcut(QKeySequence(key));
+        action->setToolTip(QString("%1 (%2)").arg(tip, key));
+        connect(action, &QAction::triggered, this, handler);
+        addAction(action);
+        auto *button = new QToolButton();
+        button->setDefaultAction(action);
+        markRow->addWidget(button);
+    };
+    const auto mark = [this](bool isIn) {
+        if (m_player->source().isEmpty() || m_player->duration() <= 0) {
+            statusBar()->showMessage("Load a video or audio source before marking", 3000);
+            return;
+        }
+        if (isIn) m_sourceRange.markIn(m_player->position());
+        else m_sourceRange.markOut(m_player->position());
+        updateSourceRangeLabel();
+    };
+    addMarkButton("Mark In", "I", "Start of the part to use", [mark]() { mark(true); });
+    addMarkButton("Mark Out", "O", "End of the part to use", [mark]() { mark(false); });
+    addMarkButton("Clear", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
+        m_sourceRange = SourceRange{};
+        updateSourceRangeLabel();
+    });
+    addMarkButton("Add to timeline", ",", "Append the source to the timeline", [this]() {
+        const QString path = m_player->source().toLocalFile();
+        if (path.isEmpty()) {
+            statusBar()->showMessage("Load a media source first", 3000);
+            return;
+        }
+        if (m_sequencePlaying) stopSequencePlayback(false);
+        addSourceToTimeline(path);
+        m_projectDirty = true;
+    });
+    m_sourceRangeLabel = new QLabel();
+    m_sourceRangeLabel->setObjectName("timecodeLabel");
+    markRow->addStretch();
+    markRow->addWidget(m_sourceRangeLabel);
+    updateSourceRangeLabel();
+    layout->addLayout(markRow);
 
     auto *sequenceTransport = new QHBoxLayout();
     auto *sequenceLabel = new QLabel("SEQUENCE");
@@ -2849,9 +2894,31 @@ void MainWindow::buildInterface()
     zoomResetButton->setToolTip("Reset timeline zoom");
     auto *zoomInButton = new QPushButton("+");
     zoomInButton->setToolTip("Zoom timeline in");
-    connect(zoomOutButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomOut);
-    connect(zoomResetButton, &QPushButton::clicked, m_timeline, &TimelineWidget::resetZoom);
-    connect(zoomInButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomIn);
+    auto *toolGroup = new QActionGroup(this);
+    const struct { TimelineWidget::Tool tool; const char *name; const char *key; const char *tip; } tools[] = {
+        {TimelineWidget::Tool::Select, "Select", "V", "Move and trim clips"},
+        {TimelineWidget::Tool::Razor, "Razor", "C", "Click a clip to cut it"},
+        {TimelineWidget::Tool::Ripple, "Ripple", "B", "Drag a right edge; later clips move along"},
+        {TimelineWidget::Tool::Rolling, "Roll", "N", "Drag the cut between two adjacent clips"},
+        {TimelineWidget::Tool::RateStretch, "Stretch", "R", "Drag a right edge to change speed"},
+        {TimelineWidget::Tool::Slip, "Slip", "Y", "Drag to shift the source inside a clip"},
+        {TimelineWidget::Tool::Slide, "Slide", "U", "Drag a clip between its two neighbours"},
+    };
+    for (const auto &entry : tools) {
+        auto *action = new QAction(QString::fromLatin1(entry.name), toolGroup);
+        action->setCheckable(true);
+        action->setChecked(entry.tool == TimelineWidget::Tool::Select);
+        action->setShortcut(QKeySequence(QString::fromLatin1(entry.key)));
+        action->setToolTip(QString("%1 (%2): %3").arg(entry.name, entry.key, entry.tip));
+        const TimelineWidget::Tool tool = entry.tool;
+        // m_timeline is created below; the lambda only runs after construction.
+        connect(action, &QAction::triggered, this, [this, tool]() { m_timeline->setTool(tool); });
+        addAction(action);
+        auto *button = new QToolButton(timelinePanel);
+        button->setDefaultAction(action);
+        timelineTools->addWidget(button);
+    }
+    timelineTools->addSpacing(12);
     timelineTools->addWidget(splitButton);
     timelineTools->addWidget(deleteButton);
     timelineTools->addSpacing(12);
@@ -2871,6 +2938,9 @@ void MainWindow::buildInterface()
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_timeline = new TimelineWidget(scroll);
     scroll->setWidget(m_timeline);
+    connect(zoomOutButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomOut);
+    connect(zoomResetButton, &QPushButton::clicked, m_timeline, &TimelineWidget::resetZoom);
+    connect(zoomInButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomIn);
     timelineLayout->addWidget(scroll, 1);
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);
@@ -5391,7 +5461,7 @@ void MainWindow::addSelectedMediaToTimeline()
             ++missing;
             continue;
         }
-        m_timeline->addClip(path);
+        addSourceToTimeline(path);
         ++added;
     }
 
@@ -5406,8 +5476,35 @@ void MainWindow::addSelectedMediaToTimeline()
     }
 }
 
+void MainWindow::addSourceToTimeline(const QString &path)
+{
+    // Marks only apply to the file they were set on, while it is still loaded.
+    const qint64 duration = m_player->duration();
+    if (m_sourceRange.isMarked() && path == m_sourceRangePath
+        && m_player->source() == QUrl::fromLocalFile(path)) {
+        const qint64 length = m_sourceRange.lengthMs(duration);
+        if (length > 0) {
+            m_timeline->addClip(path, -1, -1, m_sourceRange.startMs(), length, duration);
+            return;
+        }
+    }
+    m_timeline->addClip(path);
+}
+
+void MainWindow::updateSourceRangeLabel()
+{
+    const auto text = [this](qint64 ms) { return ms < 0 ? QString("--:--") : formatTime(ms); };
+    m_sourceRangeLabel->setText(QString("IN %1   OUT %2")
+        .arg(text(m_sourceRange.inMs), text(m_sourceRange.outMs)));
+}
+
 void MainWindow::loadPreview(const QString &path)
 {
+    if (path != m_sourceRangePath) {
+        m_sourceRange = SourceRange{};
+        m_sourceRangePath = path;
+        updateSourceRangeLabel();
+    }
     stopSequencePlayback(false);
     m_monitor->clearAllFrames();
     m_monitor->setCaption(QFileInfo(path).fileName());
