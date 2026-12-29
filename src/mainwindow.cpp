@@ -1293,18 +1293,9 @@ void MainWindow::buildInterface()
                                     | QDockWidget::DockWidgetClosable);
     addDockWidget(Qt::TopDockWidgetArea, programMonitorDock);
 
-    // Keep a useful central workspace when the monitor is floated or moved.
-    auto *workspaceHost = new QWidget(this);
-    workspaceHost->setObjectName("editorWorkspaceHost");
-    auto *workspaceLayout = new QVBoxLayout(workspaceHost);
-    workspaceLayout->setContentsMargins(18, 18, 18, 18);
-    auto *workspaceHint = new QLabel(
-        "EDITOR WORKSPACE\\nMove or float the Program Monitor and other panels to arrange your layout.",
-        workspaceHost);
-    workspaceHint->setObjectName("mutedLabel");
-    workspaceHint->setAlignment(Qt::AlignCenter);
-    workspaceLayout->addWidget(workspaceHint, 1);
-    setCentralWidget(workspaceHost);
+    // Do not reserve a blank central canvas: let the dock layout use the
+    // full editor area while the Program Monitor is docked or floating.
+    setCentralWidget(nullptr);
 
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
@@ -4148,7 +4139,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Workspace layout restored", 3000);
     });
     windowMenu->addSeparator();
-    for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
+    for (const char *name : {"programMonitorDock", "mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
             windowMenu->addAction(dock->toggleViewAction());
