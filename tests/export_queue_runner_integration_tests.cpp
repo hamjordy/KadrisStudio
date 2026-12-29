@@ -32,6 +32,24 @@ int main(int argc, char **argv)
     const QString source = directory.filePath(QStringLiteral("source.mp4"));
     const QString destination = directory.filePath(QStringLiteral("rendered.mp4"));
 
+    // A crash can leave an uncommitted FFmpeg intermediate beside the target.
+    // Startup cleanup must remove only matching queue intermediates, never the
+    // previous export or unrelated files in the same folder.
+    const QString orphanedRender = destination
+        + QStringLiteral(".kadris-queue-interrupted.mp4");
+    const QString unrelatedFile = directory.filePath(QStringLiteral("notes.mp4"));
+    const QString backupLikeFile = destination
+        + QStringLiteral(".kadris-backup-keep");
+    for (const QString &path : {orphanedRender, unrelatedFile, backupLikeFile}) {
+        QFile file(path);
+        assert(file.open(QIODevice::WriteOnly));
+        assert(file.write("preserve-or-remove") > 0);
+    }
+    assert(ExportQueueRunner::cleanupInterruptedTemporaryFiles(destination) == 1);
+    assert(!QFileInfo::exists(orphanedRender));
+    assert(QFileInfo::exists(unrelatedFile));
+    assert(QFileInfo::exists(backupLikeFile));
+
     QProcess fixture;
     fixture.start(ffmpeg, {QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"),
         QStringLiteral("error"), QStringLiteral("-f"), QStringLiteral("lavfi"),
