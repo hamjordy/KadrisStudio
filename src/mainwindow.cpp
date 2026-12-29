@@ -4084,23 +4084,26 @@ void MainWindow::buildMenus()
             dock->setVisible(visible);
     };
     connect(editingWorkspace, &QAction::triggered, this, [this, showDock]() {
-        auto *media = findChild<QDockWidget *>("mediaDock");
-        auto *inspector = findChild<QDockWidget *>("inspectorDock");
-        auto *mixer = findChild<QDockWidget *>("audioMixerDock");
-        auto *timeline = findChild<QDockWidget *>("timelineDock");
-        auto *markers = findChild<QDockWidget *>("timelineMarkersDock");
-        auto *color = findChild<QDockWidget *>("colorDock");
-        auto *effects = findChild<QDockWidget *>("effectsDock");
-        for (auto *dock : {media, inspector, mixer, timeline, markers})
-            if (dock) dock->show();
+        // Restore the exact dock topology captured after the default editor
+        // layout was assembled. Re-splitting individual docks here can create
+        // a second horizontal row and squeeze the Program Monitor.
+        if (!restoreState(m_defaultWorkspaceState, 1)) {
+            statusBar()->showMessage(
+                "Default editing workspace could not be restored", 5000);
+            return;
+        }
+        showDock("mediaDock", true);
+        showDock("programMonitorDock", true);
+        showDock("inspectorDock", true);
+        showDock("audioMixerDock", false);
+        showDock("timelineDock", true);
+        showDock("timelineMarkersDock", false);
         showDock("colorDock", false);
         showDock("effectsDock", false);
         showDock("audioClipDock", false);
-        if (media && inspector) splitDockWidget(media, inspector, Qt::Horizontal);
-        // Keep the utility panels in their shared tab group; splitting them
-        // here would undo the editor layout and can obscure the Inspector.
-        if (inspector) inspector->raise();
-        statusBar()->showMessage("Editing workspace", 2500);
+        if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
+            inspector->raise();
+        statusBar()->showMessage("Editing workspace restored", 2500);
     });
     connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", false);
