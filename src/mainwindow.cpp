@@ -997,7 +997,8 @@ void MainWindow::showWelcomeScreen()
     brand->setObjectName("welcomeBrand");
     root->addWidget(brand);
 
-    auto *headline = new QLabel("Make something extraordinary.");    headline->setObjectName("welcomeHeadline");
+    auto *headline = new QLabel("Make something extraordinary.");
+    headline->setObjectName("welcomeHeadline");
     root->addWidget(headline);
 
     auto *subtitle = new QLabel(
@@ -1996,7 +1997,8 @@ void MainWindow::buildInterface()
                     saved.value("greenCurve").toInt(clip.greenCurve),
                     saved.value("blueCurve").toInt(clip.blueCurve));
                 m_timeline->setClipTransformSettings(clip.id,
-                    saved.value("scale").toInt(clip.scale),                    saved.value("positionX").toInt(clip.positionX),
+                    saved.value("scale").toInt(clip.scale),
+                    saved.value("positionX").toInt(clip.positionX),
                     saved.value("positionY").toInt(clip.positionY));
                 m_timeline->setClipOpacity(clip.id, saved.value("opacity").toInt(clip.opacity));
                 m_timeline->setClipBlendMode(clip.id, saved.value("blendMode").toInt(clip.blendMode));
