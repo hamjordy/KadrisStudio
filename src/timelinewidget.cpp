@@ -3306,7 +3306,9 @@ void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
     }
 
     const int previewTrack = targetTrack;
-    const bool validTarget = hasValidFile && position.x() >= kTimelineStartX
+    // Accept drops on the track label as well as the ruler area; a label drop
+    // places the clip at the start of that track instead of silently rejecting it.
+    const bool validTarget = hasValidFile
         && previewTrack >= 0 && previewTrack < kTrackCount
         && !isTrackLocked(previewTrack);
     if (!validTarget) {
@@ -3316,9 +3318,9 @@ void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
         return;
     }
 
-    const qint64 rawStartMs = qRound64(
+    const qint64 rawStartMs = qMax<qint64>(0, qRound64(
         static_cast<double>(position.x() - kTimelineStartX) * 1000.0
-        / m_pixelsPerSecond);
+        / m_pixelsPerSecond));
     const qint64 startMs = snapDropTime(rawStartMs, previewTrack);
     const qint64 frame = qMax<qint64>(1, frameDurationMs());
     const qint64 frameAlignedRaw = qMax<qint64>(0,

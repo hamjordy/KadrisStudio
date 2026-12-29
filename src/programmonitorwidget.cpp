@@ -210,6 +210,21 @@ void ProgramMonitorWidget::rebuildCorrectedFrame(int frameIndex)
         return;
     }
         const ColorGrade &grade = m_colorGrades[static_cast<size_t>(frameIndex)];
+        const ImageEffects &effects = m_imageEffects[static_cast<size_t>(frameIndex)];
+        // The common playback path has no per-pixel adjustments. Keep the decoded
+        // frame as-is instead of copying and processing every pixel on every frame.
+        // This avoids turning 1080p playback into a CPU-bound image-processing loop.
+        const bool hasColorGrade = grade.brightness != 0 || grade.contrast != 0
+            || grade.saturation != 100 || grade.shadows != 0 || grade.midtones != 0
+            || grade.highlights != 0 || grade.red != 0 || grade.green != 0
+            || grade.blue != 0;
+        const bool hasImageEffects = effects.blur > 0 || effects.sharpen > 0
+            || effects.vignette > 0;
+        if (!hasColorGrade && !hasImageEffects) {
+            m_correctedFrames[static_cast<size_t>(frameIndex)] =
+                m_frames[static_cast<size_t>(frameIndex)];
+            return;
+        }
         const double contrastFactor = (259.0 * (grade.contrast + 255.0))
             / (255.0 * (259.0 - grade.contrast));
         QImage image = m_frames[static_cast<size_t>(frameIndex)].convertToFormat(QImage::Format_ARGB32);

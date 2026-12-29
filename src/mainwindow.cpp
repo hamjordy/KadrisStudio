@@ -4101,6 +4101,16 @@ void MainWindow::buildMenus()
     auto *settingsAction = sequence->addAction(uiText("Sequence Settings..."));
     connect(settingsAction, &QAction::triggered, this, &MainWindow::setSequenceFrameRate);
     sequence->addSeparator();
+    auto *playPauseTimelineAction = new QAction(uiText("Play/Pause Timeline"), this);
+    playPauseTimelineAction->setShortcut(QKeySequence(Qt::Key_Space));
+    // Keep Space scoped to the timeline canvas so typing in text fields remains unaffected.
+    playPauseTimelineAction->setShortcutContext(Qt::WidgetShortcut);
+    playPauseTimelineAction->setStatusTip(uiText("Play or pause timeline playback when the timeline has focus"));
+    m_timeline->addAction(playPauseTimelineAction);
+    sequence->addAction(playPauseTimelineAction);
+    connect(playPauseTimelineAction, &QAction::triggered,
+            this, &MainWindow::toggleSequencePlayback);
+
     auto *previousFrameAction = sequence->addAction(uiText("Previous Frame"));
     previousFrameAction->setShortcut(QKeySequence("Left"));
     connect(previousFrameAction, &QAction::triggered, this,
