@@ -997,8 +997,7 @@ void MainWindow::showWelcomeScreen()
     brand->setObjectName("welcomeBrand");
     root->addWidget(brand);
 
-    auto *headline = new QLabel("Make something extraordinary.");
-    headline->setObjectName("welcomeHeadline");
+    auto *headline = new QLabel("Make something extraordinary.");    headline->setObjectName("welcomeHeadline");
     root->addWidget(headline);
 
     auto *subtitle = new QLabel(
@@ -1997,8 +1996,7 @@ void MainWindow::buildInterface()
                     saved.value("greenCurve").toInt(clip.greenCurve),
                     saved.value("blueCurve").toInt(clip.blueCurve));
                 m_timeline->setClipTransformSettings(clip.id,
-                    saved.value("scale").toInt(clip.scale),
-                    saved.value("positionX").toInt(clip.positionX),
+                    saved.value("scale").toInt(clip.scale),                    saved.value("positionX").toInt(clip.positionX),
                     saved.value("positionY").toInt(clip.positionY));
                 m_timeline->setClipOpacity(clip.id, saved.value("opacity").toInt(clip.opacity));
                 m_timeline->setClipBlendMode(clip.id, saved.value("blendMode").toInt(clip.blendMode));
@@ -2997,8 +2995,7 @@ void MainWindow::buildInterface()
     timelineDock->raise();
     resizeDocks({timelineDock}, {220}, Qt::Vertical);
 
-    auto *markerDock = new QDockWidget("Timeline Markers", this);
-    markerDock->setObjectName("timelineMarkersDock");
+    auto *markerDock = new QDockWidget("Timeline Markers", this);    markerDock->setObjectName("timelineMarkersDock");
     markerDock->setMinimumWidth(210);
     auto *markerList = new QListWidget(markerDock);
     markerList->setObjectName("timelineMarkerList");
@@ -3997,8 +3994,7 @@ void MainWindow::buildMenus()
     connect(savedWorkspaceMenu, &QMenu::aboutToShow, this, [this, savedWorkspaceMenu, uiText]() {
         savedWorkspaceMenu->clear();
         QSettings settings;
-        const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
-        if (layouts.isEmpty()) {
+        const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();        if (layouts.isEmpty()) {
             auto *empty = savedWorkspaceMenu->addAction(uiText("No saved workspaces"));
             empty->setEnabled(false);
             return;
@@ -4997,8 +4993,7 @@ bool MainWindow::writeProject(const QString &path)
     storeNestedMediaPaths(storeNestedMediaPaths, timelineClips);
 
     QJsonObject root;
-    root.insert("format", "kadris-project");
-    root.insert("formatVersion", 6);
+    root.insert("format", "kadris-project");    root.insert("formatVersion", 6);
     root.insert("sequenceFrameRateNumerator", m_sequenceFpsNumerator);
     root.insert("sequenceFrameRateDenominator", m_sequenceFpsDenominator);
     root.insert("projectName", QFileInfo(path).completeBaseName());
@@ -5997,8 +5992,7 @@ void MainWindow::refreshPausedTimelinePreview()
                 transitionOpacity = KadrisAudio::videoCrossDissolveOpacity(
                     m_sequencePositionMs, clip.timelineStartMs,
                     clip.timelineStartMs + clip.videoTransitionInMs, true);
-            } // Keep the outgoing layer opaque; the incoming layer fades over it.
-            const double fadeGain = KadrisAudio::videoFadeOpacity(
+            } // Keep the outgoing layer opaque; the incoming layer fades over it.            const double fadeGain = KadrisAudio::videoFadeOpacity(
                 clipElapsedMs, clip.durationMs, clip.fadeInMs, clip.fadeOutMs);
             const int animatedOpacity = clip.nestedContent ? clip.opacity
                 : m_timeline->evaluatedOpacity(clip.id, m_sequencePositionMs);
@@ -6190,6 +6184,8 @@ void MainWindow::syncVideoTracks()
             m_monitor->setTrackColorGrade(slot, brightness, contrast, saturation,
                 clip.shadows, clip.midtones, clip.highlights, clip.redCurve,
                 clip.greenCurve, clip.blueCurve);
+            // Keep playback rendering consistent with the paused timeline preview.
+            m_monitor->setTrackImageEffects(slot, clip.blur, clip.sharpen, clip.vignette);
 
             // Subtitle clips are drawn from their cue list, without a decoder.
             if (showSubtitleFrame(slot, clip.path, kadrisSourcePositionMilliseconds(
