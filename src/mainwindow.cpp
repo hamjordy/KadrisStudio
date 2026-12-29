@@ -1134,6 +1134,8 @@ void MainWindow::buildInterface()
 
     auto *central = new QWidget(this);
     central->setObjectName("programMonitorWorkspace");
+    // Reserve enough horizontal space for a usable 16:9 preview even when
+    // the application is opened on a compact 1024-pixel desktop.
     auto *layout = new QVBoxLayout(central);
     layout->setContentsMargins(10, 8, 10, 8);
     layout->setSpacing(8);
@@ -1152,7 +1154,7 @@ void MainWindow::buildInterface()
     m_monitor->setObjectName("programMonitorSurface");
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(320, 180);
+    m_monitor->setMinimumSize(360, 203);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
     auto *transport = new QHBoxLayout();
@@ -1285,7 +1287,7 @@ void MainWindow::buildInterface()
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
     mediaDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    mediaDock->setMinimumWidth(180);
+    mediaDock->setMinimumWidth(160);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
     mediaLayout->setContentsMargins(12, 12, 12, 12);
@@ -2731,7 +2733,7 @@ void MainWindow::buildInterface()
     }
     inspectorLayout->addStretch(1);
     inspectorDock->setWidget(inspector);
-    inspectorDock->setMinimumWidth(220);
+    inspectorDock->setMinimumWidth(190);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
 
     auto *mixerDock = new QDockWidget("Audio Mixer", this);
@@ -3077,11 +3079,10 @@ void MainWindow::buildInterface()
     refreshMarkerList();
 
     // Keep the side panels readable while reserving a usable central monitor.
-    mediaDock->setMinimumWidth(180);
-    inspectorDock->setMinimumWidth(220);
-    // Keep the side panels compact on smaller displays so the program monitor
-    // receives the largest practical share of the editing workspace.
-    resizeDocks({mediaDock, inspectorDock}, {220, 240}, Qt::Horizontal);
+    mediaDock->setMinimumWidth(160);
+    inspectorDock->setMinimumWidth(190);
+    // Prioritize the program monitor over wide side panels on compact displays.
+    resizeDocks({mediaDock, inspectorDock}, {190, 210}, Qt::Horizontal);
     resizeDocks({timelineDock}, {300}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
