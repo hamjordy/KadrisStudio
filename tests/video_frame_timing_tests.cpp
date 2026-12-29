@@ -7,8 +7,11 @@
 int main()
 {
     assert(kadrisVideoFrameMatchesPlaybackPosition(1000000, 1000));
-    assert(kadrisVideoFrameMatchesPlaybackPosition(1750000, 1000));
-    assert(!kadrisVideoFrameMatchesPlaybackPosition(1751000, 1000));
+    assert(kadrisVideoFrameMatchesPlaybackPosition(1250000, 1000));
+    assert(!kadrisVideoFrameMatchesPlaybackPosition(1251001, 1000));
+    // Explicit tolerances remain available for backends with different clock jitter.
+    assert(kadrisVideoFrameMatchesPlaybackPosition(1750000, 1000, 750));
+    assert(!kadrisVideoFrameMatchesPlaybackPosition(1751000, 1000, 750));
     assert(!kadrisVideoFrameMatchesPlaybackPosition(0, 2000, 500));
 
     // Unknown timestamps are common on some platform multimedia backends.
