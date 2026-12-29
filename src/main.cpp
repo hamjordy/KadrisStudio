@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFont>
 #include <QIcon>
+#include <QImage>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPixmap>
@@ -83,6 +84,8 @@ int main(int argc, char *argv[])
     QCommandLineOption demoTimelineOption("demo-timeline",
         "Load a sample timeline with a nested sequence (used for automated screenshots).");
     parser.addOption(demoTimelineOption);
+    QCommandLineOption captureOption("capture-screenshot", "Render the editor to a PNG at the requested widget size.", "path");
+    parser.addOption(captureOption);
     parser.process(app);
     QCoreApplication::setOrganizationName("Kadris Studio");
     QCoreApplication::setApplicationName("Kadris Studio");
@@ -116,5 +119,26 @@ int main(int argc, char *argv[])
 
     if (!parser.isSet(skipWelcomeOption))
         QTimer::singleShot(350, &window, &MainWindow::showWelcomeScreen);
+
+    if (parser.isSet(captureOption)) {
+        const QString outputPath = parser.value(captureOption);
+        QTimer::singleShot(1800, &window, [&app, &window, outputPath]() {
+            window.resize(1920, 1080);
+            window.show();
+            app.processEvents();
+            QImage image(1920, 1080, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            window.render(&painter);
+            painter.end();
+            if (!image.save(outputPath, "PNG")) {
+                qCritical("Could not save Full HD editor screenshot.");
+                app.exit(2);
+                return;
+            }
+            qInfo("Rendered the Qt editor widget at 1920x1080.");
+            app.exit(0);
+        });
+    }
     return app.exec();
 }
