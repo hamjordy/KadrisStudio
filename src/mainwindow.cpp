@@ -1314,10 +1314,10 @@ void MainWindow::buildInterface()
     setDockNestingEnabled(true);
     auto *workspaceHost = new QWidget(this);
     workspaceHost->setObjectName("editorWorkspaceHost");
-    // Reserve a real editor canvas in the middle of the dock layout.
-    // A 1x1 central widget lets side docks consume nearly the entire window,
-    // leaving the docked Program Monitor and Timeline squeezed into a strip.
-    workspaceHost->setMinimumSize(420, 280);
+    // The central host is deliberately collapsible: the editor surfaces are
+    // dock widgets, so a fixed-width placeholder steals space from the monitor.
+    workspaceHost->setMinimumSize(0, 0);
+    workspaceHost->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     setCentralWidget(workspaceHost);
 
     auto *mediaDock = new QDockWidget("Media", this);
@@ -1585,6 +1585,8 @@ void MainWindow::buildInterface()
             addSelectedMediaToTimeline();
         });
     mediaLayout->addWidget(m_mediaList, 1);
+    mediaPanel->setMinimumWidth(0);
+    mediaPanel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     mediaDock->setWidget(mediaPanel);
     addDockWidget(Qt::LeftDockWidgetArea, mediaDock);
 
@@ -2768,6 +2770,8 @@ void MainWindow::buildInterface()
                 this, [applyTransformEasing](double) { applyTransformEasing(); });
     }
     inspectorLayout->addStretch(1);
+    inspector->setMinimumWidth(0);
+    inspector->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     inspectorDock->setWidget(inspector);
     inspectorDock->setMinimumWidth(160);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
