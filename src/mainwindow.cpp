@@ -1,4 +1,7 @@
 #include "mainwindow.h"
+#include "still_image.h"
+#include "title_renderer.h"
+#include "thumbnail_cache.h"
 #include "language_settings.h"
 #include "project_format.h"
 #include "project_recovery.h"
@@ -42,6 +45,13 @@
 #include <QAudioBuffer>
 #include <QAudioBufferOutput>
 #endif
+#include <QToolButton>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QSpinBox>
+#include <QComboBox>
+#include <QEventLoop>
+#include <QTemporaryDir>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QDialog>
@@ -1159,6 +1169,50 @@ void MainWindow::buildInterface()
     transport->addWidget(m_timeLabel);
     layout->addLayout(transport);
 
+    auto *markRow = new QHBoxLayout();
+    const auto addMarkButton = [this, markRow](const QString &text, const QString &key,
+                                               const QString &tip, auto handler) {
+        auto *action = new QAction(text, this);
+        action->setShortcut(QKeySequence(key));
+        action->setToolTip(QString("%1 (%2)").arg(tip, key));
+        connect(action, &QAction::triggered, this, handler);
+        addAction(action);
+        auto *button = new QToolButton();
+        button->setDefaultAction(action);
+        markRow->addWidget(button);
+    };
+    const auto mark = [this](bool isIn) {
+        if (m_player->source().isEmpty() || m_player->duration() <= 0) {
+            statusBar()->showMessage("Load a video or audio source before marking", 3000);
+            return;
+        }
+        if (isIn) m_sourceRange.markIn(m_player->position());
+        else m_sourceRange.markOut(m_player->position());
+        updateSourceRangeLabel();
+    };
+    addMarkButton("Mark In", "I", "Start of the part to use", [mark]() { mark(true); });
+    addMarkButton("Mark Out", "O", "End of the part to use", [mark]() { mark(false); });
+    addMarkButton("Clear", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
+        m_sourceRange = SourceRange{};
+        updateSourceRangeLabel();
+    });
+    addMarkButton("Add to timeline", ",", "Append the source to the timeline", [this]() {
+        const QString path = m_player->source().toLocalFile();
+        if (path.isEmpty()) {
+            statusBar()->showMessage("Load a media source first", 3000);
+            return;
+        }
+        if (m_sequencePlaying) stopSequencePlayback(false);
+        addSourceToTimeline(path);
+        m_projectDirty = true;
+    });
+    m_sourceRangeLabel = new QLabel();
+    m_sourceRangeLabel->setObjectName("timecodeLabel");
+    markRow->addStretch();
+    markRow->addWidget(m_sourceRangeLabel);
+    updateSourceRangeLabel();
+    layout->addLayout(markRow);
+
     auto *sequenceTransport = new QHBoxLayout();
     auto *sequenceLabel = new QLabel("SEQUENCE");
     sequenceLabel->setObjectName("sectionTitle");
@@ -1271,6 +1325,14 @@ void MainWindow::buildInterface()
     });
     m_mediaList->setHeaderLabels({"Name", "Format", "Modified"});
     m_mediaList->setRootIsDecorated(false);
+    m_mediaList->setIconSize(QSize(48, 27));
+    // Video thumbnails arrive later; match them to their items by path.
+    connect(&ThumbnailCache::instance(), &ThumbnailCache::ready, this, [this](const QString &path) {
+        for (QTreeWidgetItemIterator it(m_mediaList); *it; ++it) {
+            if ((*it)->data(0, Qt::UserRole).toString() == path)
+                (*it)->setIcon(0, QIcon(ThumbnailCache::instance().thumbnail(path)));
+        }
+    });
     m_mediaList->setAlternatingRowColors(true);
     m_mediaList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_mediaList->setColumnWidth(0, 150);
@@ -2849,9 +2911,44 @@ void MainWindow::buildInterface()
     zoomResetButton->setToolTip("Reset timeline zoom");
     auto *zoomInButton = new QPushButton("+");
     zoomInButton->setToolTip("Zoom timeline in");
-    connect(zoomOutButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomOut);
-    connect(zoomResetButton, &QPushButton::clicked, m_timeline, &TimelineWidget::resetZoom);
-    connect(zoomInButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomIn);
+    auto *toolGroup = new QActionGroup(this);
+    const struct { TimelineWidget::Tool tool; const char *name; const char *key; const char *tip; } tools[] = {
+        {TimelineWidget::Tool::Select, "Select", "V", "Move and trim clips"},
+        {TimelineWidget::Tool::Razor, "Razor", "C", "Click a clip to cut it"},
+        {TimelineWidget::Tool::Ripple, "Ripple", "B", "Drag a right edge; later clips move along"},
+        {TimelineWidget::Tool::Rolling, "Roll", "N", "Drag the cut between two adjacent clips"},
+        {TimelineWidget::Tool::RateStretch, "Stretch", "R", "Drag a right edge to change speed"},
+        {TimelineWidget::Tool::Slip, "Slip", "Y", "Drag to shift the source inside a clip"},
+        {TimelineWidget::Tool::Slide, "Slide", "U", "Drag a clip between its two neighbours"},
+    };
+    for (const auto &entry : tools) {
+        auto *action = new QAction(QString::fromLatin1(entry.name), toolGroup);
+        action->setCheckable(true);
+        action->setChecked(entry.tool == TimelineWidget::Tool::Select);
+        action->setShortcut(QKeySequence(QString::fromLatin1(entry.key)));
+        action->setToolTip(QString("%1 (%2): %3").arg(entry.name, entry.key, entry.tip));
+        const TimelineWidget::Tool tool = entry.tool;
+        // m_timeline is created below; the lambda only runs after construction.
+        connect(action, &QAction::triggered, this, [this, tool]() { m_timeline->setTool(tool); });
+        addAction(action);
+        auto *button = new QToolButton(timelinePanel);
+        button->setDefaultAction(action);
+        timelineTools->addWidget(button);
+    }
+    auto *titleAction = new QAction("Title", this);
+    titleAction->setShortcut(QKeySequence("Ctrl+T"));
+    titleAction->setToolTip("New title at the playhead (Ctrl+T)");
+    connect(titleAction, &QAction::triggered, this, &MainWindow::createTitle);
+    addAction(titleAction);
+    auto *titleButton = new QToolButton(timelinePanel);
+    titleButton->setDefaultAction(titleAction);
+    timelineTools->addSpacing(12);
+    timelineTools->addWidget(titleButton);
+    auto *subtitleButton = new QPushButton("Subtitles");
+    subtitleButton->setToolTip("Import an .srt file onto VIDEO 3");
+    connect(subtitleButton, &QPushButton::clicked, this, &MainWindow::importSubtitles);
+    timelineTools->addWidget(subtitleButton);
+    timelineTools->addSpacing(12);
     timelineTools->addWidget(splitButton);
     timelineTools->addWidget(deleteButton);
     timelineTools->addSpacing(12);
@@ -2871,6 +2968,9 @@ void MainWindow::buildInterface()
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_timeline = new TimelineWidget(scroll);
     scroll->setWidget(m_timeline);
+    connect(zoomOutButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomOut);
+    connect(zoomResetButton, &QPushButton::clicked, m_timeline, &TimelineWidget::resetZoom);
+    connect(zoomInButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomIn);
     timelineLayout->addWidget(scroll, 1);
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);
@@ -5355,6 +5455,8 @@ void MainWindow::addMediaPath(const QString &path)
     item->setData(0, Qt::UserRole, path);
     item->setData(0, Qt::UserRole + 3, info.fileName());
     item->setToolTip(0, path);
+    const QPixmap thumb = ThumbnailCache::instance().thumbnail(path);
+    if (!thumb.isNull()) item->setIcon(0, QIcon(thumb));
     if (!info.exists()) {
         item->setText(0, info.fileName() + " (missing)");
         item->setToolTip(0, "Original file is currently missing");
@@ -5391,7 +5493,7 @@ void MainWindow::addSelectedMediaToTimeline()
             ++missing;
             continue;
         }
-        m_timeline->addClip(path);
+        addSourceToTimeline(path);
         ++added;
     }
 
@@ -5406,8 +5508,212 @@ void MainWindow::addSelectedMediaToTimeline()
     }
 }
 
+void MainWindow::addSourceToTimeline(const QString &path)
+{
+    // Marks only apply to the file they were set on, while it is still loaded.
+    const qint64 duration = m_player->duration();
+    if (m_sourceRange.isMarked() && path == m_sourceRangePath
+        && m_player->source() == QUrl::fromLocalFile(path)) {
+        const qint64 length = m_sourceRange.lengthMs(duration);
+        if (length > 0) {
+            m_timeline->addClip(path, -1, -1, m_sourceRange.startMs(), length, duration);
+            return;
+        }
+    }
+    m_timeline->addClip(path);
+}
+
+void MainWindow::updateSourceRangeLabel()
+{
+    const auto text = [this](qint64 ms) { return ms < 0 ? QString("--:--") : formatTime(ms); };
+    m_sourceRangeLabel->setText(QString("IN %1   OUT %2")
+        .arg(text(m_sourceRange.inMs), text(m_sourceRange.outMs)));
+}
+
+void MainWindow::createTitle()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle("New Title");
+    auto *form = new QFormLayout(&dialog);
+    auto *text = new QPlainTextEdit(&dialog);
+    text->setPlaceholderText("Title text");
+    auto *size = new QSpinBox(&dialog);
+    size->setRange(24, 300);
+    size->setValue(96);
+    auto *color = new QComboBox(&dialog);
+    color->addItem("White", QColor(Qt::white));
+    color->addItem("Yellow", QColor("#ffd84d"));
+    color->addItem("Purple", QColor("#a77be8"));
+    color->addItem("Black", QColor(Qt::black));
+    auto *position = new QComboBox(&dialog);
+    position->addItems({"Top", "Center", "Lower third"});
+    position->setCurrentIndex(1);
+    auto *seconds = new QSpinBox(&dialog);
+    seconds->setRange(1, 600);
+    seconds->setValue(5);
+    seconds->setSuffix(" s");
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow("Text", text);
+    form->addRow("Size", size);
+    form->addRow("Color", color);
+    form->addRow("Position", position);
+    form->addRow("Duration", seconds);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted || text->toPlainText().trimmed().isEmpty()) return;
+
+    if (m_sequencePlaying) stopSequencePlayback(false);
+    // Titles go above the footage: the first of VIDEO 2 and 3 that is free here.
+    const qint64 start = m_timeline->playheadMs();
+    const qint64 duration = seconds->value() * 1000;
+    int track = -1;
+    for (int candidate = 1; candidate <= 2 && track < 0; ++candidate) {
+        if (m_timeline->isTrackLocked(candidate)) continue;
+        bool free = true;
+        const QJsonArray clips = m_timeline->toJson();
+        for (const QJsonValue &value : clips) {
+            const QJsonObject clip = value.toObject();
+            const qint64 clipStart = qRound64(clip.value("timelineStartMs").toDouble());
+            const qint64 clipEnd = clipStart + qRound64(clip.value("durationMs").toDouble());
+            if (clip.value("track").toInt() == candidate
+                && clipStart < start + duration && start < clipEnd)
+                free = false;
+        }
+        if (free) track = candidate;
+    }
+    if (track < 0) {
+        statusBar()->showMessage("Free up VIDEO 2 or VIDEO 3 at the playhead first", 5000);
+        return;
+    }
+
+    // Keep title pictures next to a saved project, otherwise in the app data folder.
+    const QString base = m_projectPath.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        : QFileInfo(m_projectPath).absolutePath();
+    const QString path = QDir(base).filePath(QString("Titles/title-%1.png")
+        .arg(QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz")));
+    const KadrisTitles::Title title{text->toPlainText().trimmed(), size->value(),
+        color->currentData().value<QColor>(),
+        static_cast<KadrisTitles::Position>(position->currentIndex())};
+    if (!QDir().mkpath(QFileInfo(path).absolutePath())
+        || !KadrisTitles::render(title).save(path)) {
+        QMessageBox::warning(this, "New Title", "The title could not be saved to:\n" + path);
+        return;
+    }
+    addMediaPath(path);
+    m_timeline->addClip(path, track, start, 0, duration);
+    m_projectDirty = true;
+}
+
+bool MainWindow::showSubtitleFrame(int slot, const QString &path, qint64 sourceMs)
+{
+    if (!path.endsWith("-subs.mov")) return false;
+    auto cues = m_subtitleCues.find(path);
+    if (cues == m_subtitleCues.end()) {
+        QFile file(path.chopped(4) + ".srt");
+        if (!file.open(QIODevice::ReadOnly)) return false;
+        cues = m_subtitleCues.insert(path,
+            KadrisSubtitles::parseSrt(QString::fromUtf8(file.readAll())));
+    }
+    const int index = KadrisSubtitles::cueIndexAt(cues.value(), sourceMs);
+    if (index < 0) {
+        m_monitor->clearFrame(slot);
+        return true;
+    }
+    const QString &text = cues.value().at(index).text;
+    auto image = m_subtitleImages.find(text);
+    if (image == m_subtitleImages.end()) {
+        if (m_subtitleImages.size() > 32) m_subtitleImages.clear();
+        image = m_subtitleImages.insert(text, KadrisSubtitles::renderCue(text));
+    }
+    m_monitor->setFrame(slot, image.value());
+    return true;
+}
+
+void MainWindow::importSubtitles()
+{
+    const QString source = QFileDialog::getOpenFileName(this, "Import Subtitles", QString(),
+        "SubRip subtitles (*.srt)");
+    if (source.isEmpty()) return;
+    QFile file(source);
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, "Import Subtitles", "The file cannot be read:\n" + source);
+        return;
+    }
+    const QByteArray content = file.readAll();
+    const auto cues = KadrisSubtitles::parseSrt(QString::fromUtf8(content));
+    if (cues.isEmpty()) {
+        QMessageBox::warning(this, "Import Subtitles", "No subtitles were found in this file.");
+        return;
+    }
+    // SRT times are sequence times, so the clip starts at zero on VIDEO 3.
+    bool occupied = m_timeline->isTrackLocked(2);
+    const QJsonArray clips = m_timeline->toJson();
+    for (const QJsonValue &value : clips)
+        occupied = occupied || value.toObject().value("track").toInt() == 2;
+    if (occupied) {
+        QMessageBox::information(this, "Import Subtitles",
+            "Subtitles need an empty, unlocked VIDEO 3 track.");
+        return;
+    }
+    const QString ffmpeg = KadrisTools::findFfmpegExecutable(QCoreApplication::applicationDirPath());
+    if (ffmpeg.isEmpty()) {
+        QMessageBox::warning(this, "Import Subtitles", "FFmpeg is required to import subtitles.");
+        return;
+    }
+
+    const QString base = m_projectPath.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        : QFileInfo(m_projectPath).absolutePath();
+    const QString stem = QDir(base).filePath(QString("Titles/%1-%2-subs")
+        .arg(QFileInfo(source).completeBaseName(),
+             QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss")));
+    QTemporaryDir work;
+    QFile copy(stem + ".srt");
+    if (!work.isValid() || !QDir().mkpath(QFileInfo(stem).absolutePath())
+        || !copy.open(QIODevice::WriteOnly) || copy.write(content) != content.size()) {
+        QMessageBox::warning(this, "Import Subtitles", "The subtitles could not be saved.");
+        return;
+    }
+    copy.close();
+
+    if (m_sequencePlaying) stopSequencePlayback(false);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const QString list = KadrisSubtitles::writeConcatList(cues, work.path());
+    const qint64 duration = cues.last().endMs;
+    QProcess process;
+    bool encoded = false;
+    if (!list.isEmpty()) {
+        QEventLoop loop;
+        connect(&process, &QProcess::finished, &loop, &QEventLoop::quit);
+        process.start(ffmpeg, KadrisSubtitles::encodeArguments(list,
+            m_sequenceFpsNumerator, m_sequenceFpsDenominator, duration, stem + ".mov"));
+        if (process.waitForStarted()) {
+            if (process.state() != QProcess::NotRunning)
+                loop.exec(QEventLoop::ExcludeUserInputEvents);
+            encoded = process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+        }
+    }
+    QApplication::restoreOverrideCursor();
+    if (!encoded) {
+        QFile::remove(stem + ".mov");
+        QMessageBox::warning(this, "Import Subtitles",
+            "The subtitles could not be rendered.\n" + QString::fromUtf8(process.readAllStandardError()).right(600));
+        return;
+    }
+    addMediaPath(stem + ".mov");
+    m_timeline->addClip(stem + ".mov", 2, 0, 0, duration, duration);
+    m_projectDirty = true;
+}
+
 void MainWindow::loadPreview(const QString &path)
 {
+    if (path != m_sourceRangePath) {
+        m_sourceRange = SourceRange{};
+        m_sourceRangePath = path;
+        updateSourceRangeLabel();
+    }
     stopSequencePlayback(false);
     m_monitor->clearAllFrames();
     m_monitor->setCaption(QFileInfo(path).fileName());
@@ -5667,6 +5973,16 @@ void MainWindow::refreshPausedTimelinePreview()
                 clip.greenCurve, clip.blueCurve);
             m_monitor->setTrackImageEffects(slot, clip.blur, clip.sharpen, clip.vignette);
 
+            // Subtitle clips are drawn from their cue list, without a decoder.
+            if (showSubtitleFrame(slot, clip.path, kadrisSourcePositionMilliseconds(
+                    clip.sourceInMs, m_sequencePositionMs,
+                    clip.timelineStartMs, clip.playbackRate))) {
+                if (player->source().isValid()) player->setSource(QUrl());
+                m_activeVideoClipIds[slot] = clip.id;
+                m_waitingForVideoTrack[slot] = false;
+                continue;
+            }
+
             if (m_activeVideoClipIds[slot] == clip.id
                 && !m_waitingForVideoTrack[slot] && !m_failedVideoTrack[slot]) {
                 player->setPlaybackRate(clip.playbackRate);
@@ -5687,6 +6003,11 @@ void MainWindow::refreshPausedTimelinePreview()
                 m_videoTrackAudioOutputs[slot]->setMuted(true);
                 statusBar()->showMessage(QString("Missing media on VIDEO %1: %2")
                     .arg(parentTrack + 1).arg(QFileInfo(clip.path).fileName()), 6000);
+                continue;
+            }
+            if (KadrisMedia::isStillImage(clip.path)) {
+                player->setSource(QUrl());
+                m_monitor->setFrame(slot, QImage(clip.path));
                 continue;
             }
             m_waitingForVideoTrack[slot] = true;
@@ -5833,6 +6154,16 @@ void MainWindow::syncVideoTracks()
                 clip.shadows, clip.midtones, clip.highlights, clip.redCurve,
                 clip.greenCurve, clip.blueCurve);
 
+            // Subtitle clips are drawn from their cue list, without a decoder.
+            if (showSubtitleFrame(slot, clip.path, kadrisSourcePositionMilliseconds(
+                    clip.sourceInMs, m_sequencePositionMs,
+                    clip.timelineStartMs, clip.playbackRate))) {
+                if (player->source().isValid()) player->setSource(QUrl());
+                m_activeVideoClipIds[slot] = clip.id;
+                m_waitingForVideoTrack[slot] = false;
+                continue;
+            }
+
             if (m_activeVideoClipIds[slot] == clip.id) {
                 player->setPlaybackRate(clip.playbackRate);
                 if (m_waitingForVideoTrack[slot]) {
@@ -5868,6 +6199,11 @@ void MainWindow::syncVideoTracks()
                 m_videoTrackAudioOutputs[slot]->setMuted(true);
                 statusBar()->showMessage(QString("Missing media on VIDEO %1: %2")
                     .arg(parentTrack + 1).arg(QFileInfo(clip.path).fileName()), 6000);
+                continue;
+            }
+            if (KadrisMedia::isStillImage(clip.path)) {
+                player->setSource(QUrl());
+                m_monitor->setFrame(slot, QImage(clip.path));
                 continue;
             }
             m_waitingForVideoTrack[slot] = true;
