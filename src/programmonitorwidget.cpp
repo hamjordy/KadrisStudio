@@ -15,7 +15,8 @@ ProgramMonitorWidget::ProgramMonitorWidget(QWidget *parent)
     : QWidget(parent)
 {
     setObjectName("programMonitor");
-    setMinimumSize(480, 270);
+    // Keep the 16:9 preview usable in compact and high-DPI editor layouts.
+    setMinimumSize(320, 180);
     setAutoFillBackground(false);
 }
 
