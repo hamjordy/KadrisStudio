@@ -97,5 +97,42 @@ int main(int argc, char **argv)
     assert(opaquePixels("0.7") > 20);
     assert(opaquePixels("1.2") == 0);
     assert(opaquePixels("1.7") > 20);
+
+    // Full export: footage stays visible between cues and under the text.
+    const QString footage = directory.filePath("footage.mp4");
+    QProcess generate;
+    generate.start(ffmpeg, {"-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=1920x1080:r=25:d=2",
+        "-pix_fmt", "yuv420p", footage});
+    assert(generate.waitForFinished(60000) && generate.exitCode() == 0);
+    const auto clip = [](int id, const QString &path, int track) {
+        return QJsonObject{{"id", id}, {"path", path}, {"track", track}, {"timelineStartMs", 0},
+            {"sourceInMs", 0}, {"durationMs", 2000}, {"playbackRate", 1}};
+    };
+    QJsonObject subtitled = job;
+    subtitled.insert("timeline", QJsonArray{clip(1, footage, 0), clip(2, movie, 2)});
+    const QString result = directory.filePath("subtitled.mp4");
+    assert(FfmpegExport::buildArgumentsFromJob(subtitled, result, &arguments, &error));
+    QProcess full;
+    full.start(ffmpeg, arguments);
+    assert(full.waitForFinished(60000) && full.exitCode() == 0);
+    const auto check = [&](const QString &time, bool textExpected) {
+        const QString still = directory.filePath("full-" + time + ".png");
+        QProcess grab;
+        grab.start(ffmpeg, {"-v", "error", "-ss", time, "-i", result, "-frames:v", "1", still});
+        assert(grab.waitForFinished(60000));
+        const QImage picture(still);
+        assert(!picture.isNull());
+        const QColor corner = picture.pixelColor(20, 20);
+        assert(corner.blue() > 200 && corner.red() < 60);
+        int white = 0;
+        for (int y = 0; y < picture.height(); y += 4)
+            for (int x = 0; x < picture.width(); x += 4)
+                if (qGray(picture.pixel(x, y)) > 200) ++white;
+        assert(textExpected ? white > 20 : white == 0);
+    };
+    check("0.2", false);
+    check("0.7", true);
+    check("1.2", false);
+    check("1.7", true);
     return 0;
 }
