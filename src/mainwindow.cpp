@@ -1202,8 +1202,10 @@ void MainWindow::buildInterface()
         addAction(action);
         auto *button = new QToolButton();
         button->setDefaultAction(action);
+        button->setToolButtonStyle(Qt::ToolButtonTextOnly);
         button->setAutoRaise(true);
         button->setMinimumWidth(0);
+        button->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
         markButtons->addWidget(button);
     };
     const auto mark = [this](bool isIn) {
@@ -1217,11 +1219,11 @@ void MainWindow::buildInterface()
     };
     addMarkButton("IN", "I", "Start of the part to use", [mark]() { mark(true); });
     addMarkButton("OUT", "O", "End of the part to use", [mark]() { mark(false); });
-    addMarkButton("CLEAR", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
+    addMarkButton("CLR", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
         m_sourceRange = SourceRange{};
         updateSourceRangeLabel();
     });
-    addMarkButton("INSERT", ",", "Append the source to the timeline", [this]() {
+    addMarkButton("ADD", ",", "Append the source to the timeline", [this]() {
         const QString path = m_player->source().toLocalFile();
         if (path.isEmpty()) {
             statusBar()->showMessage("Load a media source first", 3000);
