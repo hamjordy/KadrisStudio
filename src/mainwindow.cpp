@@ -4507,11 +4507,8 @@ void MainWindow::openProject()
         this, uiText("Open Kadris Project"), {}, "Kadris Projects (*.kadris);;JSON Files (*.json)");
     if (path.isEmpty()) return;
     const QString recoveryPath = path + ".autosave";
-    const QFileInfo originalInfo(path);
-    const QFileInfo recoveryInfo(recoveryPath);
-    const bool recoveryValid = KadrisProject::isValidProjectDocumentFile(recoveryPath);
-    const bool recoveryAvailable = recoveryValid && KadrisProject::isRecoveryNewer(
-        recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
+    const bool recoveryAvailable =
+        KadrisProject::isNewerValidProjectRecovery(path, recoveryPath);
     if (recoveryAvailable) {
         const auto choice = QMessageBox::question(this, uiText("Recover Project"),
             uiText("A newer autosave was found for this project. Recover it?"),
@@ -4549,11 +4546,8 @@ void MainWindow::openRecentProject(const QString &path)
     }
 
     const QString recoveryPath = path + ".autosave";
-    const QFileInfo originalInfo(path);
-    const QFileInfo recoveryInfo(recoveryPath);
-    const bool recoveryValid = KadrisProject::isValidProjectDocumentFile(recoveryPath);
-    const bool recoveryAvailable = recoveryValid && KadrisProject::isRecoveryNewer(
-        recoveryInfo.exists(), originalInfo.lastModified(), recoveryInfo.lastModified());
+    const bool recoveryAvailable =
+        KadrisProject::isNewerValidProjectRecovery(path, recoveryPath);
     if (recoveryAvailable) {
         const auto choice = QMessageBox::question(this, "Recover Project",
             "A newer autosave was found for this project. Recover it?",
