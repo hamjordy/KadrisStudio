@@ -1,4 +1,4 @@
-QWidget { background: #11161d; color: #e7edf2; font-family: "Segoe UI"; font-size: 9pt; }
+QWidget { background: #11161d; color: #e7edf2; font-family: "Noto Sans"; font-size: 9pt; }
 QMainWindow { background: #0e1319; }
 QMenuBar { background: #151c24; border-bottom: 1px solid #293541; padding: 4px; }
 QMenuBar::item { padding: 6px 10px; background: transparent; }
