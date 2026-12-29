@@ -169,6 +169,46 @@ int main()
 
     assert(KadrisProject::isValidProjectDocumentFile(projectPath));
 
+    // The same on-disk eligibility rule used by project-open flows must
+    // accept only valid autosaves newer than the saved project.
+    const QString eligibilityPath = projectPath + ".eligibility.autosave";
+    {
+        QSaveFile eligibilityFile(eligibilityPath);
+        assert(eligibilityFile.open(QIODevice::WriteOnly));
+        assert(eligibilityFile.write(QJsonDocument(recoveryProject).toJson()) > 0);
+        assert(eligibilityFile.commit());
+    }
+    QFile eligibilityTouch(eligibilityPath);
+    assert(eligibilityTouch.open(QIODevice::ReadWrite));
+    assert(eligibilityTouch.setFileTime(
+        QFileInfo(projectPath).lastModified().addSecs(2),
+        QFileDevice::FileModificationTime));
+    eligibilityTouch.close();
+    QString eligibilityError;
+    assert(KadrisProject::isNewerValidProjectRecovery(
+        projectPath, eligibilityPath, &eligibilityError));
+    assert(eligibilityError.isEmpty());
+
+    assert(eligibilityTouch.open(QIODevice::ReadWrite));
+    assert(eligibilityTouch.setFileTime(
+        QFileInfo(projectPath).lastModified().addSecs(-2),
+        QFileDevice::FileModificationTime));
+    eligibilityTouch.close();
+    assert(!KadrisProject::isNewerValidProjectRecovery(
+        projectPath, eligibilityPath, &eligibilityError));
+
+    {
+        QSaveFile invalidEligibilityFile(eligibilityPath);
+        assert(invalidEligibilityFile.open(QIODevice::WriteOnly));
+        assert(invalidEligibilityFile.write("{broken recovery data") > 0);
+        assert(invalidEligibilityFile.commit());
+    }
+    assert(!KadrisProject::isNewerValidProjectRecovery(
+        projectPath, eligibilityPath, &eligibilityError));
+    assert(!eligibilityError.isEmpty());
+    assert(QFileInfo::exists(eligibilityPath));
+    assert(QFile::remove(eligibilityPath));
+
     // A malformed in-memory document must never replace a valid project on disk.
     QJsonObject malformedProject = savedProject;
     malformedProject.insert("format", "not-a-kadris-project");
