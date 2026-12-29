@@ -117,6 +117,10 @@ int main(int argc, char *argv[])
     } else {
         qWarning("Bundled Noto Sans font could not be loaded from: %s",
             qPrintable(bundledFontPath));
+        if (parser.isSet(captureOption)) {
+            qCritical("Refusing to create a visual-test screenshot without the bundled UI font.");
+            return 4;
+        }
     }
 
     app.setWindowIcon(QIcon(":/assets/kadris-studio.svg"));
