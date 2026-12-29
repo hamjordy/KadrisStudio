@@ -3006,9 +3006,13 @@ void MainWindow::buildInterface()
     markerList->setContextMenuPolicy(Qt::CustomContextMenu);
     markerDock->setWidget(markerList);
     addDockWidget(Qt::RightDockWidgetArea, markerDock);
-    // The default editing workspace should expose the four primary surfaces
-    // immediately. Secondary tools remain available from the Window menu.
-    tabifyDockWidget(mixerDock, markerDock);
+    // Keep the right-hand controls in one tabbed inspector stack, as in a
+    // professional NLE: Inspector, Color, Effects, Clip Audio, Mixer and Markers.
+    for (QDockWidget *panel : {colorDock, effectsDock, audioClipDock, mixerDock, markerDock})
+        tabifyDockWidget(inspectorDock, panel);
+
+    // The default editing workspace exposes the primary editing surfaces;
+    // specialist tabs remain one click away in the Inspector stack.
     colorDock->hide();
     effectsDock->hide();
     audioClipDock->hide();
@@ -4043,7 +4047,6 @@ void MainWindow::buildMenus()
         if (media && inspector) splitDockWidget(media, inspector, Qt::Horizontal);
         // Keep the utility panels in their shared tab group; splitting them
         // here would undo the editor layout and can obscure the Inspector.
-        if (mixer && markers) tabifyDockWidget(mixer, markers);
         if (inspector) inspector->raise();
         statusBar()->showMessage("Editing workspace", 2500);
     });
@@ -4098,7 +4101,6 @@ void MainWindow::buildMenus()
             showDock(name, true);
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
         auto *markers = findChild<QDockWidget *>("timelineMarkersDock");
-        if (mixer && markers) tabifyDockWidget(mixer, markers);
         if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
             inspector->raise();
         statusBar()->showMessage("All editing panels restored", 2500);
