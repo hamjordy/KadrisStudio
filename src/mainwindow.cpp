@@ -1152,7 +1152,7 @@ void MainWindow::buildInterface()
     m_monitor->setObjectName("programMonitorSurface");
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(360, 220);
+    m_monitor->setMinimumSize(320, 180);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
     auto *transport = new QHBoxLayout();
@@ -1190,8 +1190,9 @@ void MainWindow::buildInterface()
     transport->addWidget(m_seekSlider, 1);
     transport->addWidget(m_timeLabel);
     layout->addLayout(transport);
-    auto *markRow = new QHBoxLayout();
-    const auto addMarkButton = [this, markRow](const QString &text, const QString &key,
+    auto *markRow = new QVBoxLayout();
+    auto *markButtons = new QHBoxLayout();
+    const auto addMarkButton = [this, markButtons](const QString &text, const QString &key,
                                                const QString &tip, auto handler) {
         auto *action = new QAction(text, this);
         action->setShortcut(QKeySequence(key));
@@ -1200,7 +1201,7 @@ void MainWindow::buildInterface()
         addAction(action);
         auto *button = new QToolButton();
         button->setDefaultAction(action);
-        markRow->addWidget(button);
+        markButtons->addWidget(button);
     };
     const auto mark = [this](bool isIn) {
         if (m_player->source().isEmpty() || m_player->duration() <= 0) {
@@ -1229,8 +1230,11 @@ void MainWindow::buildInterface()
     });
     m_sourceRangeLabel = new QLabel();
     m_sourceRangeLabel->setObjectName("timecodeLabel");
-    markRow->addStretch();
-    markRow->addWidget(m_sourceRangeLabel);
+    markRow->addLayout(markButtons);
+    auto *rangeRow = new QHBoxLayout();
+    rangeRow->addStretch();
+    rangeRow->addWidget(m_sourceRangeLabel);
+    markRow->addLayout(rangeRow);
     updateSourceRangeLabel();
     layout->addLayout(markRow);
     auto *sequenceTransport = new QHBoxLayout();
