@@ -25,6 +25,10 @@ class TimelineWidget final : public QWidget
 public:
     explicit TimelineWidget(QWidget *parent = nullptr);
 
+    enum class Tool { Select, Razor, Ripple, Rolling, RateStretch, Slip, Slide };
+    void setTool(Tool tool) { m_tool = tool; unsetCursor(); }
+    Tool tool() const { return m_tool; }
+
     enum class KeyframeInterpolation { Linear = 0, EaseIn = 1, EaseOut = 2, EaseInOut = 3, Bezier = 4 };
     bool setClipKeyframeInterpolation(int clipId, KeyframeInterpolation interpolation);
     bool setClipBezierControlPoints(int clipId, double x1, double y1, double x2, double y2);
@@ -83,7 +87,9 @@ public:
         int videoTransitionInMs = 0, videoTransitionOutMs = 0;
     };
 
-    void addClip(const QString &path, int targetTrack = -1, qint64 timelineStartMs = -1);
+    // A positive rangeMs adds only that part of the source, starting at sourceInMs.
+    void addClip(const QString &path, int targetTrack = -1, qint64 timelineStartMs = -1,
+                 qint64 sourceInMs = 0, qint64 rangeMs = 0, qint64 sourceDurationMs = 0);
     void setFrameRate(int numerator, int denominator);
     int frameRateNumerator() const;
     int frameRateDenominator() const;
@@ -309,6 +315,8 @@ private:
     enum class DragMode { None, Move, TrimLeft, RollTrimLeft, TrimRight, RippleTrimRight, RollTrimRight, Slip, Slide, RateStretchRight, MoveKeyframe };
     enum class KeyframeProperty { None, Brightness, Contrast, Saturation, Opacity, Transform, AudioVolume };
 
+    // Divides keyframes, fades and transitions between the two halves of a cut.
+    static void divideAtCut(Clip &left, Clip &right, qint64 cutMs);
     QRect clipRect(int index) const;
     int clipIndexAt(const QPoint &position) const;
     int trackAt(int y) const;
@@ -337,6 +345,7 @@ private:
     bool m_snappingEnabled = true;
     FrameTimebase m_timebase;
 
+    Tool m_tool = Tool::Select;
     DragMode m_dragMode = DragMode::None;
     KeyframeProperty m_dragKeyframeProperty = KeyframeProperty::None;
     qint64 m_dragKeyframeTimeMs = -1;

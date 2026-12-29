@@ -1,4 +1,5 @@
 #include "ffmpeg_export.h"
+#include "still_image.h"
 #include "audio_crossfade.h"
 
 #include <QFileInfo>
@@ -403,6 +404,11 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         }
         else audio.append(segment);
         totalDuration = qMax(totalDuration, segment.start + segment.duration);
+        // A still picture is a single frame; repeat it for as long as the clip lasts.
+        if (track < 3 && KadrisMedia::isStillImage(path))
+            *arguments << "-loop" << "1"
+                       << "-framerate" << QString("%1/%2").arg(fpsNumerator).arg(fpsDenominator)
+                       << "-t" << number(segment.sourceIn + segment.duration * segment.rate);
         *arguments << "-i" << path;
     }
 

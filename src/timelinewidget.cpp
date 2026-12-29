@@ -1,4 +1,5 @@
 #include "timelinewidget.h"
+#include "thumbnail_cache.h"
 #include "language_settings.h"
 
 #include <QApplication>
@@ -147,6 +148,20 @@ constexpr qint64 kMinimumClipDurationMs = 250;
 constexpr int kTrimHandleWidth = 8;
 constexpr int kTrackCount = 5;
 
+// Drops anywhere in the timeline work area are assigned to the nearest track.
+// This includes the track-name gutter and the narrow gaps between tracks.
+int trackAtDropY(int y, int canvasHeight)
+{
+    if (y < kHeaderHeight || y >= canvasHeight) return -1;
+    const int firstCenter = kTrackTop + kTrackHeight / 2;
+    const int lastCenter = kTrackTop + (kTrackCount - 1) * (kTrackHeight + kTrackGap)
+        + kTrackHeight / 2;
+    const int clampedY = qBound(firstCenter, y, lastCenter);
+    const int stride = kTrackHeight + kTrackGap;
+    return qBound(0, qRound(static_cast<double>(clampedY - firstCenter) / stride),
+                  kTrackCount - 1);
+}
+
 QVector<float> readWaveformPeaks(const QString &path)
 {
     QVector<float> peaks;
@@ -241,6 +256,8 @@ QVector<float> readWaveformPeaks(const QString &path)
 
 TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
 {
+    connect(&ThumbnailCache::instance(), &ThumbnailCache::ready, this,
+            [this]() { update(); });
     setObjectName("timelineCanvas");
     setMinimumSize(760, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -529,7 +546,8 @@ void TimelineWidget::markersFromJson(const QJsonArray &markers)
     emit markersChanged();
 }
 
-void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timelineStartMs)
+void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timelineStartMs,
+                             qint64 sourceInMs, qint64 rangeMs, qint64 sourceDurationMs)
 {
     if (path.isEmpty()) return;
 
@@ -559,6 +577,13 @@ void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timeli
     clip.timelineStartMs = timelineStartMs;
     clip.durationMs = kDefaultClipDurationMs;
     clip.durationKnown = false;
+    const bool hasRange = rangeMs > 0;
+    if (hasRange) {
+        clip.sourceInMs = sourceInMs;
+        clip.durationMs = rangeMs;
+        clip.sourceDurationMs = sourceDurationMs;
+        clip.durationKnown = true;
+    }
     if (audioExtensions.contains(suffix) && suffix == "wav")
         clip.waveformPeaks = readWaveformPeaks(path);
 
@@ -574,6 +599,9 @@ void TimelineWidget::addClip(const QString &path, int targetTrack, qint64 timeli
     emit clipSelectionChanged(clip.id, clip.path, clip.track);
     emit playheadChanged(m_playheadMs);
     emit timelineEdited();
+
+    // A marked range already has its length; probing would overwrite it.
+    if (hasRange) return;
 
     if (QFileInfo::exists(path) && !audioExtensions.contains(suffix)
         && suffix != "png" && suffix != "jpg" && suffix != "jpeg"
@@ -2003,6 +2031,7 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
     right.durationMs -= leftDuration;
 
     m_clips[m_selectedClip].durationMs = leftDuration;
+    divideAtCut(m_clips[m_selectedClip], right, leftDuration);
     m_clips.insert(m_selectedClip + 1, right);
     ++m_selectedClip;
     m_selectedClipIds.clear();
@@ -2012,6 +2041,72 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
     update();
     emit timelineEdited();
     return true;
+}
+
+void TimelineWidget::divideAtCut(Clip &left, Clip &right, qint64 cutMs)
+{
+    // Keyframe times are relative to the clip start. Both halves get a keyframe
+    // with the value at the cut, so neither changes on screen or in sound.
+    const auto divide = [cutMs](auto &leftFrames, auto &rightFrames, int fixedMode,
+                                const Clip &clip, auto interpolate) {
+        if (leftFrames.isEmpty()) return;
+        const auto frames = leftFrames;
+        int after = 0;
+        while (after < frames.size() && frames.at(after).timeMs < cutMs) ++after;
+        auto boundary = frames.at(qMin(after, static_cast<int>(frames.size()) - 1));
+        if (after > 0 && after < frames.size() && boundary.timeMs != cutMs) {
+            const auto &from = frames.at(after - 1);
+            const auto &to = frames.at(after);
+            const double t = static_cast<double>(cutMs - from.timeMs) / (to.timeMs - from.timeMs);
+            const double eased = fixedMode >= 0
+                ? applyKeyframeInterpolation(t, fixedMode, clip.bezierX1, clip.bezierY1,
+                                             clip.bezierX2, clip.bezierY2)
+                : applyKeyframeInterpolation(t, static_cast<int>(from.interpolation),
+                                             from.bezierX1, from.bezierY1, from.bezierX2, from.bezierY2);
+            boundary = from;
+            interpolate(boundary, to, eased);
+        } else if (after >= frames.size()) {
+            boundary = frames.last();
+        }
+        leftFrames.clear();
+        rightFrames.clear();
+        for (const auto &frame : frames) {
+            if (frame.timeMs < cutMs) leftFrames.append(frame);
+            if (frame.timeMs > cutMs) {
+                auto shifted = frame;
+                shifted.timeMs -= cutMs;
+                rightFrames.append(shifted);
+            }
+        }
+        boundary.timeMs = cutMs;
+        leftFrames.append(boundary);
+        boundary.timeMs = 0;
+        rightFrames.prepend(boundary);
+    };
+    const auto value = [](Keyframe &result, const Keyframe &to, double eased) {
+        result.value += (to.value - result.value) * eased;
+    };
+    const Clip original = left;
+    const int clipMode = static_cast<int>(original.keyframeInterpolation);
+    divide(left.brightnessKeyframes, right.brightnessKeyframes, clipMode, original, value);
+    divide(left.contrastKeyframes, right.contrastKeyframes, clipMode, original, value);
+    divide(left.saturationKeyframes, right.saturationKeyframes, clipMode, original, value);
+    divide(left.opacityKeyframes, right.opacityKeyframes, -1, original, value);
+    divide(left.audioVolumeKeyframes, right.audioVolumeKeyframes, -1, original, value);
+    divide(left.transformKeyframes, right.transformKeyframes, -1, original,
+        [](Clip::TransformKeyframe &result, const Clip::TransformKeyframe &to, double eased) {
+            result.scale += (to.scale - result.scale) * eased;
+            result.x += (to.x - result.x) * eased;
+            result.y += (to.y - result.y) * eased;
+        });
+
+    // Fades and transitions belong to the outer edges, not to the new cut.
+    left.fadeOutMs = 0;
+    left.videoTransitionOutMs = 0;
+    right.fadeInMs = 0;
+    right.videoTransitionInMs = 0;
+    left.fadeInMs = static_cast<int>(qMin<qint64>(left.fadeInMs, left.durationMs));
+    right.fadeOutMs = static_cast<int>(qMin<qint64>(right.fadeOutMs, right.durationMs));
 }
 
 int TimelineWidget::splitAllClipsAtPlayhead()
@@ -2040,6 +2135,7 @@ int TimelineWidget::splitAllClipsAtPlayhead()
         right.durationMs -= leftDuration;
 
         m_clips[i].durationMs = leftDuration;
+        divideAtCut(m_clips[i], right, leftDuration);
         m_clips.insert(i + 1, right);
         lastRightClipId = right.id;
         ++splitCount;
@@ -3203,15 +3299,8 @@ void TimelineWidget::dragEnterEvent(QDragEnterEvent *event)
 
 void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
 {
-    int targetTrack = -1;
     const QPoint position = event->position().toPoint();
-    for (int track = 0; track < kTrackCount; ++track) {
-        const int top = kTrackTop + track * (kTrackHeight + kTrackGap);
-        if (position.y() >= top && position.y() < top + kTrackHeight) {
-            targetTrack = track;
-            break;
-        }
-    }
+    const int targetTrack = trackAtDropY(position.y(), height());
 
     bool hasValidFile = false;
     if (event->mimeData()->hasUrls()) {
@@ -3224,7 +3313,9 @@ void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
     }
 
     const int previewTrack = targetTrack;
-    const bool validTarget = hasValidFile && position.x() >= kTimelineStartX
+    // Accept drops on the track label as well as the ruler area; a label drop
+    // places the clip at the start of that track instead of silently rejecting it.
+    const bool validTarget = hasValidFile
         && previewTrack >= 0 && previewTrack < kTrackCount
         && !isTrackLocked(previewTrack);
     if (!validTarget) {
@@ -3234,9 +3325,9 @@ void TimelineWidget::dragMoveEvent(QDragMoveEvent *event)
         return;
     }
 
-    const qint64 rawStartMs = qRound64(
+    const qint64 rawStartMs = qMax<qint64>(0, qRound64(
         static_cast<double>(position.x() - kTimelineStartX) * 1000.0
-        / m_pixelsPerSecond);
+        / m_pixelsPerSecond));
     const qint64 startMs = snapDropTime(rawStartMs, previewTrack);
     const qint64 frame = qMax<qint64>(1, frameDurationMs());
     const qint64 frameAlignedRaw = qMax<qint64>(0,
@@ -3258,14 +3349,7 @@ void TimelineWidget::dropEvent(QDropEvent *event)
     }
 
     const QPoint dropPosition = event->position().toPoint();
-    int targetTrack = -1;
-    for (int track = 0; track < kTrackCount; ++track) {
-        const int top = kTrackTop + track * (kTrackHeight + kTrackGap);
-        if (dropPosition.y() >= top && dropPosition.y() < top + kTrackHeight) {
-            targetTrack = track;
-            break;
-        }
-    }
+    const int targetTrack = trackAtDropY(dropPosition.y(), height());
 
     qint64 startMs = 0;
     if (dropPosition.x() > kTimelineStartX) {
@@ -3441,7 +3525,15 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         QFont compactLabelFont = timelineLabelFont;
         compactLabelFont.setPointSizeF(8.0);
         p.setFont(compactLabelFont);
-        const QRect labelRect = bounds.adjusted(10, 2, -8, -2);
+        QRect labelRect = bounds.adjusted(10, 2, -8, -2);
+        if (!audio && !clip.nestedSequence && bounds.width() > 90) {
+            const QPixmap thumb = ThumbnailCache::instance().thumbnail(clip.path);
+            if (!thumb.isNull()) {
+                const QSize size = thumb.size().scaled(52, bounds.height() - 4, Qt::KeepAspectRatio);
+                p.drawPixmap(QRect(QPoint(bounds.left() + 7, bounds.top() + 2), size), thumb);
+                labelRect.setLeft(bounds.left() + 13 + size.width());
+            }
+        }
         const int labelWidth = qMax(0, labelRect.width());
         const QString clipLabel = name + "  [" + durationLabel + "]";
         const QString visibleLabel = p.fontMetrics().elidedText(
@@ -3798,19 +3890,40 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 return;
             }
         }
+        // Razor: cut the clicked clip at the pointer; the playhead stays put.
+        if (m_tool == Tool::Razor) {
+            if (index >= 0 && !isTrackLocked(m_clips.at(index).track)) {
+                const qint64 previousPlayhead = m_playheadMs;
+                setPlayheadMs(timeAt(pos.x()), false);
+                m_selectedClip = index;
+                if (splitSelectedClipAtPlayhead()) {
+                    const Clip &right = m_clips.at(m_selectedClip);
+                    emit clipSelectionChanged(right.id, right.path, right.track);
+                }
+                setPlayheadMs(previousPlayhead, false);
+            }
+            m_dragMode = DragMode::None;
+            update();
+            event->accept();
+            return;
+        }
+
         // Mouse positioning must use the same frame-accurate snapping path
         // as keyboard navigation and external playhead updates.
         setPlayheadMs(timeAt(pos.x()), true);
 
         if (index >= 0) {
             const int clickedId = m_clips.at(index).id;
-            const bool slipGesture = event->modifiers().testFlag(Qt::ControlModifier)
-                && event->modifiers().testFlag(Qt::AltModifier);
-            const bool slideGesture = event->modifiers().testFlag(Qt::ShiftModifier)
-                && event->modifiers().testFlag(Qt::AltModifier);
-            const bool rateStretchGesture = event->modifiers().testFlag(Qt::ControlModifier)
-                && event->modifiers().testFlag(Qt::ShiftModifier)
-                && !event->modifiers().testFlag(Qt::AltModifier);
+            const bool slipGesture = m_tool == Tool::Slip
+                || (event->modifiers().testFlag(Qt::ControlModifier)
+                    && event->modifiers().testFlag(Qt::AltModifier));
+            const bool slideGesture = m_tool == Tool::Slide
+                || (event->modifiers().testFlag(Qt::ShiftModifier)
+                    && event->modifiers().testFlag(Qt::AltModifier));
+            const bool rateStretchGesture = m_tool == Tool::RateStretch
+                || (event->modifiers().testFlag(Qt::ControlModifier)
+                    && event->modifiers().testFlag(Qt::ShiftModifier)
+                    && !event->modifiers().testFlag(Qt::AltModifier));
             const bool multiSelect = event->modifiers().testFlag(Qt::ControlModifier)
                 && !event->modifiers().testFlag(Qt::AltModifier)
                 && !event->modifiers().testFlag(Qt::ShiftModifier);
@@ -3866,9 +3979,9 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 const bool insideClipBody = pos.x() - bounds.left() > kTrimHandleWidth
                     && bounds.right() - pos.x() > kTrimHandleWidth;
                 const bool groupMove = m_selectedClipIds.size() > 1 && insideClipBody;
-                if (slipGesture && insideClipBody) {
+                if (slipGesture && (insideClipBody || m_tool == Tool::Slip)) {
                     m_dragMode = DragMode::Slip;
-                } else if (slideGesture && insideClipBody) {
+                } else if (slideGesture && (insideClipBody || m_tool == Tool::Slide)) {
                     const qint64 clipStart = m_dragSnapshot.timelineStartMs;
                     const qint64 clipEnd = clipStart + m_dragSnapshot.durationMs;
                     for (const Clip &candidate : m_clips) {
@@ -3886,7 +3999,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 } else if (groupMove) {
                     m_dragMode = DragMode::Move;
                 } else if (pos.x() - bounds.left() <= kTrimHandleWidth) {
-                    if (event->modifiers().testFlag(Qt::AltModifier)) {
+                    if (m_tool == Tool::Rolling || event->modifiers().testFlag(Qt::AltModifier)) {
                         const qint64 editPoint = m_dragSnapshot.timelineStartMs;
                         for (const Clip &candidate : m_clips) {
                             if (candidate.id != m_dragSnapshot.id
@@ -3903,7 +4016,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                     if (rateStretchGesture) {
                         m_dragMode = DragMode::RateStretchRight;
                     } else {
-                        if (event->modifiers().testFlag(Qt::AltModifier)) {
+                        if (m_tool == Tool::Rolling || event->modifiers().testFlag(Qt::AltModifier)) {
                             const qint64 editPoint = saturatingAdd(m_dragSnapshot.timelineStartMs, m_dragSnapshot.durationMs);
                             for (const Clip &candidate : m_clips) {
                                 if (candidate.id != m_dragSnapshot.id
@@ -3922,6 +4035,18 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
                 } else {
                     m_dragMode = DragMode::Move;
                 }
+
+                // A dedicated tool never falls back to moving or plain trimming.
+                if ((m_tool == Tool::Ripple && m_dragMode == DragMode::TrimRight))
+                    m_dragMode = DragMode::RippleTrimRight;
+                const bool allowed = m_tool == Tool::Select
+                    || (m_tool == Tool::Ripple && m_dragMode == DragMode::RippleTrimRight)
+                    || (m_tool == Tool::Rolling && (m_dragMode == DragMode::RollTrimLeft
+                                                    || m_dragMode == DragMode::RollTrimRight))
+                    || (m_tool == Tool::RateStretch && m_dragMode == DragMode::RateStretchRight)
+                    || (m_tool == Tool::Slip && m_dragMode == DragMode::Slip)
+                    || (m_tool == Tool::Slide && m_dragMode == DragMode::Slide);
+                if (!allowed) m_dragMode = DragMode::None;
             }
 
             const Clip &activeClip = m_clips.at(activeIndex);
@@ -4096,6 +4221,12 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
             setToolTip(control + " — " + QString("Track %1").arg(hoverTrack + 1)
                        + groupHint);
             setCursor(Qt::PointingHandCursor);
+        } else if (m_tool != Tool::Select) {
+            setToolTip(QString());
+            if (clipIndexAt(pos) < 0) unsetCursor();
+            else if (m_tool == Tool::Razor) setCursor(Qt::CrossCursor);
+            else if (m_tool == Tool::Slip || m_tool == Tool::Slide) setCursor(Qt::OpenHandCursor);
+            else setCursor(Qt::SizeHorCursor);
         } else {
             const int hoveredClip = clipIndexAt(pos);
             if (hoveredClip >= 0) {

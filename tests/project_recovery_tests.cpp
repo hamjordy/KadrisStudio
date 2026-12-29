@@ -1,17 +1,32 @@
 #include "project_recovery.h"
 #include "project_format.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <cassert>
 
-int main()
+int main(int argc, char **argv)
 {
+    QCoreApplication app(argc, argv);
+    // Child mode: start a separate process and validate the on-disk recovery
+    // snapshot exactly as a fresh KadrisStudio launch would after a crash.
+    if (argc == 3 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--verify-recovery")) {
+        QFile snapshot(QString::fromLocal8Bit(argv[2]));
+        if (!snapshot.open(QIODevice::ReadOnly)) return 2;
+        QJsonObject reopened;
+        QString error;
+        if (!KadrisProject::parseDocument(snapshot.readAll(), &reopened, &error)) return 3;
+        return reopened.value("projectName").toString() == "Recovered session"
+            && reopened.value("revision").toInt() == 2 ? 0 : 4;
+    }
+
     const QDateTime saved = QDateTime::fromString(
         "2026-11-30T10:00:00Z", Qt::ISODate);
     const QDateTime newer = saved.addSecs(60);
@@ -169,6 +184,46 @@ int main()
 
     assert(KadrisProject::isValidProjectDocumentFile(projectPath));
 
+    // The same on-disk eligibility rule used by project-open flows must
+    // accept only valid autosaves newer than the saved project.
+    const QString eligibilityPath = projectPath + ".eligibility.autosave";
+    {
+        QSaveFile eligibilityFile(eligibilityPath);
+        assert(eligibilityFile.open(QIODevice::WriteOnly));
+        assert(eligibilityFile.write(QJsonDocument(recoveryProject).toJson()) > 0);
+        assert(eligibilityFile.commit());
+    }
+    QFile eligibilityTouch(eligibilityPath);
+    assert(eligibilityTouch.open(QIODevice::ReadWrite));
+    assert(eligibilityTouch.setFileTime(
+        QFileInfo(projectPath).lastModified().addSecs(2),
+        QFileDevice::FileModificationTime));
+    eligibilityTouch.close();
+    QString eligibilityError;
+    assert(KadrisProject::isNewerValidProjectRecovery(
+        projectPath, eligibilityPath, &eligibilityError));
+    assert(eligibilityError.isEmpty());
+
+    assert(eligibilityTouch.open(QIODevice::ReadWrite));
+    assert(eligibilityTouch.setFileTime(
+        QFileInfo(projectPath).lastModified().addSecs(-2),
+        QFileDevice::FileModificationTime));
+    eligibilityTouch.close();
+    assert(!KadrisProject::isNewerValidProjectRecovery(
+        projectPath, eligibilityPath, &eligibilityError));
+
+    {
+        QSaveFile invalidEligibilityFile(eligibilityPath);
+        assert(invalidEligibilityFile.open(QIODevice::WriteOnly));
+        assert(invalidEligibilityFile.write("{broken recovery data") > 0);
+        assert(invalidEligibilityFile.commit());
+    }
+    assert(!KadrisProject::isNewerValidProjectRecovery(
+        projectPath, eligibilityPath, &eligibilityError));
+    assert(!eligibilityError.isEmpty());
+    assert(QFileInfo::exists(eligibilityPath));
+    assert(QFile::remove(eligibilityPath));
+
     // A malformed in-memory document must never replace a valid project on disk.
     QJsonObject malformedProject = savedProject;
     malformedProject.insert("format", "not-a-kadris-project");
@@ -202,7 +257,18 @@ int main()
     assert(recoveredInfo.exists());
     assert(KadrisProject::isRecoveryNewer(
         recoveredInfo.exists(), projectTime, recoveredInfo.lastModified()));
-    // Re-open the snapshot as a fresh application process would.
+
+    // Verify the autosave from a genuinely fresh process. This catches
+    // accidental reliance on in-memory state surviving the crash boundary.
+    QProcess restartedProcess;
+    restartedProcess.start(QCoreApplication::applicationFilePath(),
+        {QStringLiteral("--verify-recovery"), recoveryPath});
+    assert(restartedProcess.waitForStarted(5000));
+    assert(restartedProcess.waitForFinished(15000));
+    assert(restartedProcess.exitStatus() == QProcess::NormalExit);
+    assert(restartedProcess.exitCode() == 0);
+
+    // Re-open the snapshot in-process as an additional parser assertion.
     QFile recoveryInput(recoveryPath);
     assert(recoveryInput.open(QIODevice::ReadOnly));
     QJsonObject reopenedRecovery;
@@ -237,6 +303,9 @@ int main()
         corruptInput.readAll(), &rejectedRecovery, &corruptError));
     assert(!KadrisProject::isValidProjectDocumentFile(corruptRecoveryPath));
     assert(!corruptError.isEmpty());
+    // A failed recovery attempt must leave the original project and the
+    // damaged snapshot on disk for diagnosis or a later recovery attempt.
+    assert(QFileInfo::exists(corruptRecoveryPath));
     // Failed recovery parsing must not replace the in-memory project state.
     assert(rejectedRecovery == savedProject);
     corruptInput.close();

@@ -72,7 +72,7 @@ This roadmap distinguishes implemented prototype functionality from work still r
 - [ ] Audio meters, pan/balance, buses, sends, and advanced effects
 
 ## Milestone 5 — Professional workflows
-- [ ] Multicam editing and synchronized camera/audio sources
+- [x] Multicam source groups (2–3 angles), persisted angle identity, nested-sequence propagation, four-panel monitor, live angle switching, selected-angle audio routing, and timeline-start offset analysis/alignment. This is not waveform or lip-sync auto-sync.
 - [ ] Proxy workflows and cache management
 - [ ] Project interchange formats
 - [x] Customizable workspaces, named presets, import/export, and keyboard shortcuts
