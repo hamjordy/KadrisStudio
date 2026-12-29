@@ -69,6 +69,7 @@ private slots:
     void persistExportQueue();
     void setSequenceFrameRate();
     void addSelectedMediaToTimeline();
+    void createTitle();
     void addSourceToTimeline(const QString &path);
     void updateSourceRangeLabel();
     void playPause();

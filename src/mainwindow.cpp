@@ -1,4 +1,6 @@
 #include "mainwindow.h"
+#include "still_image.h"
+#include "title_renderer.h"
 #include "thumbnail_cache.h"
 #include "language_settings.h"
 #include "project_format.h"
@@ -44,6 +46,10 @@
 #include <QAudioBufferOutput>
 #endif
 #include <QToolButton>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QSpinBox>
+#include <QComboBox>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QDialog>
@@ -2927,6 +2933,15 @@ void MainWindow::buildInterface()
         button->setDefaultAction(action);
         timelineTools->addWidget(button);
     }
+    auto *titleAction = new QAction("Title", this);
+    titleAction->setShortcut(QKeySequence("Ctrl+T"));
+    titleAction->setToolTip("New title at the playhead (Ctrl+T)");
+    connect(titleAction, &QAction::triggered, this, &MainWindow::createTitle);
+    addAction(titleAction);
+    auto *titleButton = new QToolButton(timelinePanel);
+    titleButton->setDefaultAction(titleAction);
+    timelineTools->addSpacing(12);
+    timelineTools->addWidget(titleButton);
     timelineTools->addSpacing(12);
     timelineTools->addWidget(splitButton);
     timelineTools->addWidget(deleteButton);
@@ -5509,6 +5524,82 @@ void MainWindow::updateSourceRangeLabel()
         .arg(text(m_sourceRange.inMs), text(m_sourceRange.outMs)));
 }
 
+void MainWindow::createTitle()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle("New Title");
+    auto *form = new QFormLayout(&dialog);
+    auto *text = new QPlainTextEdit(&dialog);
+    text->setPlaceholderText("Title text");
+    auto *size = new QSpinBox(&dialog);
+    size->setRange(24, 300);
+    size->setValue(96);
+    auto *color = new QComboBox(&dialog);
+    color->addItem("White", QColor(Qt::white));
+    color->addItem("Yellow", QColor("#ffd84d"));
+    color->addItem("Purple", QColor("#a77be8"));
+    color->addItem("Black", QColor(Qt::black));
+    auto *position = new QComboBox(&dialog);
+    position->addItems({"Top", "Center", "Lower third"});
+    position->setCurrentIndex(1);
+    auto *seconds = new QSpinBox(&dialog);
+    seconds->setRange(1, 600);
+    seconds->setValue(5);
+    seconds->setSuffix(" s");
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow("Text", text);
+    form->addRow("Size", size);
+    form->addRow("Color", color);
+    form->addRow("Position", position);
+    form->addRow("Duration", seconds);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted || text->toPlainText().trimmed().isEmpty()) return;
+
+    if (m_sequencePlaying) stopSequencePlayback(false);
+    // Titles go above the footage: the first of VIDEO 2 and 3 that is free here.
+    const qint64 start = m_timeline->playheadMs();
+    const qint64 duration = seconds->value() * 1000;
+    int track = -1;
+    for (int candidate = 1; candidate <= 2 && track < 0; ++candidate) {
+        if (m_timeline->isTrackLocked(candidate)) continue;
+        bool free = true;
+        const QJsonArray clips = m_timeline->toJson();
+        for (const QJsonValue &value : clips) {
+            const QJsonObject clip = value.toObject();
+            const qint64 clipStart = qRound64(clip.value("timelineStartMs").toDouble());
+            const qint64 clipEnd = clipStart + qRound64(clip.value("durationMs").toDouble());
+            if (clip.value("track").toInt() == candidate
+                && clipStart < start + duration && start < clipEnd)
+                free = false;
+        }
+        if (free) track = candidate;
+    }
+    if (track < 0) {
+        statusBar()->showMessage("Free up VIDEO 2 or VIDEO 3 at the playhead first", 5000);
+        return;
+    }
+
+    // Keep title pictures next to a saved project, otherwise in the app data folder.
+    const QString base = m_projectPath.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        : QFileInfo(m_projectPath).absolutePath();
+    const QString path = QDir(base).filePath(QString("Titles/title-%1.png")
+        .arg(QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz")));
+    const KadrisTitles::Title title{text->toPlainText().trimmed(), size->value(),
+        color->currentData().value<QColor>(),
+        static_cast<KadrisTitles::Position>(position->currentIndex())};
+    if (!QDir().mkpath(QFileInfo(path).absolutePath())
+        || !KadrisTitles::render(title).save(path)) {
+        QMessageBox::warning(this, "New Title", "The title could not be saved to:\n" + path);
+        return;
+    }
+    addMediaPath(path);
+    m_timeline->addClip(path, track, start, 0, duration);
+    m_projectDirty = true;
+}
+
 void MainWindow::loadPreview(const QString &path)
 {
     if (path != m_sourceRangePath) {
@@ -5797,6 +5888,11 @@ void MainWindow::refreshPausedTimelinePreview()
                     .arg(parentTrack + 1).arg(QFileInfo(clip.path).fileName()), 6000);
                 continue;
             }
+            if (KadrisMedia::isStillImage(clip.path)) {
+                player->setSource(QUrl());
+                m_monitor->setFrame(slot, QImage(clip.path));
+                continue;
+            }
             m_waitingForVideoTrack[slot] = true;
             player->setSource(QUrl::fromLocalFile(clip.path));
             handleVideoTrackStatus(slot);
@@ -5976,6 +6072,11 @@ void MainWindow::syncVideoTracks()
                 m_videoTrackAudioOutputs[slot]->setMuted(true);
                 statusBar()->showMessage(QString("Missing media on VIDEO %1: %2")
                     .arg(parentTrack + 1).arg(QFileInfo(clip.path).fileName()), 6000);
+                continue;
+            }
+            if (KadrisMedia::isStillImage(clip.path)) {
+                player->setSource(QUrl());
+                m_monitor->setFrame(slot, QImage(clip.path));
                 continue;
             }
             m_waitingForVideoTrack[slot] = true;

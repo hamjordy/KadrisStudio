@@ -20,6 +20,8 @@ qt_add_executable(kadris-studio WIN32
     src/thumbnail_cache.h
     src/frame_timebase.h
     src/source_range.h
+    src/still_image.h
+    src/title_renderer.h
     src/audio_crossfade.h
     src/audio_sync.h
     src/ffmpeg_tool_paths.h
@@ -48,6 +50,13 @@ target_link_libraries(kadris-studio PRIVATE
 target_include_directories(kadris-studio PRIVATE src)
 
 if(BUILD_TESTING)
+    add_executable(title-tests tests/title_tests.cpp src/ffmpeg_export.cpp src/ffmpeg_export.h)
+    target_include_directories(title-tests PRIVATE src)
+    target_link_libraries(title-tests PRIVATE Qt6::Widgets)
+    target_compile_options(title-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+    add_test(NAME title-tests COMMAND title-tests)
+    set_tests_properties(title-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_executable(ffmpeg-export-tests tests/ffmpeg_export_tests.cpp src/ffmpeg_export.cpp src/ffmpeg_export.h)
     target_include_directories(ffmpeg-export-tests PRIVATE src)
     target_link_libraries(ffmpeg-export-tests PRIVATE Qt6::Widgets)
