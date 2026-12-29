@@ -6218,8 +6218,8 @@ void MainWindow::syncVideoTracks()
                         const qint64 videoSyncToleranceMs =
                             FrameTimebase(m_sequenceFpsNumerator,
                                 m_sequenceFpsDenominator).frameWindowMilliseconds(4);
-                        if (TimelineWidget::absoluteTimeDifference(
-                                player->position(), source) > videoSyncToleranceMs)
+                        if (kadrisPlaybackPositionNeedsCorrection(
+                                player->position(), source, videoSyncToleranceMs))
                             player->setPosition(source);
                     } else {
                         player->setPosition(source);
@@ -6462,8 +6462,8 @@ void MainWindow::syncAudioTracks()
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
                         // Correct audible drift sooner than the former 300 ms threshold,
                         // while avoiding seeks for small decoder-clock variations.
-                        if (TimelineWidget::absoluteTimeDifference(
-                                player->position(), sourcePosition) > 100)
+                        if (kadrisPlaybackPositionNeedsCorrection(
+                                player->position(), sourcePosition, 100))
                             player->setPosition(sourcePosition);
                     } else {
                         player->setPosition(qMax<qint64>(0, sourcePosition));
