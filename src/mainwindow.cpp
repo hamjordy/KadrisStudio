@@ -3077,9 +3077,11 @@ void MainWindow::buildInterface()
     refreshMarkerList();
 
     // Keep the side panels readable while reserving a usable central monitor.
-    mediaDock->setMinimumWidth(200);
-    inspectorDock->setMinimumWidth(240);
-    resizeDocks({mediaDock, inspectorDock}, {250, 270}, Qt::Horizontal);
+    mediaDock->setMinimumWidth(180);
+    inspectorDock->setMinimumWidth(220);
+    // Keep the side panels compact on smaller displays so the program monitor
+    // receives the largest practical share of the editing workspace.
+    resizeDocks({mediaDock, inspectorDock}, {220, 240}, Qt::Horizontal);
     resizeDocks({timelineDock}, {300}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
