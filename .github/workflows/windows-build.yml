@@ -191,6 +191,46 @@ jobs:
           Add-Type @"
           using System;
           using System.Runtime.InteropServices;
+          [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+          public struct KadrisDevMode {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+            public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+            public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+            public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+            public short dmLogPixels;
+            public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+            public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2;
+            public int dmPanningWidth, dmPanningHeight;
+          }
+          public static class KadrisDisplay {
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            public static extern bool EnumDisplaySettings(string deviceName, int modeNum, ref KadrisDevMode devMode);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            public static extern int ChangeDisplaySettings(ref KadrisDevMode devMode, int flags);
+          }
+          "@
+          $display = New-Object KadrisDevMode
+          $display.dmSize = [Runtime.InteropServices.Marshal]::SizeOf([type][KadrisDevMode])
+          if (-not [KadrisDisplay]::EnumDisplaySettings($null, -1, [ref]$display)) {
+            throw "Could not read the Windows display mode."
+          }
+          $display.dmPelsWidth = 1920
+          $display.dmPelsHeight = 1080
+          $display.dmFields = 0x00080000 -bor 0x00100000
+          $displayResult = [KadrisDisplay]::ChangeDisplaySettings([ref]$display, 0)
+          if ($displayResult -ne 0) {
+            throw "Windows could not switch the runner display to 1920x1080 (ChangeDisplaySettings=$displayResult)."
+          }
+          Start-Sleep -Seconds 2
+          $fullHdBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          if ($fullHdBounds.Width -ne 1920 -or $fullHdBounds.Height -ne 1080) {
+            throw "Full HD screenshot was not achieved. Actual display: $($fullHdBounds.Width)x$($fullHdBounds.Height)."
+          }
+          "Verified runner display: 1920x1080." | Write-Host
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
           public static class KadrisWindow {
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
