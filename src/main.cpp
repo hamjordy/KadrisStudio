@@ -9,6 +9,8 @@
 #include <QIcon>
 #include <QImage>
 #include <QLinearGradient>
+#include <QLayout>
+#include <QRegion>
 #include <QPainter>
 #include <QPixmap>
 #include <QSplashScreen>
