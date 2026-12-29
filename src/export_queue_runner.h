@@ -17,6 +17,8 @@ public:
     void cancel();
     bool isRunning() const;
     static qint64 durationToMicroseconds(qint64 durationMs);
+    // Remove incomplete temporary MP4s left by an interrupted render for this destination.
+    static int cleanupInterruptedTemporaryFiles(const QString &outputPath);
 
 signals:
     void progressChanged(int permille);
