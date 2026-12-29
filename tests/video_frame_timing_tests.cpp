@@ -27,6 +27,9 @@ int main()
     assert(!kadrisVideoFrameMatchesPlaybackPosition(
         std::numeric_limits<std::int64_t>::max(), 0, 1000));
     assert(!kadrisVideoFrameMatchesPlaybackPosition(1000, 1000, -1));
+    // Invalid tolerances must be rejected even when a backend omits timestamps.
+    assert(!kadrisVideoFrameMatchesPlaybackPosition(-1, 1000, -1));
+    assert(!kadrisVideoFrameMatchesPlaybackPosition(1000, -1, -1));
     // Playback drift correction is strict: the tolerance itself is accepted,
     // and correction starts only once the measured drift exceeds it.
     assert(!kadrisPlaybackPositionNeedsCorrection(1100, 1000, 100));
