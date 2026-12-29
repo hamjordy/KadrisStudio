@@ -5992,7 +5992,8 @@ void MainWindow::refreshPausedTimelinePreview()
                 transitionOpacity = KadrisAudio::videoCrossDissolveOpacity(
                     m_sequencePositionMs, clip.timelineStartMs,
                     clip.timelineStartMs + clip.videoTransitionInMs, true);
-            } // Keep the outgoing layer opaque; the incoming layer fades over it.            const double fadeGain = KadrisAudio::videoFadeOpacity(
+            } // Keep the outgoing layer opaque; the incoming layer fades over it.
+            const double fadeGain = KadrisAudio::videoFadeOpacity(
                 clipElapsedMs, clip.durationMs, clip.fadeInMs, clip.fadeOutMs);
             const int animatedOpacity = clip.nestedContent ? clip.opacity
                 : m_timeline->evaluatedOpacity(clip.id, m_sequencePositionMs);
