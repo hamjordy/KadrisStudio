@@ -49,6 +49,8 @@ int main(int argc, char **argv)
     assert(!QFileInfo::exists(orphanedRender));
     assert(QFileInfo::exists(unrelatedFile));
     assert(QFileInfo::exists(backupLikeFile));
+    // The later successful-export assertion verifies that no backup artifacts remain.
+    assert(QFile::remove(backupLikeFile));
 
     QProcess fixture;
     fixture.start(ffmpeg, {QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"),
