@@ -237,6 +237,9 @@ int main()
         corruptInput.readAll(), &rejectedRecovery, &corruptError));
     assert(!KadrisProject::isValidProjectDocumentFile(corruptRecoveryPath));
     assert(!corruptError.isEmpty());
+    // A failed recovery attempt must leave the original project and the
+    // damaged snapshot on disk for diagnosis or a later recovery attempt.
+    assert(QFileInfo::exists(corruptRecoveryPath));
     // Failed recovery parsing must not replace the in-memory project state.
     assert(rejectedRecovery == savedProject);
     corruptInput.close();
