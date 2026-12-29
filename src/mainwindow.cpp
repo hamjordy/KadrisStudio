@@ -42,6 +42,7 @@
 #include <QAudioBuffer>
 #include <QAudioBufferOutput>
 #endif
+#include <QToolButton>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QDialog>
@@ -2849,9 +2850,31 @@ void MainWindow::buildInterface()
     zoomResetButton->setToolTip("Reset timeline zoom");
     auto *zoomInButton = new QPushButton("+");
     zoomInButton->setToolTip("Zoom timeline in");
-    connect(zoomOutButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomOut);
-    connect(zoomResetButton, &QPushButton::clicked, m_timeline, &TimelineWidget::resetZoom);
-    connect(zoomInButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomIn);
+    auto *toolGroup = new QActionGroup(this);
+    const struct { TimelineWidget::Tool tool; const char *name; const char *key; const char *tip; } tools[] = {
+        {TimelineWidget::Tool::Select, "Select", "V", "Move and trim clips"},
+        {TimelineWidget::Tool::Razor, "Razor", "C", "Click a clip to cut it"},
+        {TimelineWidget::Tool::Ripple, "Ripple", "B", "Drag a right edge; later clips move along"},
+        {TimelineWidget::Tool::Rolling, "Roll", "N", "Drag the cut between two adjacent clips"},
+        {TimelineWidget::Tool::RateStretch, "Stretch", "R", "Drag a right edge to change speed"},
+        {TimelineWidget::Tool::Slip, "Slip", "Y", "Drag to shift the source inside a clip"},
+        {TimelineWidget::Tool::Slide, "Slide", "U", "Drag a clip between its two neighbours"},
+    };
+    for (const auto &entry : tools) {
+        auto *action = new QAction(QString::fromLatin1(entry.name), toolGroup);
+        action->setCheckable(true);
+        action->setChecked(entry.tool == TimelineWidget::Tool::Select);
+        action->setShortcut(QKeySequence(QString::fromLatin1(entry.key)));
+        action->setToolTip(QString("%1 (%2): %3").arg(entry.name, entry.key, entry.tip));
+        const TimelineWidget::Tool tool = entry.tool;
+        // m_timeline is created below; the lambda only runs after construction.
+        connect(action, &QAction::triggered, this, [this, tool]() { m_timeline->setTool(tool); });
+        addAction(action);
+        auto *button = new QToolButton(timelinePanel);
+        button->setDefaultAction(action);
+        timelineTools->addWidget(button);
+    }
+    timelineTools->addSpacing(12);
     timelineTools->addWidget(splitButton);
     timelineTools->addWidget(deleteButton);
     timelineTools->addSpacing(12);
@@ -2871,6 +2894,9 @@ void MainWindow::buildInterface()
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_timeline = new TimelineWidget(scroll);
     scroll->setWidget(m_timeline);
+    connect(zoomOutButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomOut);
+    connect(zoomResetButton, &QPushButton::clicked, m_timeline, &TimelineWidget::resetZoom);
+    connect(zoomInButton, &QPushButton::clicked, m_timeline, &TimelineWidget::zoomIn);
     timelineLayout->addWidget(scroll, 1);
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);

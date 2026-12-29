@@ -25,6 +25,10 @@ class TimelineWidget final : public QWidget
 public:
     explicit TimelineWidget(QWidget *parent = nullptr);
 
+    enum class Tool { Select, Razor, Ripple, Rolling, RateStretch, Slip, Slide };
+    void setTool(Tool tool) { m_tool = tool; unsetCursor(); }
+    Tool tool() const { return m_tool; }
+
     enum class KeyframeInterpolation { Linear = 0, EaseIn = 1, EaseOut = 2, EaseInOut = 3, Bezier = 4 };
     bool setClipKeyframeInterpolation(int clipId, KeyframeInterpolation interpolation);
     bool setClipBezierControlPoints(int clipId, double x1, double y1, double x2, double y2);
@@ -337,6 +341,7 @@ private:
     bool m_snappingEnabled = true;
     FrameTimebase m_timebase;
 
+    Tool m_tool = Tool::Select;
     DragMode m_dragMode = DragMode::None;
     KeyframeProperty m_dragKeyframeProperty = KeyframeProperty::None;
     qint64 m_dragKeyframeTimeMs = -1;
