@@ -266,7 +266,6 @@ void ProgramMonitorWidget::rebuildCorrectedFrame(int frameIndex)
                 line[x] = qRgba(red, green, blue, qAlpha(pixel));
             }
         }
-        const ImageEffects &effects = m_imageEffects[static_cast<size_t>(frameIndex)];
         if (effects.blur > 0 || effects.sharpen > 0) {
             const QImage source = image;
             for (int y = 1; y < image.height() - 1; ++y) {
