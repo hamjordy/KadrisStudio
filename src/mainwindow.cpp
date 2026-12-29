@@ -487,6 +487,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 #endif
     applyAudioMixerState();
     m_exportQueueRunner = new ExportQueueRunner(this);
+    // A running FFmpeg process cannot survive an application crash. The queue
+    // restores that job as pending; remove only its uncommitted intermediate
+    // files so the next attempt starts cleanly and disk space is reclaimed.
+    for (const ExportQueue::Job &job : m_exportQueue.jobs()) {
+        if (job.status == ExportQueue::Status::Queued)
+            ExportQueueRunner::cleanupInterruptedTemporaryFiles(job.outputPath);
+    }
     m_exportQueueProgress = new QProgressBar(this);
     m_exportQueueProgress->setRange(0, 1000);
     m_exportQueueProgress->setValue(0);
