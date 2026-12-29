@@ -1134,6 +1134,8 @@ void MainWindow::buildInterface()
 
     auto *central = new QWidget(this);
     central->setObjectName("programMonitorWorkspace");
+    // Reserve enough horizontal space for a usable 16:9 preview even when
+    // the application is opened on a compact 1024-pixel desktop.
     auto *layout = new QVBoxLayout(central);
     layout->setContentsMargins(10, 8, 10, 8);
     layout->setSpacing(8);
@@ -1152,7 +1154,7 @@ void MainWindow::buildInterface()
     m_monitor->setObjectName("programMonitorSurface");
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(320, 180);
+    m_monitor->setMinimumSize(360, 203);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
     auto *transport = new QHBoxLayout();
@@ -1202,8 +1204,10 @@ void MainWindow::buildInterface()
         addAction(action);
         auto *button = new QToolButton();
         button->setDefaultAction(action);
+        button->setToolButtonStyle(Qt::ToolButtonTextOnly);
         button->setAutoRaise(true);
         button->setMinimumWidth(0);
+        button->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
         markButtons->addWidget(button);
     };
     const auto mark = [this](bool isIn) {
@@ -1217,11 +1221,11 @@ void MainWindow::buildInterface()
     };
     addMarkButton("IN", "I", "Start of the part to use", [mark]() { mark(true); });
     addMarkButton("OUT", "O", "End of the part to use", [mark]() { mark(false); });
-    addMarkButton("CLEAR", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
+    addMarkButton("CLR", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
         m_sourceRange = SourceRange{};
         updateSourceRangeLabel();
     });
-    addMarkButton("INSERT", ",", "Append the source to the timeline", [this]() {
+    addMarkButton("ADD", ",", "Append the source to the timeline", [this]() {
         const QString path = m_player->source().toLocalFile();
         if (path.isEmpty()) {
             statusBar()->showMessage("Load a media source first", 3000);
@@ -1283,7 +1287,7 @@ void MainWindow::buildInterface()
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
     mediaDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    mediaDock->setMinimumWidth(180);
+    mediaDock->setMinimumWidth(140);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
     mediaLayout->setContentsMargins(12, 12, 12, 12);
@@ -1601,8 +1605,6 @@ void MainWindow::buildInterface()
         label->setObjectName("mutedLabel");
         slider->setObjectName("colorWheelSlider");
         slider->setToolTip(QString("Warm or cool the %1 tonal range.").arg(name.toLower()));
-        slider->setObjectName("rgbCurveSlider");
-        slider->setToolTip(QString("Adjust the %1 channel tone curve.").arg(name));
         slider->setRange(-100, 100);
         slider->setValue(0);
         connect(slider, &QSlider::valueChanged, this,
@@ -1650,6 +1652,8 @@ void MainWindow::buildInterface()
             const QString &name, QSlider *slider) {
         auto *label = new QLabel(name + " curve: 0");
         label->setObjectName("mutedLabel");
+        slider->setObjectName("rgbCurveSlider");
+        slider->setToolTip(QString("Adjust the %1 channel tone curve.").arg(name));
         slider->setRange(-100, 100);
         slider->setValue(0);
         connect(slider, &QSlider::valueChanged, this,
@@ -2729,7 +2733,7 @@ void MainWindow::buildInterface()
     }
     inspectorLayout->addStretch(1);
     inspectorDock->setWidget(inspector);
-    inspectorDock->setMinimumWidth(220);
+    inspectorDock->setMinimumWidth(160);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
 
     auto *mixerDock = new QDockWidget("Audio Mixer", this);
@@ -2904,7 +2908,7 @@ void MainWindow::buildInterface()
     // accidentally and needs enough vertical room for its toolbar and tracks.
     timelineDock->setFeatures(QDockWidget::DockWidgetMovable
                               | QDockWidget::DockWidgetFloatable);
-    timelineDock->setMinimumHeight(180);
+    timelineDock->setMinimumHeight(160);
     auto *timelinePanel = new QWidget(timelineDock);
     timelinePanel->setObjectName("timelinePanel");
     auto *timelineLayout = new QVBoxLayout(timelinePanel);
@@ -3075,10 +3079,11 @@ void MainWindow::buildInterface()
     refreshMarkerList();
 
     // Keep the side panels readable while reserving a usable central monitor.
-    mediaDock->setMinimumWidth(200);
-    inspectorDock->setMinimumWidth(240);
-    resizeDocks({mediaDock, inspectorDock}, {250, 270}, Qt::Horizontal);
-    resizeDocks({timelineDock}, {300}, Qt::Vertical);
+    mediaDock->setMinimumWidth(160);
+    inspectorDock->setMinimumWidth(190);
+    // Prioritize the program monitor over wide side panels on compact displays.
+    resizeDocks({mediaDock, inspectorDock}, {150, 170}, Qt::Horizontal);
+    resizeDocks({timelineDock}, {220}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
         dock->setAllowedAreas(Qt::AllDockWidgetAreas);
