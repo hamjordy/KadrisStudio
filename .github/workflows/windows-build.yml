@@ -123,6 +123,14 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           cmake --install build --prefix package --config Release
+          $fontDirectory = Join-Path $PWD "package\fonts"
+          New-Item -ItemType Directory -Force -Path $fontDirectory | Out-Null
+          $fontBase = "https://raw.githubusercontent.com/google/fonts/c4a321e123e4d4ff315f57f4e0adf294fe3a95be/ofl/notosans"
+          Invoke-WebRequest -Uri "$fontBase/NotoSans%5Bwdth%2Cwght%5D.ttf" -OutFile (Join-Path $fontDirectory "NotoSans.ttf")
+          Invoke-WebRequest -Uri "$fontBase/OFL.txt" -OutFile (Join-Path $fontDirectory "OFL.txt")
+          if ((Get-Item (Join-Path $fontDirectory "NotoSans.ttf")).Length -lt 500000) {
+            throw "Bundled Noto Sans font download is incomplete."
+          }
           # KadrisStudio ships its own Dutch/English UI strings; Qt Linguist catalogs are not used.
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations "package\kadris-studio.exe"
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
@@ -164,7 +172,7 @@ jobs:
             $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace("\\", "/") })
             $requiredEntries = @(
               "kadris-studio.exe", "Qt6Core.dll", "Qt6Widgets.dll",
-              "platforms/qwindows.dll", "README-FIRST.txt",
+              "platforms/qwindows.dll", "fonts/NotoSans.ttf", "fonts/OFL.txt", "README-FIRST.txt",
               "FFMPEG-WINDOWS.txt", "THIRD-PARTY-LICENSES.txt"
             )
             foreach ($entry in $requiredEntries) {
