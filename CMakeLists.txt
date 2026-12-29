@@ -16,7 +16,10 @@ qt_add_executable(kadris-studio WIN32
     src/mainwindow.h
     src/timelinewidget.cpp
     src/timelinewidget.h
+    src/thumbnail_cache.cpp
+    src/thumbnail_cache.h
     src/frame_timebase.h
+    src/source_range.h
     src/audio_crossfade.h
     src/audio_sync.h
     src/ffmpeg_tool_paths.h
@@ -138,6 +141,8 @@ if(BUILD_TESTING)
         tests/timeline_serialization_tests.cpp
         src/timelinewidget.cpp
         src/timelinewidget.h
+        src/thumbnail_cache.cpp
+        src/thumbnail_cache.h
     )
     target_include_directories(timeline-serialization-tests PRIVATE src)
     target_link_libraries(timeline-serialization-tests PRIVATE Qt6::Widgets Qt6::Multimedia)
