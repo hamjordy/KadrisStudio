@@ -1192,6 +1192,7 @@ void MainWindow::buildInterface()
     layout->addLayout(transport);
     auto *markRow = new QVBoxLayout();
     auto *markButtons = new QHBoxLayout();
+    markButtons->setSpacing(4);
     const auto addMarkButton = [this, markButtons](const QString &text, const QString &key,
                                                const QString &tip, auto handler) {
         auto *action = new QAction(text, this);
@@ -1201,6 +1202,8 @@ void MainWindow::buildInterface()
         addAction(action);
         auto *button = new QToolButton();
         button->setDefaultAction(action);
+        button->setAutoRaise(true);
+        button->setMinimumWidth(0);
         markButtons->addWidget(button);
     };
     const auto mark = [this](bool isIn) {
@@ -1212,13 +1215,13 @@ void MainWindow::buildInterface()
         else m_sourceRange.markOut(m_player->position());
         updateSourceRangeLabel();
     };
-    addMarkButton("Mark In", "I", "Start of the part to use", [mark]() { mark(true); });
-    addMarkButton("Mark Out", "O", "End of the part to use", [mark]() { mark(false); });
-    addMarkButton("Clear", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
+    addMarkButton("IN", "I", "Start of the part to use", [mark]() { mark(true); });
+    addMarkButton("OUT", "O", "End of the part to use", [mark]() { mark(false); });
+    addMarkButton("CLEAR", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
         m_sourceRange = SourceRange{};
         updateSourceRangeLabel();
     });
-    addMarkButton("Add to timeline", ",", "Append the source to the timeline", [this]() {
+    addMarkButton("INSERT", ",", "Append the source to the timeline", [this]() {
         const QString path = m_player->source().toLocalFile();
         if (path.isEmpty()) {
             statusBar()->showMessage("Load a media source first", 3000);
@@ -1230,11 +1233,9 @@ void MainWindow::buildInterface()
     });
     m_sourceRangeLabel = new QLabel();
     m_sourceRangeLabel->setObjectName("timecodeLabel");
+    markButtons->addStretch(1);
+    markButtons->addWidget(m_sourceRangeLabel);
     markRow->addLayout(markButtons);
-    auto *rangeRow = new QHBoxLayout();
-    rangeRow->addStretch();
-    rangeRow->addWidget(m_sourceRangeLabel);
-    markRow->addLayout(rangeRow);
     updateSourceRangeLabel();
     layout->addLayout(markRow);
     auto *sequenceTransport = new QHBoxLayout();
