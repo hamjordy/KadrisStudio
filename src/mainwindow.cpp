@@ -3096,12 +3096,19 @@ void MainWindow::buildInterface()
         });
     refreshMarkerList();
 
-    // Keep the side panels readable while reserving a usable central monitor.
-    mediaDock->setMinimumWidth(160);
-    inspectorDock->setMinimumWidth(190);
-    // Prioritize the program monitor over wide side panels on compact displays.
-    resizeDocks({mediaDock, inspectorDock}, {150, 170}, Qt::Horizontal);
-    resizeDocks({timelineDock}, {220}, Qt::Vertical);
+    // Build a predictable three-column editing layout with the timeline below
+    // the Program Monitor. Explicit splits prevent the top/left/bottom docks
+    // from competing for the same space on 1024x768 displays.
+    splitDockWidget(mediaDock, programMonitorDock, Qt::Horizontal);
+    splitDockWidget(programMonitorDock, inspectorDock, Qt::Horizontal);
+    splitDockWidget(programMonitorDock, timelineDock, Qt::Vertical);
+
+    // Keep side panels compact and give the monitor/timeline the remaining room.
+    mediaDock->setMinimumWidth(150);
+    inspectorDock->setMinimumWidth(170);
+    resizeDocks({mediaDock, programMonitorDock, inspectorDock},
+                {190, 500, 220}, Qt::Horizontal);
+    resizeDocks({programMonitorDock, timelineDock}, {390, 220}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
         dock->setAllowedAreas(Qt::AllDockWidgetAreas);
