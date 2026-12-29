@@ -2017,6 +2017,7 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
     right.durationMs -= leftDuration;
 
     m_clips[m_selectedClip].durationMs = leftDuration;
+    divideAtCut(m_clips[m_selectedClip], right, leftDuration);
     m_clips.insert(m_selectedClip + 1, right);
     ++m_selectedClip;
     m_selectedClipIds.clear();
@@ -2026,6 +2027,72 @@ bool TimelineWidget::splitSelectedClipAtPlayhead()
     update();
     emit timelineEdited();
     return true;
+}
+
+void TimelineWidget::divideAtCut(Clip &left, Clip &right, qint64 cutMs)
+{
+    // Keyframe times are relative to the clip start. Both halves get a keyframe
+    // with the value at the cut, so neither changes on screen or in sound.
+    const auto divide = [cutMs](auto &leftFrames, auto &rightFrames, int fixedMode,
+                                const Clip &clip, auto interpolate) {
+        if (leftFrames.isEmpty()) return;
+        const auto frames = leftFrames;
+        int after = 0;
+        while (after < frames.size() && frames.at(after).timeMs < cutMs) ++after;
+        auto boundary = frames.at(qMin(after, static_cast<int>(frames.size()) - 1));
+        if (after > 0 && after < frames.size() && boundary.timeMs != cutMs) {
+            const auto &from = frames.at(after - 1);
+            const auto &to = frames.at(after);
+            const double t = static_cast<double>(cutMs - from.timeMs) / (to.timeMs - from.timeMs);
+            const double eased = fixedMode >= 0
+                ? applyKeyframeInterpolation(t, fixedMode, clip.bezierX1, clip.bezierY1,
+                                             clip.bezierX2, clip.bezierY2)
+                : applyKeyframeInterpolation(t, static_cast<int>(from.interpolation),
+                                             from.bezierX1, from.bezierY1, from.bezierX2, from.bezierY2);
+            boundary = from;
+            interpolate(boundary, to, eased);
+        } else if (after >= frames.size()) {
+            boundary = frames.last();
+        }
+        leftFrames.clear();
+        rightFrames.clear();
+        for (const auto &frame : frames) {
+            if (frame.timeMs < cutMs) leftFrames.append(frame);
+            if (frame.timeMs > cutMs) {
+                auto shifted = frame;
+                shifted.timeMs -= cutMs;
+                rightFrames.append(shifted);
+            }
+        }
+        boundary.timeMs = cutMs;
+        leftFrames.append(boundary);
+        boundary.timeMs = 0;
+        rightFrames.prepend(boundary);
+    };
+    const auto value = [](Keyframe &result, const Keyframe &to, double eased) {
+        result.value += (to.value - result.value) * eased;
+    };
+    const Clip original = left;
+    const int clipMode = static_cast<int>(original.keyframeInterpolation);
+    divide(left.brightnessKeyframes, right.brightnessKeyframes, clipMode, original, value);
+    divide(left.contrastKeyframes, right.contrastKeyframes, clipMode, original, value);
+    divide(left.saturationKeyframes, right.saturationKeyframes, clipMode, original, value);
+    divide(left.opacityKeyframes, right.opacityKeyframes, -1, original, value);
+    divide(left.audioVolumeKeyframes, right.audioVolumeKeyframes, -1, original, value);
+    divide(left.transformKeyframes, right.transformKeyframes, -1, original,
+        [](Clip::TransformKeyframe &result, const Clip::TransformKeyframe &to, double eased) {
+            result.scale += (to.scale - result.scale) * eased;
+            result.x += (to.x - result.x) * eased;
+            result.y += (to.y - result.y) * eased;
+        });
+
+    // Fades and transitions belong to the outer edges, not to the new cut.
+    left.fadeOutMs = 0;
+    left.videoTransitionOutMs = 0;
+    right.fadeInMs = 0;
+    right.videoTransitionInMs = 0;
+    left.fadeInMs = static_cast<int>(qMin<qint64>(left.fadeInMs, left.durationMs));
+    right.fadeOutMs = static_cast<int>(qMin<qint64>(right.fadeOutMs, right.durationMs));
 }
 
 int TimelineWidget::splitAllClipsAtPlayhead()
@@ -2054,6 +2121,7 @@ int TimelineWidget::splitAllClipsAtPlayhead()
         right.durationMs -= leftDuration;
 
         m_clips[i].durationMs = leftDuration;
+        divideAtCut(m_clips[i], right, leftDuration);
         m_clips.insert(i + 1, right);
         lastRightClipId = right.id;
         ++splitCount;

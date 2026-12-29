@@ -315,6 +315,8 @@ private:
     enum class DragMode { None, Move, TrimLeft, RollTrimLeft, TrimRight, RippleTrimRight, RollTrimRight, Slip, Slide, RateStretchRight, MoveKeyframe };
     enum class KeyframeProperty { None, Brightness, Contrast, Saturation, Opacity, Transform, AudioVolume };
 
+    // Divides keyframes, fades and transitions between the two halves of a cut.
+    static void divideAtCut(Clip &left, Clip &right, qint64 cutMs);
     QRect clipRect(int index) const;
     int clipIndexAt(const QPoint &position) const;
     int trackAt(int y) const;

@@ -1665,6 +1665,29 @@ int main(int argc, char **argv)
         assert(timeline.toJson() == before);
     }
 
+    // Cutting keeps animation and fades as they were: values continue across
+    // the cut and fades stay on the outer edges.
+    {
+        TimelineWidget timeline;
+        timeline.addClip("a.mp4", -1, -1, 0, 10000, 10000);
+        const int id = timeline.selectedClipId();
+        assert(timeline.addOpacityKeyframe(id, 0, 0));
+        assert(timeline.addOpacityKeyframe(id, 10000, 100));
+        assert(timeline.setClipAudioSettings(id, 100, 1000, 2000));
+        timeline.setPlayheadMs(4000);
+        assert(timeline.splitSelectedClipAtPlayhead());
+        const int rightId = timeline.selectedClipId();
+        assert(timeline.evaluatedOpacity(id, 2000) == 20);
+        assert(timeline.evaluatedOpacity(id, 4000) == 40);
+        assert(timeline.evaluatedOpacity(rightId, 4000) == 40);
+        assert(timeline.evaluatedOpacity(rightId, 7000) == 70);
+        TimelineWidget::ClipInfo left, right;
+        assert(timeline.selectedClipInfo(&right));
+        assert(timeline.selectClipById(id) && timeline.selectedClipInfo(&left));
+        assert(left.fadeInMs == 1000 && left.fadeOutMs == 0);
+        assert(right.fadeInMs == 0 && right.fadeOutMs == 2000);
+    }
+
     // In/out marks: crossing marks drop the older one, and a marked part
     // lands on the timeline with that source offset and length.
     {
