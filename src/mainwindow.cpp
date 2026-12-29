@@ -3000,9 +3000,9 @@ void MainWindow::buildInterface()
     timelineDock->setWidget(timelinePanel);
     addDockWidget(Qt::BottomDockWidgetArea, timelineDock);
     timelineDock->raise();
-    resizeDocks({timelineDock}, {220}, Qt::Vertical);
 
-    auto *markerDock = new QDockWidget("Timeline Markers", this);    markerDock->setObjectName("timelineMarkersDock");
+    auto *markerDock = new QDockWidget("Timeline Markers", this);
+    markerDock->setObjectName("timelineMarkersDock");
     markerDock->setMinimumWidth(210);
     auto *markerList = new QListWidget(markerDock);
     markerList->setObjectName("timelineMarkerList");
@@ -4011,7 +4011,8 @@ void MainWindow::buildMenus()
     connect(savedWorkspaceMenu, &QMenu::aboutToShow, this, [this, savedWorkspaceMenu, uiText]() {
         savedWorkspaceMenu->clear();
         QSettings settings;
-        const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();        if (layouts.isEmpty()) {
+        const QVariantMap layouts = settings.value("Workspace/CustomLayouts").toMap();
+        if (layouts.isEmpty()) {
             auto *empty = savedWorkspaceMenu->addAction(uiText("No saved workspaces"));
             empty->setEnabled(false);
             return;
@@ -4099,15 +4100,12 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Audio workspace", 2500);
     });
     connect(exportWorkspace, &QAction::triggered, exportAction, &QAction::trigger);
-    connect(resetWorkspace, &QAction::triggered, this, [this, showDock]() {
-        for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
-                                 "timelineDock", "timelineMarkersDock"})
-            showDock(name, true);
-        auto *mixer = findChild<QDockWidget *>("audioMixerDock");
-        auto *markers = findChild<QDockWidget *>("timelineMarkersDock");
-        if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
-            inspector->raise();
-        statusBar()->showMessage("All editing panels restored", 2500);
+    connect(resetWorkspace, &QAction::triggered, this, [this]() {
+        if (m_defaultWorkspaceState.isEmpty() || !restoreState(m_defaultWorkspaceState)) {
+            statusBar()->showMessage("The default panel layout could not be restored", 5000);
+            return;
+        }
+        statusBar()->showMessage("Default panel layout restored", 3000);
     });
 
     QMenu *windowMenu = menuBar()->addMenu(uiText("&Window"));
