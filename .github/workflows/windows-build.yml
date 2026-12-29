@@ -196,6 +196,8 @@ jobs:
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
             [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
             [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdc, uint flags);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
           }
           "@
           $appPath = Join-Path $PWD "portable-zip-smoke-test\kadris-studio.exe"
@@ -209,9 +211,18 @@ jobs:
             throw "Screenshot capture did not reach the main editor. Window title: $($app.MainWindowTitle)"
           }
           [void][KadrisWindow]::ShowWindow($app.MainWindowHandle, 1)
-          [void][KadrisWindow]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, 0, 0, 1920, 1080, 0x0040)
+          $resized = [KadrisWindow]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, 0, 0, 1920, 1080, 0x0040)
+          if (-not $resized) { throw "SetWindowPos failed while requesting a 1920x1080 editor window." }
           [void][KadrisWindow]::SetForegroundWindow($app.MainWindowHandle)
           Start-Sleep -Seconds 3
+          $rect = New-Object KadrisWindow+RECT
+          if (-not [KadrisWindow]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) { throw "Could not read the editor window bounds." }
+          $windowWidth = $rect.Right - $rect.Left
+          $windowHeight = $rect.Bottom - $rect.Top
+          "Editor window bounds after resize: ${windowWidth}x${windowHeight} at ($($rect.Left),$($rect.Top))." | Write-Host
+          if ($windowWidth -lt 1900 -or $windowHeight -lt 1060) {
+            throw "Editor window did not reach Full HD size; actual outer bounds are ${windowWidth}x${windowHeight}. Refusing to publish a padded screenshot."
+          }
           $bitmap = New-Object System.Drawing.Bitmap(1920, 1080)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
           $hdc = $graphics.GetHdc()
