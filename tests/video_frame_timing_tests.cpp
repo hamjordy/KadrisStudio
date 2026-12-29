@@ -27,5 +27,15 @@ int main()
     assert(!kadrisVideoFrameMatchesPlaybackPosition(
         std::numeric_limits<std::int64_t>::max(), 0, 1000));
     assert(!kadrisVideoFrameMatchesPlaybackPosition(1000, 1000, -1));
+    // Playback drift correction is strict: the tolerance itself is accepted,
+    // and correction starts only once the measured drift exceeds it.
+    assert(!kadrisPlaybackPositionNeedsCorrection(1100, 1000, 100));
+    assert(kadrisPlaybackPositionNeedsCorrection(1101, 1000, 100));
+    assert(!kadrisPlaybackPositionNeedsCorrection(900, 1000, 100));
+    assert(kadrisPlaybackPositionNeedsCorrection(899, 1000, 100));
+    assert(!kadrisPlaybackPositionNeedsCorrection(-1, 1000, 0));
+    assert(!kadrisPlaybackPositionNeedsCorrection(1000, 1000, -1));
+    assert(kadrisPlaybackPositionNeedsCorrection(
+        std::numeric_limits<std::int64_t>::max(), 0, 1000));
     return 0;
 }
