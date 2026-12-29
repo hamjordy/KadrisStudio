@@ -1287,7 +1287,7 @@ void MainWindow::buildInterface()
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
     mediaDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    mediaDock->setMinimumWidth(160);
+    mediaDock->setMinimumWidth(140);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
     mediaLayout->setContentsMargins(12, 12, 12, 12);
@@ -2733,7 +2733,7 @@ void MainWindow::buildInterface()
     }
     inspectorLayout->addStretch(1);
     inspectorDock->setWidget(inspector);
-    inspectorDock->setMinimumWidth(190);
+    inspectorDock->setMinimumWidth(160);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
 
     auto *mixerDock = new QDockWidget("Audio Mixer", this);
@@ -2908,7 +2908,7 @@ void MainWindow::buildInterface()
     // accidentally and needs enough vertical room for its toolbar and tracks.
     timelineDock->setFeatures(QDockWidget::DockWidgetMovable
                               | QDockWidget::DockWidgetFloatable);
-    timelineDock->setMinimumHeight(180);
+    timelineDock->setMinimumHeight(160);
     auto *timelinePanel = new QWidget(timelineDock);
     timelinePanel->setObjectName("timelinePanel");
     auto *timelineLayout = new QVBoxLayout(timelinePanel);
@@ -3082,8 +3082,8 @@ void MainWindow::buildInterface()
     mediaDock->setMinimumWidth(160);
     inspectorDock->setMinimumWidth(190);
     // Prioritize the program monitor over wide side panels on compact displays.
-    resizeDocks({mediaDock, inspectorDock}, {190, 210}, Qt::Horizontal);
-    resizeDocks({timelineDock}, {300}, Qt::Vertical);
+    resizeDocks({mediaDock, inspectorDock}, {150, 170}, Qt::Horizontal);
+    resizeDocks({timelineDock}, {220}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
         dock->setAllowedAreas(Qt::AllDockWidgetAreas);
