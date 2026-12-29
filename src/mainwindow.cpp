@@ -4040,6 +4040,7 @@ void MainWindow::buildMenus()
             dock->setVisible(visible);
     };
     connect(editingWorkspace, &QAction::triggered, this, [this, showDock]() {
+        showDock("programMonitorDock", true);
         auto *media = findChild<QDockWidget *>("mediaDock");
         auto *inspector = findChild<QDockWidget *>("inspectorDock");
         auto *mixer = findChild<QDockWidget *>("audioMixerDock");
@@ -4060,6 +4061,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Editing workspace", 2500);
     });
     connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
+        showDock("programMonitorDock", true);
         showDock("mediaDock", false);
         showDock("inspectorDock", false);
         showDock("colorDock", false);
@@ -4076,6 +4078,7 @@ void MainWindow::buildMenus()
             statusBar()->showMessage("Effects workspace - adjustments apply to the selected video clip", 3500);
     });
     connect(colorWorkspace, &QAction::triggered, this, [this, showDock]() {
+        showDock("programMonitorDock", true);
         showDock("mediaDock", true);
         showDock("inspectorDock", false);
         showDock("colorDock", true);
@@ -4091,6 +4094,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Color workspace", 2500);
     });
     connect(audioWorkspace, &QAction::triggered, this, [this, showDock]() {
+        showDock("programMonitorDock", true);
         showDock("mediaDock", true);
         showDock("inspectorDock", false);
         showDock("colorDock", false);
