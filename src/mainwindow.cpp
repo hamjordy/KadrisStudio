@@ -1167,7 +1167,7 @@ void MainWindow::buildInterface()
     m_monitor->setObjectName("programMonitorSurface");
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(360, 203);
+    m_monitor->setMinimumSize(240, 135);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
     auto *transport = new QHBoxLayout();
@@ -3131,7 +3131,7 @@ void MainWindow::buildInterface()
     mediaDock->setMinimumWidth(150);
     inspectorDock->setMinimumWidth(170);
     resizeDocks({mediaDock, programMonitorDock}, {190, 500}, Qt::Horizontal);
-    resizeDocks({programMonitorDock, timelineDock}, {390, 220}, Qt::Vertical);
+    resizeDocks({programMonitorDock, timelineDock}, {330, 180}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
         dock->setAllowedAreas(Qt::AllDockWidgetAreas);
