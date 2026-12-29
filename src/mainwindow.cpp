@@ -828,9 +828,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         ? screen->availableGeometry() : QRect(0, 0, 1280, 800);
     // Never force a 900x680 minimum onto a smaller desktop: that makes the
     // window extend beyond the usable screen area (especially with DPI scaling).
-    const int initialWidth = qBound(640, available.width() - 32, 1440);
-    const int initialHeight = qBound(480, available.height() - 48, 900);
-    setMinimumSize(640, 480);
+    const int maxWidth = qMax(640, qMin(1600, available.width() - 32));
+    const int maxHeight = qMax(360, qMin(900, available.height() - 48));
+    // Keep the editor window at 16:9 on a Full HD desktop while respecting
+    // the actual available logical geometry (including Windows DPI scaling).
+    int initialWidth = qMin(maxWidth, qRound(maxHeight * 16.0 / 9.0));
+    int initialHeight = qRound(initialWidth * 9.0 / 16.0);
+    if (initialHeight > maxHeight) {
+        initialHeight = maxHeight;
+        initialWidth = qRound(initialHeight * 16.0 / 9.0);
+    }
+    setMinimumSize(640, 360);
     resize(initialWidth, initialHeight);
     if (available.isValid()) {
         const int x = available.x() + qMax(0, (available.width() - initialWidth) / 2);
