@@ -173,6 +173,11 @@ jobs:
           } finally { $zip.Dispose() }
           $testFolder = Join-Path $PWD "portable-zip-smoke-test"
           Expand-Archive -Path $archive -DestinationPath $testFolder -Force
+          # The production ZIP remains Windows-native; add Qt's offscreen
+          # platform plugin only to the extracted CI test copy.
+          $offscreenPlugin = Join-Path $env:QT_ROOT_DIR "plugins\platforms\qoffscreen.dll"
+          if (-not (Test-Path $offscreenPlugin)) { throw "Qt offscreen platform plugin is missing: $offscreenPlugin" }
+          Copy-Item $offscreenPlugin (Join-Path $testFolder "platforms\qoffscreen.dll") -Force
           foreach ($entry in $requiredEntries) {
             $path = Join-Path $testFolder ($entry.Replace("/", "\\"))
             if (-not (Test-Path $path)) { throw "Extracted ZIP is missing: $entry" }
@@ -190,6 +195,9 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           $appPath = Join-Path $PWD "portable-zip-smoke-test\kadris-studio.exe"
           $screenshotPath = Join-Path $PWD "KadrisStudio-Screenshot.png"
+          $offscreenPlugin = Join-Path $PWD "portable-zip-smoke-test\platforms\qoffscreen.dll"
+          if (-not (Test-Path $offscreenPlugin)) { throw "Offscreen Qt platform plugin was not staged for the visual test." }
+          $env:QT_QPA_PLATFORM = "offscreen"
           $arguments = "--skip-welcome --demo-timeline --capture-screenshot `"$screenshotPath`""
           $process = Start-Process -FilePath $appPath -ArgumentList $arguments -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Qt screenshot capture exited with code $($process.ExitCode)." }
@@ -200,7 +208,7 @@ jobs:
               throw "Screenshot dimensions are not Full HD: $($shot.Width)x$($shot.Height)."
             }
           } finally { $shot.Dispose() }
-          "Qt rendered the actual editor widget at 1920x1080; screenshot dimensions verified." | Write-Host
+          "Qt offscreen visual test rendered and verified the complete 1920x1080 editor widget." | Write-Host
       - name: Upload actual application screenshot
         uses: actions/upload-artifact@v4
         if: always()
