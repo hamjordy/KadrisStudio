@@ -24,3 +24,19 @@ inline bool kadrisVideoFrameMatchesPlaybackPosition(
         framePositionMs - static_cast<long double>(playerPositionMs));
     return difference <= static_cast<long double>(toleranceMs);
 }
+
+
+// Shared drift gate for audio/video playback clocks. Invalid positions are
+// ignored because some media backends briefly report an unknown position.
+inline bool kadrisPlaybackPositionNeedsCorrection(
+    std::int64_t actualPositionMs,
+    std::int64_t targetPositionMs,
+    std::int64_t toleranceMs) noexcept
+{
+    if (actualPositionMs < 0 || targetPositionMs < 0 || toleranceMs < 0)
+        return false;
+    const long double difference = std::fabs(
+        static_cast<long double>(actualPositionMs)
+        - static_cast<long double>(targetPositionMs));
+    return difference > static_cast<long double>(toleranceMs);
+}
