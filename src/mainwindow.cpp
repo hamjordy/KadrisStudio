@@ -1125,6 +1125,9 @@ void MainWindow::buildInterface()
     // Use a nested, editor-style dock layout rather than stacking every panel
     // around the preview as unrelated floating-style panes.
     setDockNestingEnabled(true);
+    // Let the timeline span the full editor width, including beneath the side docks.
+    setCorner(Qt::BottomLeftCorner, Qt::BottomDockWidgetArea);
+    setCorner(Qt::BottomRightCorner, Qt::BottomDockWidgetArea);
     setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
     setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks
                    | QMainWindow::AllowTabbedDocks | QMainWindow::GroupedDragging);
@@ -1132,8 +1135,8 @@ void MainWindow::buildInterface()
     auto *central = new QWidget(this);
     central->setObjectName("programMonitorWorkspace");
     auto *layout = new QVBoxLayout(central);
-    layout->setContentsMargins(16, 14, 16, 14);
-    layout->setSpacing(12);
+    layout->setContentsMargins(10, 8, 10, 8);
+    layout->setSpacing(8);
 
     auto *header = new QHBoxLayout();
     auto *title = new QLabel("PROGRAM MONITOR");
@@ -1149,7 +1152,7 @@ void MainWindow::buildInterface()
     m_monitor->setObjectName("programMonitorSurface");
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(260, 160);
+    m_monitor->setMinimumSize(360, 220);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
     auto *transport = new QHBoxLayout();
@@ -3062,12 +3065,11 @@ void MainWindow::buildInterface()
         });
     refreshMarkerList();
 
-    // Give the media bin and Inspector enough room for readable labels and
-    // controls, while preserving a generous central monitor and timeline.
-    mediaDock->setMinimumWidth(180);
-    inspectorDock->setMinimumWidth(220);
-    resizeDocks({mediaDock, inspectorDock}, {230, 250}, Qt::Horizontal);
-    resizeDocks({timelineDock}, {340}, Qt::Vertical);
+    // Keep the side panels readable while reserving a usable central monitor.
+    mediaDock->setMinimumWidth(200);
+    inspectorDock->setMinimumWidth(240);
+    resizeDocks({mediaDock, inspectorDock}, {250, 270}, Qt::Horizontal);
+    resizeDocks({timelineDock}, {300}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
         dock->setAllowedAreas(Qt::AllDockWidgetAreas);
