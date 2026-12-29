@@ -4648,9 +4648,13 @@ void MainWindow::recoverUntitledProject()
         statusBar()->showMessage(
             uiText("Recovered unsaved session — use Save As to keep this project"), 7000);
     } else {
+        // Preserve a snapshot when loading fails. It may still contain useful
+        // recovery data for diagnosis or a future parser fix; never delete the
+        // user's only unsaved copy as a side effect of a failed restore.
         QMessageBox::warning(this, uiText("Recover Unsaved Session"),
-            uiText("The recovery file could not be opened and will be discarded."));
-        QFile::remove(recoveryPath);
+            uiText("The recovery file could not be opened. It has been preserved so it can be inspected or recovered later."));
+        statusBar()->showMessage(
+            uiText("Unsaved-session recovery failed — the recovery file was preserved"), 7000);
     }
 }
 
