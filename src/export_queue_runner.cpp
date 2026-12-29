@@ -29,6 +29,28 @@ qint64 ExportQueueRunner::durationToMicroseconds(qint64 durationMs)
         : durationMs * 1000;
 }
 
+int ExportQueueRunner::cleanupInterruptedTemporaryFiles(const QString &outputPath)
+{
+    if (outputPath.trimmed().isEmpty()) return 0;
+    const QFileInfo outputInfo(outputPath);
+    const QDir outputDirectory(outputInfo.absolutePath());
+    if (!outputDirectory.exists() || outputInfo.fileName().isEmpty()) return 0;
+
+    const QString prefix = outputInfo.fileName() + QStringLiteral(".kadris-queue-");
+    int removed = 0;
+    const QFileInfoList candidates = outputDirectory.entryInfoList(
+        QDir::Files | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QFileInfo &candidate : candidates) {
+        const QString name = candidate.fileName();
+        if (!name.startsWith(prefix, Qt::CaseSensitive)
+            || !name.endsWith(QStringLiteral(".mp4"), Qt::CaseInsensitive))
+            continue;
+        // Only remove this application's uniquely named render intermediates.
+        if (QFile::remove(candidate.absoluteFilePath())) ++removed;
+    }
+    return removed;
+}
+
 bool ExportQueueRunner::start(const QJsonObject &settings, const QString &outputPath, QString *error)
 {
     if (isRunning()) {
