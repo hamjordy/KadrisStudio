@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "thumbnail_cache.h"
 #include "language_settings.h"
 #include "project_format.h"
 #include "project_recovery.h"
@@ -1316,6 +1317,14 @@ void MainWindow::buildInterface()
     });
     m_mediaList->setHeaderLabels({"Name", "Format", "Modified"});
     m_mediaList->setRootIsDecorated(false);
+    m_mediaList->setIconSize(QSize(48, 27));
+    // Video thumbnails arrive later; match them to their items by path.
+    connect(&ThumbnailCache::instance(), &ThumbnailCache::ready, this, [this](const QString &path) {
+        for (QTreeWidgetItemIterator it(m_mediaList); *it; ++it) {
+            if ((*it)->data(0, Qt::UserRole).toString() == path)
+                (*it)->setIcon(0, QIcon(ThumbnailCache::instance().thumbnail(path)));
+        }
+    });
     m_mediaList->setAlternatingRowColors(true);
     m_mediaList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_mediaList->setColumnWidth(0, 150);
@@ -5425,6 +5434,8 @@ void MainWindow::addMediaPath(const QString &path)
     item->setData(0, Qt::UserRole, path);
     item->setData(0, Qt::UserRole + 3, info.fileName());
     item->setToolTip(0, path);
+    const QPixmap thumb = ThumbnailCache::instance().thumbnail(path);
+    if (!thumb.isNull()) item->setIcon(0, QIcon(thumb));
     if (!info.exists()) {
         item->setText(0, info.fileName() + " (missing)");
         item->setToolTip(0, "Original file is currently missing");

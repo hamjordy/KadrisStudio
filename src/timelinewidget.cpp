@@ -1,4 +1,5 @@
 #include "timelinewidget.h"
+#include "thumbnail_cache.h"
 #include "language_settings.h"
 
 #include <QApplication>
@@ -241,6 +242,8 @@ QVector<float> readWaveformPeaks(const QString &path)
 
 TimelineWidget::TimelineWidget(QWidget *parent) : QWidget(parent)
 {
+    connect(&ThumbnailCache::instance(), &ThumbnailCache::ready, this,
+            [this]() { update(); });
     setObjectName("timelineCanvas");
     setMinimumSize(760, 270);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -3452,7 +3455,15 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         QFont compactLabelFont = timelineLabelFont;
         compactLabelFont.setPointSizeF(8.0);
         p.setFont(compactLabelFont);
-        const QRect labelRect = bounds.adjusted(10, 2, -8, -2);
+        QRect labelRect = bounds.adjusted(10, 2, -8, -2);
+        if (!audio && !clip.nestedSequence && bounds.width() > 90) {
+            const QPixmap thumb = ThumbnailCache::instance().thumbnail(clip.path);
+            if (!thumb.isNull()) {
+                const QSize size = thumb.size().scaled(52, bounds.height() - 4, Qt::KeepAspectRatio);
+                p.drawPixmap(QRect(QPoint(bounds.left() + 7, bounds.top() + 2), size), thumb);
+                labelRect.setLeft(bounds.left() + 13 + size.width());
+            }
+        }
         const int labelWidth = qMax(0, labelRect.width());
         const QString clipLabel = name + "  [" + durationLabel + "]";
         const QString visibleLabel = p.fontMetrics().elidedText(

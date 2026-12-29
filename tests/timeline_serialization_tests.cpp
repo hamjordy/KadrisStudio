@@ -1,6 +1,7 @@
 #include "timelinewidget.h"
 #include "audio_crossfade.h"
 #include "source_range.h"
+#include "thumbnail_cache.h"
 
 #include <QApplication>
 #include <QMouseEvent>
@@ -1681,6 +1682,16 @@ int main(int argc, char **argv)
         const QJsonObject clip = timeline.toJson().at(0).toObject();
         assert(clip.value("sourceInMs").toDouble() == 2000);
         assert(clip.value("durationMs").toDouble() == 3000);
+    }
+
+    // Image thumbnails are available at once and keep their aspect ratio.
+    {
+        QTemporaryDir directory;
+        const QString path = directory.filePath("still.png");
+        QImage image(400, 400, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        assert(image.save(path));
+        assert(ThumbnailCache::instance().thumbnail(path).size() == QSize(54, 54));
     }
 
     return 0;
