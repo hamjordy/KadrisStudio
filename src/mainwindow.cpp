@@ -744,6 +744,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(m_timeline, &TimelineWidget::playheadChanged, this,
         [this](qint64 position) {
             m_sequencePositionMs = position;
+            if (m_sequencePlaying && !m_updatingPlayheadFromPlayback) {
+                // A user seek becomes the new monotonic playback-clock origin.
+                m_sequenceClockOriginMs = position;
+                m_sequenceClock.restart();
+                syncVideoTracks();
+                syncAudioTracks();
+            }
             updateSequenceTimeLabel();
             if (m_selectedTimelineClipId >= 0 && m_audioKeyframeInterpolationCombo) {
                 int interpolation = 0;
@@ -5983,7 +5990,9 @@ void MainWindow::tickSequencePlayback()
         return;
     }
 
+    m_updatingPlayheadFromPlayback = true;
     m_timeline->setPlayheadMs(m_sequencePositionMs);
+    m_updatingPlayheadFromPlayback = false;
     updateSequenceTimeLabel();
     syncVideoTracks();
     syncAudioTracks();
