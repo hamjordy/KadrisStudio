@@ -3417,9 +3417,19 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
 
     const qint64 visibleEndMs = qMax<qint64>(60000,
         static_cast<qint64>(width() - kTimelineStartX) * 1000 / m_pixelsPerSecond);
-    for (qint64 seconds = 0; seconds <= visibleEndMs / 1000; seconds += 1) {
+    // Keep ruler marks readable at every zoom level: dense when zoomed in,
+    // progressively sparser when the user is looking at a longer sequence.
+    const qint64 minorStepSeconds = m_pixelsPerSecond >= 60 ? 1
+        : m_pixelsPerSecond >= 24 ? 2
+        : m_pixelsPerSecond >= 10 ? 5 : 10;
+    const qint64 majorStepSeconds = m_pixelsPerSecond >= 120 ? 1
+        : m_pixelsPerSecond >= 60 ? 5
+        : m_pixelsPerSecond >= 24 ? 10
+        : m_pixelsPerSecond >= 10 ? 30 : 60;
+    for (qint64 seconds = 0; seconds <= visibleEndMs / 1000;
+         seconds += minorStepSeconds) {
         const int x = kTimelineStartX + static_cast<int>(seconds * m_pixelsPerSecond);
-        const bool major = (seconds % 5 == 0);
+        const bool major = (seconds % majorStepSeconds == 0);
         p.setPen(QPen(major ? QColor("#46545f") : QColor("#26313b"),
                       major ? 1.4 : 1.0));
         p.drawLine(x, kHeaderHeight, x, height() - 8);
