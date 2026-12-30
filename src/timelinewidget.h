@@ -16,6 +16,7 @@ class QDragMoveEvent;
 class QDropEvent;
 class QKeyEvent;
 class QMouseEvent;
+class QWheelEvent;
 class QPaintEvent;
 
 class TimelineWidget final : public QWidget
