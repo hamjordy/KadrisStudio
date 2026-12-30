@@ -66,6 +66,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QGroupBox>
+#include <QHeaderView>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -531,11 +532,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         });
     buildMenus();
 
-    // Restore the user's last dock arrangement after every panel has been created.
+    // Dock topology changed when the Program Monitor became independently dockable.
+    // Older saved states can restore incompatible split geometry and collapse the
+    // central editor area, so migrate once to the new default layout.
     QSettings workspaceSettings;
-    const QByteArray savedWorkspace = workspaceSettings.value("Workspace/Layout").toByteArray();
-    if (!savedWorkspace.isEmpty() && !restoreState(savedWorkspace, 1))
-        statusBar()->showMessage("Saved workspace layout could not be restored; using defaults", 5000);
+    constexpr int workspaceLayoutVersion = 2;
+    const int savedLayoutVersion =
+        workspaceSettings.value("Workspace/LayoutVersion", 0).toInt();
+    if (savedLayoutVersion < workspaceLayoutVersion) {
+        workspaceSettings.remove("Workspace/Layout");
+        workspaceSettings.setValue("Workspace/LayoutVersion", workspaceLayoutVersion);
+        workspaceSettings.sync();
+    } else {
+        const QByteArray savedWorkspace =
+            workspaceSettings.value("Workspace/Layout").toByteArray();
+        if (!savedWorkspace.isEmpty() && !restoreState(savedWorkspace, 1))
+            statusBar()->showMessage(
+                "Saved workspace layout could not be restored; using defaults", 5000);
+    }
 
     connect(m_player, &QMediaPlayer::positionChanged, this, &MainWindow::updatePosition);
     connect(m_player, &QMediaPlayer::durationChanged, this, &MainWindow::updateDuration);
@@ -1154,7 +1168,7 @@ void MainWindow::buildInterface()
     m_monitor->setObjectName("programMonitorSurface");
     connect(m_monitor, &ProgramMonitorWidget::multicamAngleSelected, this,
         [this](int angle) { selectMulticamAngle(angle); });
-    m_monitor->setMinimumSize(360, 203);
+    m_monitor->setMinimumSize(240, 135);
     m_monitor->setCaption("Source and timeline preview");
     layout->addWidget(m_monitor, 1);
     auto *transport = new QHBoxLayout();
@@ -1282,15 +1296,38 @@ void MainWindow::buildInterface()
     breadcrumbBar->addWidget(m_backToRootButton);
     layout->addLayout(breadcrumbBar);
 
-    setCentralWidget(central);
+    // Host the Program Monitor in a real dock so it can be moved, tabified,
+    // resized, or floated independently from the rest of the workspace.
+    auto *programMonitorDock = new QDockWidget("Program Monitor", this);
+    programMonitorDock->setObjectName("programMonitorDock");
+    programMonitorDock->setWidget(central);
+    programMonitorDock->setAllowedAreas(Qt::AllDockWidgetAreas);
+    programMonitorDock->setFeatures(QDockWidget::DockWidgetMovable
+                                    | QDockWidget::DockWidgetFloatable
+                                    | QDockWidget::DockWidgetClosable);
+    // Keep the Program Monitor in the main left/center editing region.
+    // The top dock area competes with the application toolbar on compact displays.
+    addDockWidget(Qt::LeftDockWidgetArea, programMonitorDock);
+
+    // QMainWindow needs a central widget to arrange dock areas reliably.
+    // Keep it intentionally empty and collapsible: the editor itself lives in
+    // the dock panels, so a placeholder must not compete with them on small screens.
+    setDockNestingEnabled(true);
+    auto *workspaceHost = new QWidget(this);
+    workspaceHost->setObjectName("editorWorkspaceHost");
+    // The central host is deliberately collapsible: the editor surfaces are
+    // dock widgets, so a fixed-width placeholder steals space from the monitor.
+    workspaceHost->setMinimumSize(0, 0);
+    workspaceHost->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    setCentralWidget(workspaceHost);
 
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
     mediaDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    mediaDock->setMinimumWidth(140);
+    mediaDock->setMinimumWidth(260);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
-    mediaLayout->setContentsMargins(12, 12, 12, 12);
+    mediaLayout->setContentsMargins(8, 8, 8, 8);
     mediaLayout->setSpacing(10);
     auto *buttons = new QHBoxLayout();
     auto *importButton = new QPushButton("Import");
@@ -1308,15 +1345,15 @@ void MainWindow::buildInterface()
     mediaSearch->setToolTip("Filter the Media panel without removing items from the project.");
     mediaLayout->addWidget(mediaSearch);
 
-    auto *mediaControls = new QHBoxLayout();
+    auto *mediaControls = new QVBoxLayout();
     auto *typeFilter = new QComboBox(mediaPanel);
     typeFilter->addItems({"All media", "Video", "Audio", "Images", "Favorites", "Color labeled", "Missing media"});
     typeFilter->setToolTip("Filter by media type, favorites, color labels, or missing source files.");
     auto *sortOrder = new QComboBox(mediaPanel);
     sortOrder->addItems({"Name (A–Z)", "Type", "Date modified (newest)"});
     sortOrder->setToolTip("Sort the Media Library.");
-    mediaControls->addWidget(typeFilter, 1);
-    mediaControls->addWidget(sortOrder, 1);
+    mediaControls->addWidget(typeFilter);
+    mediaControls->addWidget(sortOrder);
     auto *importFolderButton = new QPushButton("Add Folder…", mediaPanel);
     importFolderButton->setToolTip("Recursively import supported media from a folder");
     mediaControls->addWidget(importFolderButton);
@@ -1366,7 +1403,11 @@ void MainWindow::buildInterface()
     m_mediaList->setAlternatingRowColors(true);
     m_mediaList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_mediaList->setColumnWidth(0, 150);
-    m_mediaList->setColumnWidth(1, 88);
+    m_mediaList->setColumnWidth(1, 72);
+    m_mediaList->setColumnHidden(2, true);
+    m_mediaList->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_mediaList->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    m_mediaList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_mediaList->setSortingEnabled(true);
     m_mediaList->setDragEnabled(true);
     m_mediaList->setDragDropMode(QAbstractItemView::DragDrop);
@@ -1549,6 +1590,8 @@ void MainWindow::buildInterface()
             addSelectedMediaToTimeline();
         });
     mediaLayout->addWidget(m_mediaList, 1);
+    mediaPanel->setMinimumWidth(0);
+    mediaPanel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     mediaDock->setWidget(mediaPanel);
     addDockWidget(Qt::LeftDockWidgetArea, mediaDock);
 
@@ -2732,8 +2775,19 @@ void MainWindow::buildInterface()
                 this, [applyTransformEasing](double) { applyTransformEasing(); });
     }
     inspectorLayout->addStretch(1);
-    inspectorDock->setWidget(inspector);
-    inspectorDock->setMinimumWidth(160);
+    // Keep the full Inspector control stack accessible on shorter displays.
+    // The scroll area scrolls vertically; it never creates a horizontal crop.
+    inspector->setMinimumWidth(0);
+    inspector->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    auto *inspectorScroll = new QScrollArea(inspectorDock);
+    inspectorScroll->setObjectName("inspectorScrollArea");
+    inspectorScroll->setWidgetResizable(true);
+    inspectorScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    inspectorScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    inspectorScroll->setFrameShape(QFrame::NoFrame);
+    inspectorScroll->setWidget(inspector);
+    inspectorDock->setWidget(inspectorScroll);
+    inspectorDock->setMinimumWidth(380);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
 
     auto *mixerDock = new QDockWidget("Audio Mixer", this);
@@ -3078,12 +3132,25 @@ void MainWindow::buildInterface()
         });
     refreshMarkerList();
 
-    // Keep the side panels readable while reserving a usable central monitor.
-    mediaDock->setMinimumWidth(160);
-    inspectorDock->setMinimumWidth(190);
-    // Prioritize the program monitor over wide side panels on compact displays.
-    resizeDocks({mediaDock, inspectorDock}, {150, 170}, Qt::Horizontal);
-    resizeDocks({timelineDock}, {220}, Qt::Vertical);
+    // Build a predictable three-column editing layout with the timeline below
+    // the Program Monitor. Explicit splits prevent the top/left/bottom docks
+    // from competing for the same space on 1024x768 displays.
+    // Media and Program Monitor share the main editing region; Inspector
+    // remains in the dedicated right dock area created above. Put Timeline
+    // directly below the Program Monitor instead of splitting across areas.
+    splitDockWidget(mediaDock, programMonitorDock, Qt::Horizontal);
+    // Keep all three primary editing columns in one dock layout. Leaving the
+    // Inspector in the separate right dock area creates a dead central strip
+    // between the Program Monitor and Inspector on wide screens.
+    splitDockWidget(programMonitorDock, inspectorDock, Qt::Horizontal);
+    splitDockWidget(programMonitorDock, timelineDock, Qt::Vertical);
+
+    // Allocate real working widths to the side panels; the monitor receives
+    // the remaining width instead of allowing an empty central gap to grow.
+    mediaDock->setMinimumWidth(245);
+    inspectorDock->setMinimumWidth(380);
+    resizeDocks({mediaDock, programMonitorDock, inspectorDock}, {285, 925, 390}, Qt::Horizontal);
+    resizeDocks({programMonitorDock, timelineDock}, {330, 180}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
         dock->setAllowedAreas(Qt::AllDockWidgetAreas);
@@ -4043,23 +4110,26 @@ void MainWindow::buildMenus()
             dock->setVisible(visible);
     };
     connect(editingWorkspace, &QAction::triggered, this, [this, showDock]() {
-        auto *media = findChild<QDockWidget *>("mediaDock");
-        auto *inspector = findChild<QDockWidget *>("inspectorDock");
-        auto *mixer = findChild<QDockWidget *>("audioMixerDock");
-        auto *timeline = findChild<QDockWidget *>("timelineDock");
-        auto *markers = findChild<QDockWidget *>("timelineMarkersDock");
-        auto *color = findChild<QDockWidget *>("colorDock");
-        auto *effects = findChild<QDockWidget *>("effectsDock");
-        for (auto *dock : {media, inspector, mixer, timeline, markers})
-            if (dock) dock->show();
+        // Restore the exact dock topology captured after the default editor
+        // layout was assembled. Re-splitting individual docks here can create
+        // a second horizontal row and squeeze the Program Monitor.
+        if (!restoreState(m_defaultWorkspaceState, 1)) {
+            statusBar()->showMessage(
+                "Default editing workspace could not be restored", 5000);
+            return;
+        }
+        showDock("mediaDock", true);
+        showDock("programMonitorDock", true);
+        showDock("inspectorDock", true);
+        showDock("audioMixerDock", false);
+        showDock("timelineDock", true);
+        showDock("timelineMarkersDock", false);
         showDock("colorDock", false);
         showDock("effectsDock", false);
         showDock("audioClipDock", false);
-        if (media && inspector) splitDockWidget(media, inspector, Qt::Horizontal);
-        // Keep the utility panels in their shared tab group; splitting them
-        // here would undo the editor layout and can obscure the Inspector.
-        if (inspector) inspector->raise();
-        statusBar()->showMessage("Editing workspace", 2500);
+        if (auto *inspector = findChild<QDockWidget *>("inspectorDock"))
+            inspector->raise();
+        statusBar()->showMessage("Editing workspace restored", 2500);
     });
     connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
         showDock("mediaDock", false);
@@ -4126,7 +4196,7 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Workspace layout restored", 3000);
     });
     windowMenu->addSeparator();
-    for (const char *name : {"mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
+    for (const char *name : {"programMonitorDock", "mediaDock", "inspectorDock", "colorDock", "effectsDock", "audioClipDock", "audioMixerDock",
                              "timelineDock", "timelineMarkersDock"}) {
         if (auto *dock = findChild<QDockWidget *>(QString::fromLatin1(name)))
             windowMenu->addAction(dock->toggleViewAction());
