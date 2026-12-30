@@ -3,8 +3,8 @@ name: Windows build
 on:
   push:
     branches: [main]
+  # Run validation for stacked feature PRs too, not only PRs targeting main.
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
