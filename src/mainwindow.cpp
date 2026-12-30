@@ -6558,10 +6558,10 @@ void MainWindow::syncAudioTracks()
                         continue;
                     }
                     if (player->playbackState() == QMediaPlayer::PlayingState) {
-                        // Correct audible drift sooner than the former 300 ms threshold,
-                        // while avoiding seeks for small decoder-clock variations.
+                        // Correct audible drift within a 40 ms window while
+                        // avoiding seeks for small decoder-clock variations.
                         if (kadrisPlaybackPositionNeedsCorrection(
-                                player->position(), sourcePosition, 100))
+                                player->position(), sourcePosition, 40))
                             player->setPosition(sourcePosition);
                     } else {
                         player->setPosition(qMax<qint64>(0, sourcePosition));
