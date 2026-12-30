@@ -3431,7 +3431,8 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         p.drawLine(x, kHeaderHeight, x, height() - 8);
         if (major) {
             p.setPen(QColor("#a8b5bf"));
-            p.drawText(x + 5, 22, QString::fromStdString(\n                m_timebase.timecode(m_timebase.millisecondsToFrame(seconds * 1000))));
+            p.drawText(x + 5, 22, QString::fromStdString(
+                m_timebase.timecode(m_timebase.millisecondsToFrame(seconds * 1000))));
         }
     }
 
