@@ -4,6 +4,7 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QStringList>
@@ -106,7 +107,7 @@ inline bool isRecoverableProjectAutosave(const QString &projectPath)
                            autosaveInfo.lastModified());
 }
 
- 
+
 // Produce deterministic backup names; a positive collision index keeps rapid saves unique.
 inline QString backupFileName(const QString &projectBaseName,
                               const QString &timestamp,
