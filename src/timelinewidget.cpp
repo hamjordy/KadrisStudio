@@ -124,6 +124,9 @@ double TimelineWidget::evaluateKeyframeInterpolation(double t, int mode,
 }
 
 #include <QPainter>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QWheelEvent>
 #include <QSizePolicy>
 #include <QStringList>
 #include <limits>
@@ -4792,6 +4795,46 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent *event)
         return;
     }
     QWidget::mouseReleaseEvent(event);
+}
+
+void TimelineWidget::wheelEvent(QWheelEvent *event)
+{
+    if (!event || !(event->modifiers() & Qt::ControlModifier)
+        || event->angleDelta().y() == 0) {
+        QWidget::wheelEvent(event);
+        return;
+    }
+
+    const int oldScale = m_pixelsPerSecond;
+    const QPointF pointer = event->position();
+    const int pointerX = qRound(pointer.x());
+
+    QScrollArea *scrollArea = nullptr;
+    for (QWidget *ancestor = parentWidget(); ancestor; ancestor = ancestor->parentWidget()) {
+        if ((scrollArea = qobject_cast<QScrollArea *>(ancestor))) break;
+    }
+
+    int horizontalOffset = 0;
+    if (scrollArea) horizontalOffset = scrollArea->horizontalScrollBar()->value();
+    const double anchoredTimeMs = qMax(0.0,
+        (static_cast<double>(horizontalOffset + pointerX - kTimelineStartX)
+            * 1000.0) / qMax(1, oldScale));
+
+    const double wheelSteps = static_cast<double>(event->angleDelta().y()) / 120.0;
+    const int nextScale = qBound(20,
+        qRound(static_cast<double>(oldScale) * std::pow(1.15, wheelSteps)), 240);
+    if (nextScale != oldScale) {
+        m_pixelsPerSecond = nextScale;
+        updateCanvasSize();
+        if (scrollArea) {
+            const int nextOffset = qRound(
+                kTimelineStartX + anchoredTimeMs * nextScale / 1000.0 - pointerX);
+            scrollArea->horizontalScrollBar()->setValue(nextOffset);
+        }
+        update();
+    }
+
+    event->accept();
 }
 
 void TimelineWidget::keyPressEvent(QKeyEvent *event)
