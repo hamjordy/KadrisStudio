@@ -3896,11 +3896,13 @@ void MainWindow::buildMenus()
         action->setCheckable(true);
         workspaceGroup->addAction(action);
     }
-    editingWorkspace->setChecked(true);
     auto *exportWorkspace = workspace->addAction(uiText("Export"));
     exportWorkspace->setShortcut(QKeySequence("Ctrl+Alt+5"));
     exportWorkspace->setShortcutContext(Qt::ApplicationShortcut);
     exportWorkspace->setStatusTip(uiText("Open the video export settings"));
+    exportWorkspace->setCheckable(true);
+    workspaceGroup->addAction(exportWorkspace);
+    editingWorkspace->setChecked(true);
     auto *resetWorkspace = workspace->addAction(uiText("Reset Panels"));
     workspace->addSeparator();
     auto *saveCustomWorkspace = workspace->addAction(uiText("Save Current Workspace..."));
@@ -4132,7 +4134,8 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Editing workspace restored", 2500);
     });
     connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
-        showDock("mediaDock", false);
+        // Keep the project bin available while browsing and applying effects.
+        showDock("mediaDock", true);
         showDock("inspectorDock", false);
         showDock("colorDock", false);
         showDock("effectsDock", true);
@@ -4556,8 +4559,13 @@ void MainWindow::buildMenus()
     workspaceToolbar->addAction(effectsWorkspace);
     workspaceToolbar->addAction(colorWorkspace);
     workspaceToolbar->addAction(audioWorkspace);
-    workspaceToolbar->addSeparator();
     workspaceToolbar->addAction(exportWorkspace);
+
+    // Keep every workspace selector in one exclusive group so the toolbar
+    // always communicates which editing environment is currently active.
+    workspaceToolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    workspaceToolbar->setIconSize(QSize(16, 16));
+    workspaceToolbar->setMovable(false);
 
 
 }
