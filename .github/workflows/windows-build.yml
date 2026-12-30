@@ -3,8 +3,8 @@ name: Windows build
 on:
   push:
     branches: [main]
+  # Run validation for stacked feature PRs too, not only PRs targeting main.
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -123,6 +123,14 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           cmake --install build --prefix package --config Release
+          $fontDirectory = Join-Path $PWD "package\fonts"
+          New-Item -ItemType Directory -Force -Path $fontDirectory | Out-Null
+          $fontBase = "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans"
+          Invoke-WebRequest -Uri "$fontBase/NotoSans%5Bwdth%2Cwght%5D.ttf" -OutFile (Join-Path $fontDirectory "NotoSans.ttf")
+          Invoke-WebRequest -Uri "$fontBase/OFL.txt" -OutFile (Join-Path $fontDirectory "OFL.txt")
+          if ((Get-Item (Join-Path $fontDirectory "NotoSans.ttf")).Length -lt 500000) {
+            throw "Bundled Noto Sans font download is incomplete."
+          }
           # KadrisStudio ships its own Dutch/English UI strings; Qt Linguist catalogs are not used.
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations "package\kadris-studio.exe"
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
@@ -164,7 +172,7 @@ jobs:
             $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace("\\", "/") })
             $requiredEntries = @(
               "kadris-studio.exe", "Qt6Core.dll", "Qt6Widgets.dll",
-              "platforms/qwindows.dll", "README-FIRST.txt",
+              "platforms/qwindows.dll", "fonts/NotoSans.ttf", "fonts/OFL.txt", "README-FIRST.txt",
               "FFMPEG-WINDOWS.txt", "THIRD-PARTY-LICENSES.txt"
             )
             foreach ($entry in $requiredEntries) {
@@ -173,6 +181,11 @@ jobs:
           } finally { $zip.Dispose() }
           $testFolder = Join-Path $PWD "portable-zip-smoke-test"
           Expand-Archive -Path $archive -DestinationPath $testFolder -Force
+          # The production ZIP remains Windows-native; add Qt's offscreen
+          # platform plugin only to the extracted CI test copy.
+          $offscreenPlugin = Join-Path $env:QT_ROOT_DIR "plugins\platforms\qoffscreen.dll"
+          if (-not (Test-Path $offscreenPlugin)) { throw "Qt offscreen platform plugin is missing: $offscreenPlugin" }
+          Copy-Item $offscreenPlugin (Join-Path $testFolder "platforms\qoffscreen.dll") -Force
           foreach ($entry in $requiredEntries) {
             $path = Join-Path $testFolder ($entry.Replace("/", "\\"))
             if (-not (Test-Path $path)) { throw "Extracted ZIP is missing: $entry" }
@@ -186,44 +199,49 @@ jobs:
       - name: Smoke-test packaged app and capture screenshot
         shell: pwsh
         run: |
-          Add-Type -AssemblyName System.Windows.Forms
+          $ErrorActionPreference = "Stop"
           Add-Type -AssemblyName System.Drawing
-          Add-Type @"
-          using System;
-          using System.Runtime.InteropServices;
-          public static class KadrisWindow {
-            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
-          }
-          "@
           $appPath = Join-Path $PWD "portable-zip-smoke-test\kadris-studio.exe"
-          $app = Start-Process -FilePath $appPath -ArgumentList "--skip-welcome --demo-timeline" -PassThru
-          Start-Sleep -Seconds 8
-          $app.Refresh()
-          if ($app.HasExited -or $app.MainWindowHandle -eq [IntPtr]::Zero) {
-            throw "KadrisStudio did not open a visible application window."
-          }
-          if ($app.MainWindowTitle -notmatch "Kadris Studio" -or $app.MainWindowTitle -match "Welcome") {
-            throw "Screenshot capture did not reach the main editor. Window title: $($app.MainWindowTitle)"
-          }
-          [void][KadrisWindow]::ShowWindow($app.MainWindowHandle, 3)
-          [void][KadrisWindow]::SetForegroundWindow($app.MainWindowHandle)
-          Start-Sleep -Seconds 2
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
           $screenshotPath = Join-Path $PWD "KadrisStudio-Screenshot.png"
-          $bitmap.Save($screenshotPath, [System.Drawing.Imaging.ImageFormat]::Png)
-          $graphics.Dispose()
-          $bitmap.Dispose()
-          Stop-Process -Id $app.Id -Force
+          $offscreenPlugin = Join-Path $PWD "portable-zip-smoke-test\platforms\qoffscreen.dll"
+          if (-not (Test-Path $offscreenPlugin)) { throw "Offscreen Qt platform plugin was not staged for the visual test." }
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $arguments = "--skip-welcome --demo-timeline --capture-size 1920x1080 --capture-screenshot `"$screenshotPath`""
+          $process = Start-Process -FilePath $appPath -ArgumentList $arguments -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Full HD screenshot capture exited with code $($process.ExitCode)." }
+          if (-not (Test-Path $screenshotPath)) { throw "Qt did not create the Full HD editor screenshot." }
+          $shot = [System.Drawing.Image]::FromFile($screenshotPath)
+          try {
+            if ($shot.Width -ne 1920 -or $shot.Height -ne 1080) {
+              throw "Full HD screenshot dimensions are invalid: $($shot.Width)x$($shot.Height)."
+            }
+          } finally { $shot.Dispose() }
+          $compactPath = Join-Path $PWD "KadrisStudio-Screenshot-1024x768.png"
+          $compactArguments = "--skip-welcome --demo-timeline --capture-size 1024x768 --capture-screenshot `"$compactPath`""
+          $compactProcess = Start-Process -FilePath $appPath -ArgumentList $compactArguments -PassThru -Wait
+          if ($compactProcess.ExitCode -ne 0) { throw "Compact screenshot capture exited with code $($compactProcess.ExitCode)." }
+          if (-not (Test-Path $compactPath)) { throw "Qt did not create the 1024x768 editor screenshot." }
+          $compactShot = [System.Drawing.Image]::FromFile($compactPath)
+          try {
+            if ($compactShot.Width -ne 1024 -or $compactShot.Height -ne 768) {
+              throw "Compact screenshot dimensions are invalid: $($compactShot.Width)x$($compactShot.Height)."
+            }
+          } finally { $compactShot.Dispose() }
+          "Qt offscreen visual tests rendered both 1920x1080 and 1024x768 editor widgets." | Write-Host
       - name: Upload actual application screenshot
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: KadrisStudio-Actual-Screenshot
           path: KadrisStudio-Screenshot.png
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload compact-layout screenshot
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KadrisStudio-Compact-1024x768-Screenshot
+          path: KadrisStudio-Screenshot-1024x768.png
           if-no-files-found: ignore
           retention-days: 14
       - name: Upload Windows build

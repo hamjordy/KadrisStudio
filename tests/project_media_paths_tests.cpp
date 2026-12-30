@@ -54,5 +54,9 @@ int main()
     assert(ProjectMediaPaths::resolveStoredPath(movedProject, QStringLiteral("Media/clip.mp4"))
         == QDir::cleanPath(movedMedia));
     assert(ProjectMediaPaths::resolveStoredPath(movedProject, QString()).isEmpty());
+    assert(ProjectMediaPaths::toStoredPath(movedProject, QStringLiteral("nest://99"))
+        == QStringLiteral("nest://99"));
+    assert(ProjectMediaPaths::resolveStoredPath(movedProject, QStringLiteral("nest://99"))
+        == QStringLiteral("nest://99"));
     return 0;
 }

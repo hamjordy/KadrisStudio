@@ -4,10 +4,34 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QSet>
 #include <QStringList>
 
 namespace ProjectMediaCollection {
+inline void appendNestedClipMediaPaths(const QJsonArray &clips, QStringList *paths)
+{
+    if (!paths) return;
+    for (const QJsonValue &value : clips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        const QString path = clip.value("path").toString();
+        // Nested-sequence clips use an internal nest:// identifier, not a media file.
+        const bool isSequenceContainer = clip.value("nestedSequence").toBool()
+            || path.startsWith(QStringLiteral("nest://"), Qt::CaseInsensitive);
+        if (!path.isEmpty() && !isSequenceContainer) paths->append(path);
+        appendNestedClipMediaPaths(clip.value("nestedClips").toArray(), paths);
+    }
+}
+
+inline QStringList collectReferencedMediaPaths(const QJsonArray &clips)
+{
+    QStringList paths;
+    appendNestedClipMediaPaths(clips, &paths);
+    return paths;
+}
+
 inline bool copyReferencedMedia(const QStringList &mediaPaths,
                                 const QString &projectFolder,
                                 QHash<QString, QString> *pathMap,
