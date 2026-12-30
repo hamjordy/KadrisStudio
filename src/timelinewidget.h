@@ -16,6 +16,7 @@ class QDragMoveEvent;
 class QDropEvent;
 class QKeyEvent;
 class QMouseEvent;
+class QWheelEvent;
 class QPaintEvent;
 
 class TimelineWidget final : public QWidget
@@ -257,6 +258,7 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
