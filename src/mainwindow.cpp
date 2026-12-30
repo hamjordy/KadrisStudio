@@ -2770,10 +2770,19 @@ void MainWindow::buildInterface()
                 this, [applyTransformEasing](double) { applyTransformEasing(); });
     }
     inspectorLayout->addStretch(1);
+    // Keep the full Inspector control stack accessible on shorter displays.
+    // The scroll area scrolls vertically; it never creates a horizontal crop.
     inspector->setMinimumWidth(0);
-    inspector->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    inspectorDock->setWidget(inspector);
-    inspectorDock->setMinimumWidth(235);
+    inspector->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    auto *inspectorScroll = new QScrollArea(inspectorDock);
+    inspectorScroll->setObjectName("inspectorScrollArea");
+    inspectorScroll->setWidgetResizable(true);
+    inspectorScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    inspectorScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    inspectorScroll->setFrameShape(QFrame::NoFrame);
+    inspectorScroll->setWidget(inspector);
+    inspectorDock->setWidget(inspectorScroll);
+    inspectorDock->setMinimumWidth(380);
     addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
 
     auto *mixerDock = new QDockWidget("Audio Mixer", this);
@@ -3134,8 +3143,8 @@ void MainWindow::buildInterface()
     // Allocate real working widths to the side panels; the monitor receives
     // the remaining width instead of allowing an empty central gap to grow.
     mediaDock->setMinimumWidth(245);
-    inspectorDock->setMinimumWidth(310);
-    resizeDocks({mediaDock, programMonitorDock, inspectorDock}, {270, 1030, 330}, Qt::Horizontal);
+    inspectorDock->setMinimumWidth(380);
+    resizeDocks({mediaDock, programMonitorDock, inspectorDock}, {255, 955, 390}, Qt::Horizontal);
     resizeDocks({programMonitorDock, timelineDock}, {330, 180}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
