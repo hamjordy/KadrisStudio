@@ -66,6 +66,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QGroupBox>
+#include <QHeaderView>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -1323,10 +1324,10 @@ void MainWindow::buildInterface()
     auto *mediaDock = new QDockWidget("Media", this);
     mediaDock->setObjectName("mediaDock");
     mediaDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    mediaDock->setMinimumWidth(205);
+    mediaDock->setMinimumWidth(260);
     auto *mediaPanel = new QWidget(mediaDock);
     auto *mediaLayout = new QVBoxLayout(mediaPanel);
-    mediaLayout->setContentsMargins(12, 12, 12, 12);
+    mediaLayout->setContentsMargins(8, 8, 8, 8);
     mediaLayout->setSpacing(10);
     auto *buttons = new QHBoxLayout();
     auto *importButton = new QPushButton("Import");
@@ -1344,15 +1345,15 @@ void MainWindow::buildInterface()
     mediaSearch->setToolTip("Filter the Media panel without removing items from the project.");
     mediaLayout->addWidget(mediaSearch);
 
-    auto *mediaControls = new QHBoxLayout();
+    auto *mediaControls = new QVBoxLayout();
     auto *typeFilter = new QComboBox(mediaPanel);
     typeFilter->addItems({"All media", "Video", "Audio", "Images", "Favorites", "Color labeled", "Missing media"});
     typeFilter->setToolTip("Filter by media type, favorites, color labels, or missing source files.");
     auto *sortOrder = new QComboBox(mediaPanel);
     sortOrder->addItems({"Name (A–Z)", "Type", "Date modified (newest)"});
     sortOrder->setToolTip("Sort the Media Library.");
-    mediaControls->addWidget(typeFilter, 1);
-    mediaControls->addWidget(sortOrder, 1);
+    mediaControls->addWidget(typeFilter);
+    mediaControls->addWidget(sortOrder);
     auto *importFolderButton = new QPushButton("Add Folder…", mediaPanel);
     importFolderButton->setToolTip("Recursively import supported media from a folder");
     mediaControls->addWidget(importFolderButton);
@@ -1402,7 +1403,11 @@ void MainWindow::buildInterface()
     m_mediaList->setAlternatingRowColors(true);
     m_mediaList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_mediaList->setColumnWidth(0, 150);
-    m_mediaList->setColumnWidth(1, 88);
+    m_mediaList->setColumnWidth(1, 72);
+    m_mediaList->setColumnHidden(2, true);
+    m_mediaList->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_mediaList->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    m_mediaList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_mediaList->setSortingEnabled(true);
     m_mediaList->setDragEnabled(true);
     m_mediaList->setDragDropMode(QAbstractItemView::DragDrop);
@@ -1586,7 +1591,7 @@ void MainWindow::buildInterface()
         });
     mediaLayout->addWidget(m_mediaList, 1);
     mediaPanel->setMinimumWidth(0);
-    mediaPanel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    mediaPanel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     mediaDock->setWidget(mediaPanel);
     addDockWidget(Qt::LeftDockWidgetArea, mediaDock);
 
@@ -3144,7 +3149,7 @@ void MainWindow::buildInterface()
     // the remaining width instead of allowing an empty central gap to grow.
     mediaDock->setMinimumWidth(245);
     inspectorDock->setMinimumWidth(380);
-    resizeDocks({mediaDock, programMonitorDock, inspectorDock}, {255, 955, 390}, Qt::Horizontal);
+    resizeDocks({mediaDock, programMonitorDock, inspectorDock}, {285, 925, 390}, Qt::Horizontal);
     resizeDocks({programMonitorDock, timelineDock}, {330, 180}, Qt::Vertical);
     // Make every editor surface independently movable, floatable, closable and dockable.
     for (QDockWidget *dock : findChildren<QDockWidget *>()) {
