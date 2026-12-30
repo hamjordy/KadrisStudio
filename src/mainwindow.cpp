@@ -5569,7 +5569,11 @@ void MainWindow::tickSequencePlayback()
     const qint64 sequenceEnd = m_timeline->sequenceDurationMs();
     if (m_sequencePositionMs >= sequenceEnd) {
         m_sequencePositionMs = sequenceEnd;
+        // This is a playback-driven final position, not a user seek. Suppress
+        // the playhead callback's live-seek clock reset before stopping playback.
+        m_updatingPlayheadFromPlayback = true;
         m_timeline->setPlayheadMs(m_sequencePositionMs);
+        m_updatingPlayheadFromPlayback = false;
         updateSequenceTimeLabel();
         stopSequencePlayback(false);
         statusBar()->showMessage("Timeline playback finished", 4000);
