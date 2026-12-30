@@ -380,8 +380,23 @@ bool TimelineWidget::isSnappingEnabled() const
 
 void TimelineWidget::resetZoom()
 {
+    QScrollArea *scrollArea = nullptr;
+    for (QWidget *ancestor = parentWidget(); ancestor; ancestor = ancestor->parentWidget()) {
+        if ((scrollArea = qobject_cast<QScrollArea *>(ancestor))) break;
+    }
+    const int oldOffset = scrollArea ? scrollArea->horizontalScrollBar()->value() : 0;
+    const int playheadViewportX = kTimelineStartX
+        + qRound(static_cast<double>(m_playheadMs) * m_pixelsPerSecond / 1000.0)
+        - oldOffset;
+
     m_pixelsPerSecond = 80;
     updateCanvasSize();
+    if (scrollArea) {
+        const int nextOffset = kTimelineStartX
+            + qRound(static_cast<double>(m_playheadMs) * m_pixelsPerSecond / 1000.0)
+            - playheadViewportX;
+        scrollArea->horizontalScrollBar()->setValue(nextOffset);
+    }
     update();
 }
 
