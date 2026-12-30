@@ -206,23 +206,42 @@ jobs:
           $offscreenPlugin = Join-Path $PWD "portable-zip-smoke-test\platforms\qoffscreen.dll"
           if (-not (Test-Path $offscreenPlugin)) { throw "Offscreen Qt platform plugin was not staged for the visual test." }
           $env:QT_QPA_PLATFORM = "offscreen"
-          $arguments = "--skip-welcome --demo-timeline --capture-screenshot `"$screenshotPath`""
+          $arguments = "--skip-welcome --demo-timeline --capture-size 1920x1080 --capture-screenshot `"$screenshotPath`""
           $process = Start-Process -FilePath $appPath -ArgumentList $arguments -PassThru -Wait
-          if ($process.ExitCode -ne 0) { throw "Qt screenshot capture exited with code $($process.ExitCode)." }
-          if (-not (Test-Path $screenshotPath)) { throw "Qt did not create the editor screenshot." }
+          if ($process.ExitCode -ne 0) { throw "Full HD screenshot capture exited with code $($process.ExitCode)." }
+          if (-not (Test-Path $screenshotPath)) { throw "Qt did not create the Full HD editor screenshot." }
           $shot = [System.Drawing.Image]::FromFile($screenshotPath)
           try {
             if ($shot.Width -ne 1920 -or $shot.Height -ne 1080) {
-              throw "Screenshot dimensions are not Full HD: $($shot.Width)x$($shot.Height)."
+              throw "Full HD screenshot dimensions are invalid: $($shot.Width)x$($shot.Height)."
             }
           } finally { $shot.Dispose() }
-          "Qt offscreen visual test rendered and verified the complete 1920x1080 editor widget." | Write-Host
+          $compactPath = Join-Path $PWD "KadrisStudio-Screenshot-1024x768.png"
+          $compactArguments = "--skip-welcome --demo-timeline --capture-size 1024x768 --capture-screenshot `"$compactPath`""
+          $compactProcess = Start-Process -FilePath $appPath -ArgumentList $compactArguments -PassThru -Wait
+          if ($compactProcess.ExitCode -ne 0) { throw "Compact screenshot capture exited with code $($compactProcess.ExitCode)." }
+          if (-not (Test-Path $compactPath)) { throw "Qt did not create the 1024x768 editor screenshot." }
+          $compactShot = [System.Drawing.Image]::FromFile($compactPath)
+          try {
+            if ($compactShot.Width -ne 1024 -or $compactShot.Height -ne 768) {
+              throw "Compact screenshot dimensions are invalid: $($compactShot.Width)x$($compactShot.Height)."
+            }
+          } finally { $compactShot.Dispose() }
+          "Qt offscreen visual tests rendered both 1920x1080 and 1024x768 editor widgets." | Write-Host
       - name: Upload actual application screenshot
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: KadrisStudio-Actual-Screenshot
           path: KadrisStudio-Screenshot.png
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload compact-layout screenshot
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KadrisStudio-Compact-1024x768-Screenshot
+          path: KadrisStudio-Screenshot-1024x768.png
           if-no-files-found: ignore
           retention-days: 14
       - name: Upload Windows build
