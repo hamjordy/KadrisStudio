@@ -90,6 +90,8 @@ int main(int argc, char *argv[])
     parser.addOption(demoTimelineOption);
     QCommandLineOption captureOption("capture-screenshot", "Render the editor to a PNG at the requested widget size.", "path");
     parser.addOption(captureOption);
+    QCommandLineOption captureSizeOption("capture-size", "Widget size for automated screenshots (WIDTHxHEIGHT).", "size", "1920x1080");
+    parser.addOption(captureSizeOption);
     parser.process(app);
     QCoreApplication::setOrganizationName("Kadris Studio");
     QCoreApplication::setApplicationName("Kadris Studio");
@@ -148,9 +150,18 @@ int main(int argc, char *argv[])
 
     if (parser.isSet(captureOption)) {
         const QString outputPath = parser.value(captureOption);
-        QTimer::singleShot(1800, &window, [&app, &window, outputPath]() {
-            window.setMinimumSize(1920, 1080);
-            window.resize(1920, 1080);
+        const QStringList sizeParts = parser.value(captureSizeOption).split('x');
+        bool widthOk = false;
+        bool heightOk = false;
+        const int captureWidth = sizeParts.value(0).toInt(&widthOk);
+        const int captureHeight = sizeParts.value(1).toInt(&heightOk);
+        if (!widthOk || !heightOk || captureWidth < 640 || captureHeight < 480) {
+            qCritical("Invalid screenshot size. Use WIDTHxHEIGHT, at least 640x480.");
+            return 5;
+        }
+        QTimer::singleShot(1800, &window, [&app, &window, outputPath, captureWidth, captureHeight]() {
+            window.setMinimumSize(captureWidth, captureHeight);
+            window.resize(captureWidth, captureHeight);
             window.show();
             window.ensurePolished();
             if (window.layout())
@@ -161,8 +172,8 @@ int main(int argc, char *argv[])
             // The screenshot job runs with Qt's offscreen platform plugin so
             // hosted-runner desktop limits cannot silently clamp the editor.
             const QSize actualSize = window.size();
-            if (actualSize.width() != 1920 || actualSize.height() != 1080) {
-                qCritical("Full HD layout sizing failed: Qt window is %dx%d.",
+            if (actualSize.width() != captureWidth || actualSize.height() != captureHeight) {
+                qCritical("Screenshot layout sizing failed: Qt window is %dx%d.",
                     actualSize.width(), actualSize.height());
                 app.exit(3);
                 return;
@@ -174,7 +185,7 @@ int main(int argc, char *argv[])
             window.render(&painter, QPoint(), QRegion(), QWidget::DrawWindowBackground | QWidget::DrawChildren);
             painter.end();
             if (!image.save(outputPath, "PNG")) {
-                qCritical("Could not save Full HD editor screenshot.");
+                qCritical("Could not save editor screenshot.");
                 app.exit(2);
                 return;
             }
