@@ -139,6 +139,13 @@ int main()
     QJsonObject video{{"id", 3}, {"path", "fixture.mp4"}, {"track", 0},
         {"timelineStartMs", 500}, {"sourceInMs", 100}, {"durationMs", 2000},
         {"playbackRate", 2}};
+
+    // A directory can exist, but it is not valid source media for FFmpeg.
+    QJsonObject directoryAsMedia = video;
+    directoryAsMedia.insert("path", collisionDir.path());
+    assert(!FfmpegExport::buildArguments(QJsonArray{directoryAsMedia},
+        1280, 720, 25, 1, "directory-source.mp4", &args, &error));
+    assert(error.contains("not a file"));
     // Use existing paths in the test working directory only when supplied by CI.
     // Path validation is exercised separately above; this test uses a local placeholder
     // file to verify deterministic argument construction.

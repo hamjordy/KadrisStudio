@@ -368,8 +368,9 @@ bool FfmpegExport::buildArguments(const QJsonArray &clips, int width, int height
         const double durationMs = clip.value("durationMs").toDouble(0.0);
         const double sourceInMs = clip.value("sourceInMs").toDouble(0.0);
         const double rate = clip.value("playbackRate").toDouble(1.0);
-        if (path.isEmpty() || !QFileInfo::exists(path))
-            return fail(QString("Media file is missing: %1").arg(path));
+        const QFileInfo mediaInfo(path);
+        if (path.isEmpty() || !mediaInfo.exists() || !mediaInfo.isFile())
+            return fail(QString("Media path is missing or is not a file: %1").arg(path));
         if (track < 0 || track > 4 || startMs < 0.0 || durationMs <= 0.0
             || !qIsFinite(startMs) || !qIsFinite(durationMs)
             || !qIsFinite(sourceInMs) || !qIsFinite(startMs + durationMs)
