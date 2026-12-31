@@ -10,6 +10,13 @@
 namespace {
 constexpr int kWidth = 96;
 constexpr int kHeight = 54;
+
+QString fileSignature(const QFileInfo &info)
+{
+    if (!info.isFile()) return {};
+    return QString::number(info.size()) + ":"
+        + QString::number(info.lastModified().toMSecsSinceEpoch());
+}
 }
 
 ThumbnailCache &ThumbnailCache::instance()
@@ -33,8 +40,7 @@ QPixmap ThumbnailCache::thumbnail(const QString &path)
     }
 
     // A replacement file at the same path must invalidate the previous image.
-    const QString signature = QString::number(info.size()) + ":"
-        + QString::number(info.lastModified().toMSecsSinceEpoch());
+    const QString signature = fileSignature(info);
     if (m_signatures.value(path) != signature) {
         m_cache.remove(path);
         m_signatures.insert(path, signature);
@@ -73,14 +79,22 @@ void ThumbnailCache::startNext()
         return;
     }
     const QString path = m_queue.takeFirst();
+    const QString signature = fileSignature(QFileInfo(path));
+    if (signature.isEmpty()) {
+        m_cache.remove(path);
+        m_signatures.remove(path);
+        QTimer::singleShot(0, this, [this]() { startNext(); });
+        return;
+    }
+    m_signatures.insert(path, signature);
     m_busy = true;
 
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, this,
-            [this, process, path]() { finish(process, path); });
+            [this, process, path, signature]() { finish(process, path, signature); });
     connect(process, &QProcess::errorOccurred, this,
-        [this, process, path](QProcess::ProcessError error) {
-            if (error == QProcess::FailedToStart) finish(process, path);
+        [this, process, path, signature](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) finish(process, path, signature);
         });
     QTimer::singleShot(15000, process, [process]() { process->kill(); });
     // The first representative frame also works for clips shorter than a second.
@@ -90,13 +104,28 @@ void ThumbnailCache::startNext()
         "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"});
 }
 
-void ThumbnailCache::finish(QProcess *process, const QString &path)
+void ThumbnailCache::finish(QProcess *process, const QString &path,
+                             const QString &renderedSignature)
 {
     QPixmap image;
     image.loadFromData(process->readAllStandardOutput(), "PNG");
     process->deleteLater();
     m_busy = false;
-    m_cache.insert(path, image);
-    if (!image.isNull()) emit ready(path);
+
+    const QString currentSignature = fileSignature(QFileInfo(path));
+    if (currentSignature.isEmpty()) {
+        m_cache.remove(path);
+        m_signatures.remove(path);
+    } else if (currentSignature != renderedSignature
+               || m_signatures.value(path) != renderedSignature) {
+        // The source changed while FFmpeg was decoding it. Never publish that
+        // stale frame; queue one fresh extraction for the current file version.
+        m_cache.remove(path);
+        m_signatures.insert(path, currentSignature);
+        if (!m_queue.contains(path)) m_queue.append(path);
+    } else {
+        m_cache.insert(path, image);
+        if (!image.isNull()) emit ready(path);
+    }
     startNext();
 }
