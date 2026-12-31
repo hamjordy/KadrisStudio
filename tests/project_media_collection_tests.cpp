@@ -1,4 +1,5 @@
 #include "project_media_collection.h"
+#include "project_media_paths.h"
 
 #include <QTemporaryDir>
 #include <QJsonArray>
@@ -36,6 +37,13 @@ int main()
     assert(nestedPaths.size() == 3);
     assert(nestedPaths.contains(sourceA));
     assert(nestedPaths.contains(sourceB));
+
+    // The media-bin drag source must reject folders even when their paths exist.
+    const QString mediaFolder = temp.filePath("camera-folder");
+    assert(QDir().mkpath(mediaFolder));
+    assert(ProjectMediaPaths::isExistingRegularFile(sourceA));
+    assert(!ProjectMediaPaths::isExistingRegularFile(mediaFolder));
+    assert(!ProjectMediaPaths::isExistingRegularFile(temp.filePath("missing.mov")));
 
     const QString destination = temp.filePath("Project/Media");
     QHash<QString, QString> mapping;

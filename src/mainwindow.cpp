@@ -124,7 +124,7 @@ protected:
         for (QTreeWidgetItem *item : selectedItems()) {
             if (!item || !item->parent()) continue;
             const QString path = item->data(0, Qt::UserRole).toString();
-            if (!path.isEmpty() && QFileInfo::exists(path))
+            if (!path.isEmpty() && ProjectMediaPaths::isExistingRegularFile(path))
                 urls.append(QUrl::fromLocalFile(path));
         }
         if (urls.isEmpty()) return;

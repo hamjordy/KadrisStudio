@@ -4,6 +4,12 @@
 #include <QString>
 
 namespace ProjectMediaPaths {
+inline bool isExistingRegularFile(const QString &path)
+{
+    const QFileInfo info(path);
+    return info.exists() && info.isFile();
+}
+
 inline QString toStoredPath(const QString &projectFilePath, const QString &mediaPath)
 {
     if (mediaPath.isEmpty()) return {};
