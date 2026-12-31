@@ -5387,12 +5387,24 @@ void MainWindow::redoTimelineEdit()
 
 void MainWindow::importMedia()
 {
-    const QStringList paths = QFileDialog::getOpenFileNames(
+    const QStringList selectedPaths = QFileDialog::getOpenFileNames(
         this, uiText("Import Media"), {},
         "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.png *.jpg *.jpeg *.tif *.tiff *.bmp);;All Files (*.*)");
+    if (selectedPaths.isEmpty()) return;
+
+    const QStringList paths = ProjectMediaPaths::uniqueExistingRegularFiles(selectedPaths);
+    const int previousCount = m_mediaPaths.size();
     for (const QString &path : paths) addMediaPath(path);
-    if (!paths.isEmpty())
-        statusBar()->showMessage(uiText("Imported %1 media item(s)").arg(paths.size()), 5000);
+    const int importedCount = m_mediaPaths.size() - previousCount;
+    const int skippedCount = selectedPaths.size() - importedCount;
+    if (skippedCount > 0) {
+        statusBar()->showMessage(
+            uiText("Imported %1 media item(s); skipped %2 duplicate or unavailable file(s)")
+                .arg(importedCount).arg(skippedCount), 6000);
+    } else {
+        statusBar()->showMessage(
+            uiText("Imported %1 media item(s)").arg(importedCount), 5000);
+    }
 }
 
 void MainWindow::relinkSelectedMedia()
