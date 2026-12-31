@@ -6905,6 +6905,12 @@ void MainWindow::exportVideo()
     if (QFileInfo(outputPath).suffix().compare("mp4", Qt::CaseInsensitive) != 0)
         outputPath += ".mp4";
 
+    QString outputPathError;
+    if (!FfmpegExport::validateOutputPath(m_timeline->toJson(), outputPath, &outputPathError)) {
+        QMessageBox::warning(this, tr("Export Video"), tr("%1").arg(outputPathError));
+        return;
+    }
+
     // Render beside the destination; keep an existing export until validation succeeds.
     const QString tempOutputPath = outputPath + ".kadris-render-"
         + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".mp4";

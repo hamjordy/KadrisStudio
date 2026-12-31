@@ -82,6 +82,22 @@ int main()
     assert(FfmpegExport::durationMsFromJob(nestedDurationSettings) == 5000);
     assert(FfmpegExport::durationMsFromJob(QJsonObject{}) == 0);
 
+    // Never allow an export destination to overwrite a timeline source file.
+    QTemporaryDir collisionDir;
+    assert(collisionDir.isValid());
+    const QString sourcePath = collisionDir.filePath("source.mp4");
+    QFile sourceFile(sourcePath);
+    assert(sourceFile.open(QIODevice::WriteOnly));
+    sourceFile.write("source");
+    sourceFile.close();
+    QJsonObject sourceClip{{"path", sourcePath}, {"nestedSequence", false}};
+    assert(!FfmpegExport::validateOutputPath(QJsonArray{sourceClip}, sourcePath, &validationError));
+    assert(validationError.contains("source media"));
+    assert(FfmpegExport::validateOutputPath(QJsonArray{sourceClip},
+        collisionDir.filePath("safe-export.mp4"), &validationError));
+    QJsonObject nestedSource{{"nestedSequence", true}, {"nestedClips", QJsonArray{sourceClip}}};
+    assert(!FfmpegExport::validateOutputPath(QJsonArray{nestedSource}, sourcePath, &validationError));
+
     // A job snapshot must be complete before a worker can render it.
     assert(!FfmpegExport::buildArgumentsFromJob(queueSettings, "queued.mp4", &args, &validationError));
     assert(validationError.contains("missing"));

@@ -17,6 +17,10 @@ public:
     // Builds a render command from an immutable export-queue job snapshot.
     // Returns the exact timeline duration used by the queue renderer, including nested clips.
     static qint64 durationMsFromJob(const QJsonObject &jobSettings);
+    // Prevent an export destination from replacing any source used by the timeline,
+    // including media inside nested sequences.
+    static bool validateOutputPath(const QJsonArray &clips, const QString &outputPath,
+                                   QString *error = nullptr);
     static bool buildArgumentsFromJob(const QJsonObject &jobSettings,
                                       const QString &outputPath,
                                       QStringList *arguments,

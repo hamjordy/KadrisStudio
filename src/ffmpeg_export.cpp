@@ -3,6 +3,7 @@
 #include "audio_crossfade.h"
 
 #include <QFileInfo>
+#include <QDir>
 #include <QPointF>
 #include <QVector>
 #include <QRegularExpression>
@@ -50,6 +51,48 @@ QString animatedValueExpression(const QVector<QPointF> &keyframes,
     const QPointF first = keyframes.first();
     return QString("if(lt(t\\,%1)\\,%2\\,%3)")
         .arg(number(clipStartSeconds + first.x()), number(first.y()), expression);
+}
+
+
+QString normalizedFilePath(const QString &path)
+{
+    const QFileInfo info(path);
+    const QString canonical = info.canonicalFilePath();
+    if (!canonical.isEmpty()) return QDir::cleanPath(canonical);
+    const QFileInfo parentInfo(info.absolutePath());
+    const QString canonicalParent = parentInfo.canonicalFilePath();
+    const QString parent = canonicalParent.isEmpty()
+        ? QDir::cleanPath(parentInfo.absoluteFilePath())
+        : QDir::cleanPath(canonicalParent);
+    return QDir::cleanPath(QDir(parent).filePath(info.fileName()));
+}
+
+bool sameFilePath(const QString &left, const QString &right)
+{
+    const Qt::CaseSensitivity sensitivity =
+#ifdef Q_OS_WIN
+        Qt::CaseInsensitive;
+#else
+        Qt::CaseSensitive;
+#endif
+    return normalizedFilePath(left).compare(normalizedFilePath(right), sensitivity) == 0;
+}
+
+bool containsSourcePath(const QJsonArray &clips, const QString &outputPath)
+{
+    for (const QJsonValue &value : clips) {
+        if (!value.isObject()) continue;
+        const QJsonObject clip = value.toObject();
+        if (clip.value("nestedSequence").toBool(false)) {
+            if (containsSourcePath(clip.value("nestedClips").toArray(), outputPath))
+                return true;
+            continue;
+        }
+        const QString sourcePath = clip.value("path").toString();
+        if (!sourcePath.isEmpty() && sameFilePath(sourcePath, outputPath))
+            return true;
+    }
+    return false;
 }
 
 bool expandNestedClips(const QJsonArray &source, double offsetMs,
@@ -185,6 +228,23 @@ qint64 FfmpegExport::durationMsFromJob(const QJsonObject &jobSettings)
     return qRound64(durationMs);
 }
 
+
+bool FfmpegExport::validateOutputPath(const QJsonArray &clips,
+                                      const QString &outputPath, QString *error)
+{
+    if (error) error->clear();
+    if (outputPath.trimmed().isEmpty()) {
+        if (error) *error = "Choose an output file.";
+        return false;
+    }
+    if (containsSourcePath(clips, outputPath)) {
+        if (error) *error =
+            "The export destination is also used as source media in this timeline. Choose a different file to protect your original media.";
+        return false;
+    }
+    return true;
+}
+
 bool FfmpegExport::buildArgumentsFromJob(const QJsonObject &jobSettings,
                                          const QString &outputPath,
                                          QStringList *arguments,
@@ -212,6 +272,8 @@ bool FfmpegExport::buildArgumentsFromJob(const QJsonObject &jobSettings,
     if (width <= 0 || height <= 0 || fpsNumerator <= 0 || fpsDenominator <= 0
         || qualityCrf < 0 || preset.isEmpty() || audioBitrate <= 0 || audioSampleRate <= 0)
         return fail("The queued export profile is incomplete or invalid.");
+
+    if (!validateOutputPath(timelineValue.toArray(), outputPath, error)) return false;
 
     return buildArguments(timelineValue.toArray(), width, height,
         fpsNumerator, fpsDenominator, outputPath, arguments, error,
