@@ -99,7 +99,8 @@ bool expandNestedClips(const QJsonArray &source, double offsetMs,
 }
 
 
-bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
+bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error,
+                                        double expectedDurationSeconds)
 {
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
@@ -121,6 +122,15 @@ bool FfmpegExport::validateProbeOutput(const QByteArray &data, QString *error)
     }
     if (!durationOk || !qIsFinite(duration) || duration <= 0.0) {
         if (error) *error = QStringLiteral("The rendered file has no valid duration.");
+        return false;
+    }
+
+    if (expectedDurationSeconds > 0.0
+        && (!qIsFinite(expectedDurationSeconds)
+            || qAbs(duration - expectedDurationSeconds) > 0.25)) {
+        if (error) *error = QStringLiteral(
+            "The rendered file duration does not match the timeline (expected %1 s, got %2 s).")
+            .arg(expectedDurationSeconds, 0, 'f', 3).arg(duration, 0, 'f', 3);
         return false;
     }
 

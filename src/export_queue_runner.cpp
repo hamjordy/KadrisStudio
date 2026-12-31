@@ -221,7 +221,9 @@ bool ExportQueueRunner::verifyAndInstall(QString *error)
         return false;
     }
     QString validationError;
-    if (!FfmpegExport::validateProbeOutput(verifier.readAllStandardOutput(), &validationError)) {
+    const double expectedDurationSeconds = static_cast<double>(m_totalDurationUs) / 1000000.0;
+    if (!FfmpegExport::validateProbeOutput(verifier.readAllStandardOutput(),
+            &validationError, expectedDurationSeconds)) {
         if (error) *error = validationError;
         return false;
     }
