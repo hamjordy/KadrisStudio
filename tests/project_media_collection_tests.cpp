@@ -57,6 +57,18 @@ int main()
     assert(QFileInfo(mapping.value(QFileInfo(sourceB).canonicalFilePath())).fileName()
         == QStringLiteral("clip (2).mp4"));
 
+    // Copying into the source folder must not duplicate a file, even when path casing differs. 
+    QHash<QString, QString> sameFolderMapping;
+    QStringList sameFolderMissing;
+    QString sameFolderError;
+    assert(ProjectMediaCollection::copyReferencedMedia(
+        {sourceA}, QFileInfo(sourceA).absolutePath(),
+        &sameFolderMapping, &sameFolderMissing, &sameFolderError));
+    assert(sameFolderMapping.value(QFileInfo(sourceA).canonicalFilePath())
+        == QFileInfo(sourceA).canonicalFilePath());
+    assert(!QFileInfo::exists(QFileInfo(sourceA).absolutePath()
+        + QStringLiteral("/clip (2).mp4")));
+
     // Input order and repeated references must not change the chosen filenames.
     QHash<QString, QString> reversedMapping;
     QStringList reversedMissing;

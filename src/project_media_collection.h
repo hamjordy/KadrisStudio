@@ -19,6 +19,12 @@ inline QString pathDeduplicationKey(const QString &path)
     return normalized;
 #endif
 }
+
+inline bool pathsReferToSameLocation(const QString &left, const QString &right)
+{
+    return pathDeduplicationKey(QFileInfo(left).absoluteFilePath())
+        == pathDeduplicationKey(QFileInfo(right).absoluteFilePath());
+}
 inline void appendNestedClipMediaPaths(const QJsonArray &clips, QStringList *paths)
 {
     if (!paths) return;
@@ -93,7 +99,7 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
         QString candidateName = sourceInfo.fileName();
         int duplicate = 2;
         QString target = QDir(projectFolder).filePath(candidateName);
-        if (QDir::cleanPath(source) == QDir::cleanPath(QFileInfo(target).absoluteFilePath())) {
+        if (pathsReferToSameLocation(source, target)) {
             pathMap->insert(source, source);
             reservedTargets.insert(target);
             continue;
@@ -106,7 +112,7 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
             target = QDir(projectFolder).filePath(candidateName);
         }
 
-        if (QDir::cleanPath(source) == QDir::cleanPath(target)) {
+        if (pathsReferToSameLocation(source, target)) {
             pathMap->insert(source, source);
             reservedTargets.insert(target);
             continue;
