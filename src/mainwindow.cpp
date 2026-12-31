@@ -4148,7 +4148,8 @@ void MainWindow::buildMenus()
         statusBar()->showMessage("Editing workspace restored", 2500);
     });
     connect(effectsWorkspace, &QAction::triggered, this, [this, showDock]() {
-        showDock("mediaDock", false);
+        // Keep the project bin available while browsing and applying effects.
+        showDock("mediaDock", true);
         showDock("inspectorDock", false);
         showDock("colorDock", false);
         showDock("effectsDock", true);
@@ -4572,9 +4573,10 @@ void MainWindow::buildMenus()
     workspaceToolbar->addAction(effectsWorkspace);
     workspaceToolbar->addAction(colorWorkspace);
     workspaceToolbar->addAction(audioWorkspace);
-    workspaceToolbar->addSeparator();
     workspaceToolbar->addAction(exportWorkspace);
-
+    // Keep workspace selection compact and visually consistent.
+    workspaceToolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    workspaceToolbar->setIconSize(QSize(16, 16));
 
 }
 
