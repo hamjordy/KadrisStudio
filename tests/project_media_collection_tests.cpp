@@ -38,7 +38,6 @@ int main()
     assert(nestedPaths.contains(sourceA));
     assert(nestedPaths.contains(sourceB));
 
-    // The media-bin drag source must reject folders even when their paths exist.
     const QString mediaFolder = temp.filePath("camera-folder");
     assert(QDir().mkpath(mediaFolder));
     assert(ProjectMediaPaths::isExistingRegularFile(sourceA));
@@ -49,8 +48,14 @@ int main()
     QHash<QString, QString> mapping;
     QStringList missing;
     QString error;
+#ifdef Q_OS_WIN
+    const QString alternateCaseSourceA = sourceA.toUpper();
+#else
+    const QString alternateCaseSourceA = sourceA;
+#endif
     assert(ProjectMediaCollection::copyReferencedMedia(
-        {sourceA, sourceB, sourceA}, destination, &mapping, &missing, &error));
+        {sourceA, sourceB, alternateCaseSourceA, sourceA}, destination,
+        &mapping, &missing, &error));
     assert(missing.isEmpty());
     assert(mapping.size() == 2);
     assert(QFileInfo::exists(mapping.value(QFileInfo(sourceA).canonicalFilePath())));
@@ -60,7 +65,6 @@ int main()
     assert(QFileInfo(mapping.value(QFileInfo(sourceB).canonicalFilePath())).fileName()
         == QStringLiteral("clip (2).mp4"));
 
-    // Input order and repeated references must not change the chosen filenames.
     QHash<QString, QString> reversedMapping;
     QStringList reversedMissing;
     QString reversedError;
@@ -71,6 +75,18 @@ int main()
         == QStringLiteral("clip.mp4"));
     assert(QFileInfo(reversedMapping.value(QFileInfo(sourceB).canonicalFilePath())).fileName()
         == QStringLiteral("clip (2).mp4"));
+
+    // Saving a project into the source folder must not create a duplicate copy.
+    QHash<QString, QString> sameFolderMapping;
+    QStringList sameFolderMissing;
+    QString sameFolderError;
+    assert(ProjectMediaCollection::copyReferencedMedia(
+        {sourceA}, QFileInfo(sourceA).absolutePath(), &sameFolderMapping,
+        &sameFolderMissing, &sameFolderError));
+    assert(sameFolderMapping.value(QFileInfo(sourceA).canonicalFilePath())
+        == QFileInfo(sourceA).absoluteFilePath());
+    assert(!QFileInfo::exists(QFileInfo(sourceA).absolutePath()
+        + QStringLiteral("/clip (2).mp4")));
 
     const QString missingPath = temp.filePath("not-found.mov");
     assert(!ProjectMediaCollection::copyReferencedMedia(
