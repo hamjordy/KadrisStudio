@@ -295,7 +295,7 @@ qint64 TimelineWidget::frameDurationMs() const
 int TimelineWidget::replaceMediaPath(const QString &oldPath, const QString &newPath)
 {
     if (oldPath.isEmpty() || newPath.isEmpty() || oldPath == newPath
-        || !QFileInfo::exists(newPath)) return 0;
+        || !QFileInfo(newPath).isFile()) return 0;
 
     int replaced = 0;
     auto replaceNestedPaths = [&oldPath, &newPath, &replaced](

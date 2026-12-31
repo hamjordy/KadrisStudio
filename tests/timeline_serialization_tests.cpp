@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QFile>
+#include <QDir>
 #include <QTemporaryDir>
 #include <limits>
 
@@ -415,6 +416,21 @@ int main(int argc, char **argv)
     const QJsonArray beforeRejectedAttributePaste = attributePasteTimeline.toJson();
     assert(!attributePasteTimeline.pasteClipAttributesToSelectedClips());
     assert(attributePasteTimeline.toJson() == beforeRejectedAttributePaste);
+
+    // Relinking must reject directories even though they exist on disk.
+    QTemporaryDir invalidMediaDirectory;
+    assert(invalidMediaDirectory.isValid());
+    const QString directoryPath = invalidMediaDirectory.filePath("not-a-media-file");
+    assert(QDir().mkpath(directoryPath));
+    TimelineWidget directoryRelinkTimeline;
+    directoryRelinkTimeline.fromJson(QJsonArray{QJsonObject{
+        {"id", 880}, {"path", "missing-media.mp4"}, {"track", 0},
+        {"timelineStartMs", 0}, {"durationMs", 1000}
+    }});
+    assert(directoryRelinkTimeline.replaceMediaPath(
+        "missing-media.mp4", directoryPath) == 0);
+    assert(directoryRelinkTimeline.toJson().first().toObject()
+        .value("path").toString() == "missing-media.mp4");
 
     const int replacedCount = timeline.replaceMediaPath("missing-media.mp4", replacementPath);
     assert(replacedCount == 1);
