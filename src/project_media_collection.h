@@ -44,12 +44,17 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
     errorMessage->clear();
 
     QSet<QString> seenSources;
+    QSet<QString> seenMissing;
     QStringList uniqueSources;
     for (const QString &path : mediaPaths) {
         if (path.trimmed().isEmpty()) continue;
         const QString source = QFileInfo(path).canonicalFilePath();
         if (source.isEmpty() || !QFileInfo(source).isFile()) {
-            missingFiles->append(QDir::cleanPath(path));
+            const QString missingPath = QDir::cleanPath(path);
+            if (!seenMissing.contains(missingPath)) {
+                seenMissing.insert(missingPath);
+                missingFiles->append(missingPath);
+            }
             continue;
         }
         const QString normalizedSource = QDir::cleanPath(source);

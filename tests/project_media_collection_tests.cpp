@@ -66,8 +66,10 @@ int main()
 
     const QString missingPath = temp.filePath("not-found.mov");
     assert(!ProjectMediaCollection::copyReferencedMedia(
-        {sourceA, missingPath}, temp.filePath("Other/Media"), &mapping, &missing, &error));
+        {sourceA, missingPath, missingPath}, temp.filePath("Other/Media"),
+        &mapping, &missing, &error));
     assert(missing.size() == 1);
+    assert(missing.first() == QDir::cleanPath(missingPath));
     assert(!QDir().exists(temp.filePath("Other/Media")));
     return 0;
 }
