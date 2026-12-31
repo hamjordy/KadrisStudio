@@ -10,6 +10,15 @@
 #include <QStringList>
 
 namespace ProjectMediaCollection {
+inline QString pathDeduplicationKey(const QString &path)
+{
+    const QString normalized = QDir::cleanPath(path);
+#ifdef Q_OS_WIN
+    return normalized.toCaseFolded();
+#else
+    return normalized;
+#endif
+}
 inline void appendNestedClipMediaPaths(const QJsonArray &clips, QStringList *paths)
 {
     if (!paths) return;
@@ -51,8 +60,9 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
         const QString source = QFileInfo(path).canonicalFilePath();
         if (source.isEmpty() || !QFileInfo(source).isFile()) {
             const QString missingPath = QDir::cleanPath(path);
-            if (!seenMissing.contains(missingPath)) {
-                seenMissing.insert(missingPath);
+            const QString missingKey = pathDeduplicationKey(missingPath);
+            if (!seenMissing.contains(missingKey)) {
+                seenMissing.insert(missingKey);
                 missingFiles->append(missingPath);
             }
             continue;
