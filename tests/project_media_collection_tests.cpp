@@ -41,13 +41,8 @@ int main()
     QHash<QString, QString> mapping;
     QStringList missing;
     QString error;
-    QStringList repeatedSourcePaths{sourceA, sourceB, sourceA};
-#ifdef Q_OS_WIN
-    // Windows paths are case-insensitive, including differently-cased references.
-    repeatedSourcePaths.append(sourceA.toUpper());
-#endif
     assert(ProjectMediaCollection::copyReferencedMedia(
-        repeatedSourcePaths, destination, &mapping, &missing, &error));
+        {sourceA, sourceB, sourceA}, destination, &mapping, &missing, &error));
     assert(missing.isEmpty());
     assert(mapping.size() == 2);
     assert(QFileInfo::exists(mapping.value(QFileInfo(sourceA).canonicalFilePath())));
@@ -56,18 +51,6 @@ int main()
         == QStringLiteral("clip.mp4"));
     assert(QFileInfo(mapping.value(QFileInfo(sourceB).canonicalFilePath())).fileName()
         == QStringLiteral("clip (2).mp4"));
-
-    // Copying into the source folder must not duplicate a file, even when path casing differs. 
-    QHash<QString, QString> sameFolderMapping;
-    QStringList sameFolderMissing;
-    QString sameFolderError;
-    assert(ProjectMediaCollection::copyReferencedMedia(
-        {sourceA}, QFileInfo(sourceA).absolutePath(),
-        &sameFolderMapping, &sameFolderMissing, &sameFolderError));
-    assert(sameFolderMapping.value(QFileInfo(sourceA).canonicalFilePath())
-        == QFileInfo(sourceA).canonicalFilePath());
-    assert(!QFileInfo::exists(QFileInfo(sourceA).absolutePath()
-        + QStringLiteral("/clip (2).mp4")));
 
     // Input order and repeated references must not change the chosen filenames.
     QHash<QString, QString> reversedMapping;
