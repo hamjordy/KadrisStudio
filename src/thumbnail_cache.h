@@ -27,6 +27,7 @@ private:
     void finish(QProcess *process, const QString &path);
 
     QHash<QString, QPixmap> m_cache;
+    QHash<QString, QString> m_signatures;
     QStringList m_queue;
     bool m_busy = false;
 };

@@ -25,11 +25,23 @@ ThumbnailCache &ThumbnailCache::instance()
 
 QPixmap ThumbnailCache::thumbnail(const QString &path)
 {
+    const QFileInfo info(path);
+    if (!info.isFile()) {
+        m_cache.remove(path);
+        m_signatures.remove(path);
+        return {}; // A deleted or relinked file must not keep an old preview.
+    }
+
+    // A replacement file at the same path must invalidate the previous image.
+    const QString signature = QString::number(info.size()) + ":"
+        + QString::number(info.lastModified().toMSecsSinceEpoch());
+    if (m_signatures.value(path) != signature) {
+        m_cache.remove(path);
+        m_signatures.insert(path, signature);
+    }
+
     const auto found = m_cache.constFind(path);
     if (found != m_cache.constEnd()) return found.value();
-
-    const QFileInfo info(path);
-    if (!info.isFile()) return {}; // Not cached: the file may be relinked later.
 
     const QString suffix = info.suffix().toLower();
     static const QStringList audio = {"mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"};
