@@ -61,6 +61,11 @@ inline bool copyFileAtomically(const QString &sourcePath,
 inline bool isValidProjectDocumentFile(const QString &path,
                                        QString *error = nullptr)
 {
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        if (error) *error = QStringLiteral("Project recovery path is missing or is not a file.");
+        return false;
+    }
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         if (error) *error = file.errorString();

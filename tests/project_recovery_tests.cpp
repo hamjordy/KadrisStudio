@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -183,6 +184,14 @@ int main(int argc, char **argv)
     validBackupInput.close();
 
     assert(KadrisProject::isValidProjectDocumentFile(projectPath));
+
+    // A directory is not a project document, even if its path exists.
+    const QString directoryAsProject = recoveryDirectory.filePath("not-a-project");
+    assert(QDir().mkpath(directoryAsProject));
+    QString directoryProjectError;
+    assert(!KadrisProject::isValidProjectDocumentFile(
+        directoryAsProject, &directoryProjectError));
+    assert(!directoryProjectError.isEmpty());
 
     // The same on-disk eligibility rule used by project-open flows must
     // accept only valid autosaves newer than the saved project.
