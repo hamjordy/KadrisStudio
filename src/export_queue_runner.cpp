@@ -45,7 +45,13 @@ int ExportQueueRunner::cleanupInterruptedTemporaryFiles(const QString &outputPat
         if (!name.startsWith(prefix, Qt::CaseSensitive)
             || !name.endsWith(QStringLiteral(".mp4"), Qt::CaseInsensitive))
             continue;
-        // Only remove this application's uniquely named render intermediates.
+        // Only remove this application's UUID-named render intermediates.
+        const QString uuidText = name.mid(prefix.size(),
+            name.size() - prefix.size() - QStringLiteral(".mp4").size());
+        const QUuid uuid(uuidText);
+        if (uuid.isNull()
+            || uuid.toString(QUuid::WithoutBraces) != uuidText.toLower())
+            continue;
         if (QFile::remove(candidate.absoluteFilePath())) ++removed;
     }
     return removed;
