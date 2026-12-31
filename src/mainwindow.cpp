@@ -5428,8 +5428,9 @@ void MainWindow::relinkSelectedMedia()
         this, uiText("Relink Media"), QFileInfo(oldPath).absolutePath(),
         "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.png *.jpg *.jpeg *.tif *.tiff *.bmp);;All Files (*.*)");
     if (selectedPath.isEmpty()) return;
-    if (!QFileInfo::exists(selectedPath)) {
-        QMessageBox::warning(this, uiText("Relink Media"), uiText("The selected file does not exist."));
+    if (!ProjectMediaPaths::isExistingRegularFile(selectedPath)) {
+        QMessageBox::warning(this, uiText("Relink Media"),
+            uiText("The selected path is missing or is not a regular file."));
         return;
     }
 
