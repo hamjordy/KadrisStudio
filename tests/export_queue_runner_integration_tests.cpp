@@ -52,6 +52,9 @@ int main(int argc, char **argv)
     assert(QFileInfo::exists(lookalikeFile));
     assert(QFileInfo::exists(unrelatedFile));
     assert(QFileInfo::exists(backupLikeFile));
+    // The lookalike is deliberately preserved by cleanup; remove this test fixture
+    // before checking that FFmpeg leaves no real render intermediates behind.
+    assert(QFile::remove(lookalikeFile));
     // The later successful-export assertion verifies that no backup artifacts remain.
     assert(QFile::remove(backupLikeFile));
 
