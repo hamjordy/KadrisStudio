@@ -5575,7 +5575,11 @@ void MainWindow::dropEvent(QDropEvent *event)
 
 void MainWindow::addMediaPath(const QString &path)
 {
-    if (path.isEmpty() || m_mediaPaths.contains(path)) return;
+    if (path.isEmpty()) return;
+    for (const QString &existingPath : m_mediaPaths) {
+        if (ProjectMediaPaths::refersToSamePath(existingPath, path))
+            return;
+    }
     m_mediaPaths.append(path);
     m_projectDirty = true;
     const QFileInfo info(path);

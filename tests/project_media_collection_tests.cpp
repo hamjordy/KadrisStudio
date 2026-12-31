@@ -48,6 +48,13 @@ int main()
     assert(uniqueDragPaths.size() == 2);
     assert(uniqueDragPaths.contains(QFileInfo(sourceA).canonicalFilePath()));
     assert(uniqueDragPaths.contains(QFileInfo(sourceB).canonicalFilePath()));
+    assert(ProjectMediaPaths::refersToSamePath(sourceA, sourceA));
+#ifdef Q_OS_WIN
+    assert(ProjectMediaPaths::refersToSamePath(sourceA, sourceA.toUpper()));
+#else
+    assert(!ProjectMediaPaths::refersToSamePath(sourceA, sourceB));
+#endif
+    assert(!ProjectMediaPaths::refersToSamePath(sourceA, temp.filePath("not-created/clip.mp4")));
 
     const QString destination = temp.filePath("Project/Media");
     QHash<QString, QString> mapping;

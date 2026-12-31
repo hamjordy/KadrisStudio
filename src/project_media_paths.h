@@ -13,6 +13,25 @@ inline bool isExistingRegularFile(const QString &path)
 }
 
 
+inline QString normalizedPathKey(const QString &path)
+{
+    const QFileInfo info(path);
+    const QString canonical = info.canonicalFilePath();
+    const QString normalized = QDir::cleanPath(
+        canonical.isEmpty() ? info.absoluteFilePath() : canonical);
+#ifdef Q_OS_WIN
+    return normalized.toCaseFolded();
+#else
+    return normalized;
+#endif
+}
+
+inline bool refersToSamePath(const QString &left, const QString &right)
+{
+    if (left.trimmed().isEmpty() || right.trimmed().isEmpty()) return false;
+    return normalizedPathKey(left) == normalizedPathKey(right);
+}
+
 inline QStringList uniqueExistingRegularFiles(const QStringList &paths)
 {
     QStringList uniquePaths;
