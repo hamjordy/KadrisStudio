@@ -120,13 +120,16 @@ public:
 protected:
     void startDrag(Qt::DropActions supportedActions) override
     {
-        QList<QUrl> urls;
+        QStringList selectedPaths;
         for (QTreeWidgetItem *item : selectedItems()) {
             if (!item || !item->parent()) continue;
-            const QString path = item->data(0, Qt::UserRole).toString();
-            if (!path.isEmpty() && ProjectMediaPaths::isExistingRegularFile(path))
-                urls.append(QUrl::fromLocalFile(path));
+            selectedPaths.append(item->data(0, Qt::UserRole).toString());
         }
+        const QStringList uniquePaths =
+            ProjectMediaPaths::uniqueExistingRegularFiles(selectedPaths);
+        QList<QUrl> urls;
+        for (const QString &path : uniquePaths)
+            urls.append(QUrl::fromLocalFile(path));
         if (urls.isEmpty()) return;
         auto *mimeData = new QMimeData;
         mimeData->setUrls(urls);

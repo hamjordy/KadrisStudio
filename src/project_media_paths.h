@@ -1,13 +1,37 @@
 #pragma once
 #include <QDir>
 #include <QFileInfo>
+#include <QSet>
 #include <QString>
+#include <QStringList>
 
 namespace ProjectMediaPaths {
 inline bool isExistingRegularFile(const QString &path)
 {
     const QFileInfo info(path);
     return info.exists() && info.isFile();
+}
+
+
+inline QStringList uniqueExistingRegularFiles(const QStringList &paths)
+{
+    QStringList uniquePaths;
+    QSet<QString> seen;
+    for (const QString &path : paths) {
+        const QFileInfo info(path);
+        if (!info.exists() || !info.isFile()) continue;
+        const QString canonical = info.canonicalFilePath();
+        if (canonical.isEmpty()) continue;
+#ifdef Q_OS_WIN
+        const QString key = canonical.toCaseFolded();
+#else
+        const QString key = canonical;
+#endif
+        if (seen.contains(key)) continue;
+        seen.insert(key);
+        uniquePaths.append(canonical);
+    }
+    return uniquePaths;
 }
 
 inline QString toStoredPath(const QString &projectFilePath, const QString &mediaPath)

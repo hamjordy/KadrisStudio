@@ -43,6 +43,11 @@ int main()
     assert(ProjectMediaPaths::isExistingRegularFile(sourceA));
     assert(!ProjectMediaPaths::isExistingRegularFile(mediaFolder));
     assert(!ProjectMediaPaths::isExistingRegularFile(temp.filePath("missing.mov")));
+    const QStringList uniqueDragPaths = ProjectMediaPaths::uniqueExistingRegularFiles(
+        {sourceA, sourceA, sourceB, mediaFolder, temp.filePath("missing.mov")});
+    assert(uniqueDragPaths.size() == 2);
+    assert(uniqueDragPaths.contains(QFileInfo(sourceA).canonicalFilePath()));
+    assert(uniqueDragPaths.contains(QFileInfo(sourceB).canonicalFilePath()));
 
     const QString destination = temp.filePath("Project/Media");
     QHash<QString, QString> mapping;
