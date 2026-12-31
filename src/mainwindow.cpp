@@ -3912,6 +3912,8 @@ void MainWindow::buildMenus()
     }
     editingWorkspace->setChecked(true);
     auto *exportWorkspace = workspace->addAction(uiText("Export"));
+    exportWorkspace->setCheckable(true);
+    workspaceGroup->addAction(exportWorkspace);
     exportWorkspace->setShortcut(QKeySequence("Ctrl+Alt+5"));
     exportWorkspace->setShortcutContext(Qt::ApplicationShortcut);
     exportWorkspace->setStatusTip(uiText("Open the video export settings"));
