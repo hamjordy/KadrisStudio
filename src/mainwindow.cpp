@@ -179,7 +179,15 @@ protected:
             event->ignore();
             return;
         }
-        m_importHandler(paths);
+        // Multiple dropped URLs may point to the same file (including aliases).
+        // Normalize and deduplicate them before invoking the import workflow.
+        const QStringList uniquePaths =
+            ProjectMediaPaths::uniqueExistingRegularFiles(paths);
+        if (uniquePaths.isEmpty()) {
+            event->ignore();
+            return;
+        }
+        m_importHandler(uniquePaths);
         event->acceptProposedAction();
     }
 
