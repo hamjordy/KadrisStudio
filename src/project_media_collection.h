@@ -68,8 +68,9 @@ inline bool copyReferencedMedia(const QStringList &mediaPaths,
             continue;
         }
         const QString normalizedSource = QDir::cleanPath(source);
-        if (!seenSources.contains(normalizedSource)) {
-            seenSources.insert(normalizedSource);
+        const QString sourceKey = pathDeduplicationKey(normalizedSource);
+        if (!seenSources.contains(sourceKey)) {
+            seenSources.insert(sourceKey);
             uniqueSources.append(normalizedSource);
         }
     }

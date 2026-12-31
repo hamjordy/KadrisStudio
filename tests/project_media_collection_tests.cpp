@@ -41,8 +41,13 @@ int main()
     QHash<QString, QString> mapping;
     QStringList missing;
     QString error;
+    QStringList repeatedSourcePaths{sourceA, sourceB, sourceA};
+#ifdef Q_OS_WIN
+    // Windows paths are case-insensitive, including differently-cased references.
+    repeatedSourcePaths.append(sourceA.toUpper());
+#endif
     assert(ProjectMediaCollection::copyReferencedMedia(
-        {sourceA, sourceB, sourceA}, destination, &mapping, &missing, &error));
+        repeatedSourcePaths, destination, &mapping, &missing, &error));
     assert(missing.isEmpty());
     assert(mapping.size() == 2);
     assert(QFileInfo::exists(mapping.value(QFileInfo(sourceA).canonicalFilePath())));
