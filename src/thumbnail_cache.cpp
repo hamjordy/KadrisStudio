@@ -10,14 +10,6 @@
 namespace {
 constexpr int kWidth = 96;
 constexpr int kHeight = 54;
-
-QString fileSignature(const QString &path)
-{
-    const QFileInfo info(path);
-    if (!info.isFile()) return {};
-    return QString::number(info.size()) + ":" +
-        QString::number(info.lastModified().toMSecsSinceEpoch());
-}
 }
 
 ThumbnailCache &ThumbnailCache::instance()
@@ -41,7 +33,8 @@ QPixmap ThumbnailCache::thumbnail(const QString &path)
     }
 
     // A replacement file at the same path must invalidate the previous image.
-    const QString signature = fileSignature(path);
+    const QString signature = QString::number(info.size()) + ":"
+        + QString::number(info.lastModified().toMSecsSinceEpoch());
     if (m_signatures.value(path) != signature) {
         m_cache.remove(path);
         m_signatures.insert(path, signature);
@@ -66,7 +59,7 @@ QPixmap ThumbnailCache::thumbnail(const QString &path)
         return image;
     }
 
-    if (!m_queue.contains(path)) m_queue.append(path);
+    m_queue.append(path);
     startNext();
     return {};
 }
@@ -80,19 +73,14 @@ void ThumbnailCache::startNext()
         return;
     }
     const QString path = m_queue.takeFirst();
-    const QString signature = fileSignature(path);
-    if (signature.isEmpty()) {
-        startNext();
-        return;
-    }
     m_busy = true;
 
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, this,
-            [this, process, path, signature]() { finish(process, path, signature); });
+            [this, process, path]() { finish(process, path); });
     connect(process, &QProcess::errorOccurred, this,
-        [this, process, path, signature](QProcess::ProcessError error) {
-            if (error == QProcess::FailedToStart) finish(process, path, signature);
+        [this, process, path](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) finish(process, path);
         });
     QTimer::singleShot(15000, process, [process]() { process->kill(); });
     // The first representative frame also works for clips shorter than a second.
@@ -102,22 +90,13 @@ void ThumbnailCache::startNext()
         "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"});
 }
 
-void ThumbnailCache::finish(QProcess *process, const QString &path, const QString &signature)
+void ThumbnailCache::finish(QProcess *process, const QString &path)
 {
     QPixmap image;
     image.loadFromData(process->readAllStandardOutput(), "PNG");
     process->deleteLater();
     m_busy = false;
-
-    // Never publish a frame extracted from a file version that has since changed.
-    if (fileSignature(path) == signature && m_signatures.value(path) == signature) {
-        m_cache.insert(path, image);
-    } else {
-        m_cache.remove(path);
-        if (!fileSignature(path).isEmpty() && !m_queue.contains(path))
-            m_queue.append(path);
-        emit ready(path);
-    }
-    if (!image.isNull() && fileSignature(path) == signature) emit ready(path);
+    m_cache.insert(path, image);
+    if (!image.isNull()) emit ready(path);
     startNext();
 }

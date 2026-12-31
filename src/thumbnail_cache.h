@@ -24,7 +24,7 @@ signals:
 
 private:
     void startNext();
-    void finish(QProcess *process, const QString &path, const QString &signature);
+    void finish(QProcess *process, const QString &path);
 
     QHash<QString, QPixmap> m_cache;
     QHash<QString, QString> m_signatures;

@@ -36,17 +36,20 @@ int main(int argc, char **argv)
     // Startup cleanup must remove only matching queue intermediates, never the
     // previous export or unrelated files in the same folder.
     const QString orphanedRender = destination
+        + QStringLiteral(".kadris-queue-123e4567-e89b-12d3-a456-426614174000.mp4");
+    const QString lookalikeFile = destination
         + QStringLiteral(".kadris-queue-interrupted.mp4");
     const QString unrelatedFile = directory.filePath(QStringLiteral("notes.mp4"));
     const QString backupLikeFile = destination
         + QStringLiteral(".kadris-backup-keep");
-    for (const QString &path : {orphanedRender, unrelatedFile, backupLikeFile}) {
+    for (const QString &path : {orphanedRender, lookalikeFile, unrelatedFile, backupLikeFile}) {
         QFile file(path);
         assert(file.open(QIODevice::WriteOnly));
         assert(file.write("preserve-or-remove") > 0);
     }
     assert(ExportQueueRunner::cleanupInterruptedTemporaryFiles(destination) == 1);
     assert(!QFileInfo::exists(orphanedRender));
+    assert(QFileInfo::exists(lookalikeFile));
     assert(QFileInfo::exists(unrelatedFile));
     assert(QFileInfo::exists(backupLikeFile));
     // The later successful-export assertion verifies that no backup artifacts remain.
