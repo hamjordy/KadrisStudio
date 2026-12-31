@@ -1723,7 +1723,8 @@ int main(int argc, char **argv)
         assert(clip.value("durationMs").toDouble() == 3000);
     }
 
-    // Image thumbnails are available at once and keep their aspect ratio.
+    // Image thumbnails are available at once, preserve aspect ratio, and
+    // refresh when media is replaced at the same path.
     {
         QTemporaryDir directory;
         const QString path = directory.filePath("still.png");
@@ -1731,6 +1732,14 @@ int main(int argc, char **argv)
         image.fill(Qt::red);
         assert(image.save(path));
         assert(ThumbnailCache::instance().thumbnail(path).size() == QSize(54, 54));
+
+        QImage replacement(800, 400, QImage::Format_RGB32);
+        replacement.fill(Qt::blue);
+        assert(replacement.save(path, "PNG"));
+        assert(ThumbnailCache::instance().thumbnail(path).size() == QSize(96, 48));
+
+        assert(QFile::remove(path));
+        assert(ThumbnailCache::instance().thumbnail(path).isNull());
     }
 
     return 0;
