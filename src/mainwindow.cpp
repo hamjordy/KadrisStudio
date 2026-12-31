@@ -5021,12 +5021,13 @@ bool MainWindow::createProjectBackup(const QString &path)
     const QFileInfoList files = backups.entryInfoList(
         QStringList{backupPattern}, QDir::Files, QDir::Name);
     QStringList backupPaths;
-    for (const QFileInfo &file : files)
-        backupPaths.append(file.absoluteFilePath());
+    for (const QFileInfo &file : files) {
+        // Invalid backups stay on disk for manual inspection and do not count
+        // against the retention limit for valid, restorable project backups.
+        if (KadrisProject::isValidProjectDocumentFile(file.absoluteFilePath()))
+            backupPaths.append(file.absoluteFilePath());
+    }
     for (const QString &oldestPath : KadrisProject::backupPathsToPrune(backupPaths, 10)) {
-        // Never delete a damaged or unrelated file just because its name matches
-        // the backup pattern; leave it available for manual inspection.
-        if (!KadrisProject::isValidProjectDocumentFile(oldestPath)) continue;
         if (!QFile::remove(oldestPath)) {
             statusBar()->showMessage(uiText("Project backup created, but an old backup could not be pruned"), 6000);
             break;
