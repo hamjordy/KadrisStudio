@@ -6988,7 +6988,7 @@ void MainWindow::exportVideo()
 
     connect(process,
         qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
-        this, [this, process, progress, outputPath, tempOutputPath, ffmpeg, tr](
+        this, [this, process, progress, outputPath, tempOutputPath, ffmpeg, totalDurationMs, tr](
                 int exitCode, QProcess::ExitStatus exitStatus) {
             const QString diagnostics =
                 QString::fromLocal8Bit(process->readAllStandardError()).trimmed();
@@ -7021,8 +7021,11 @@ void MainWindow::exportVideo()
                         if (verificationError.isEmpty())
                             verificationError = "FFprobe reported that the exported MP4 is invalid.";
                     } else {
+                        const double expectedDurationSeconds =
+                            static_cast<double>(totalDurationMs) / 1000.0;
                         succeeded = FfmpegExport::validateProbeOutput(
-                            verifier.readAllStandardOutput(), &verificationError);
+                            verifier.readAllStandardOutput(), &verificationError,
+                            expectedDurationSeconds);
                     }
                 }
             }
