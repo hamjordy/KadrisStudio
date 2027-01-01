@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QProcess>
 #include <QUuid>
+#include <QThread>
 #include <limits>
 #include <QtMath>
 
@@ -260,7 +261,22 @@ bool ExportQueueRunner::verifyAndInstall(QString *error)
         }
         return false;
     }
-    if (previousMoved) QFile::remove(backupPath);
+    if (previousMoved) {
+        // Windows scanners can briefly hold a renamed file after FFprobe exits.
+        // Retry cleanup so a committed export does not leave transient backups behind.
+        for (int attempt = 0; attempt < 10 && QFileInfo::exists(backupPath); ++attempt) {
+            if (QFile::remove(backupPath)) break;
+            QThread::msleep(25);
+        }
+        if (QFileInfo::exists(backupPath)) {
+            if (error) {
+                *error = QStringLiteral(
+                    "The new export was installed, but the previous export backup could not be removed: %1")
+                    .arg(QDir::toNativeSeparators(backupPath));
+            }
+            return false;
+        }
+    }
     return true;
 }
 
