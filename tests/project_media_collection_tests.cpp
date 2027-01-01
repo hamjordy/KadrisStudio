@@ -40,6 +40,14 @@ int main()
 
     const QString mediaFolder = temp.filePath("camera-folder");
     assert(QDir().mkpath(mediaFolder));
+    assert(ProjectMediaPaths::isSupportedMediaFile("recording.m4a"));
+    assert(ProjectMediaPaths::isSupportedMediaFile("voice.aiff"));
+    assert(ProjectMediaPaths::isSupportedMediaFile("voice.aif"));
+    assert(ProjectMediaPaths::isSupportedMediaFile("voice.wma"));
+    assert(ProjectMediaPaths::isSupportedMediaFile("voice.opus"));
+    assert(ProjectMediaPaths::isSupportedMediaFile("image.webp"));
+    assert(!ProjectMediaPaths::isSupportedMediaFile("notes.txt"));
+    assert(ProjectMediaPaths::isSupportedMediaFile("RECORDING.M4A"));
     assert(ProjectMediaPaths::isExistingRegularFile(sourceA));
     assert(!ProjectMediaPaths::isExistingRegularFile(mediaFolder));
     assert(!ProjectMediaPaths::isExistingRegularFile(temp.filePath("missing.mov")));
