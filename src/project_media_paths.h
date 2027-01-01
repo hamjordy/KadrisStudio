@@ -6,12 +6,26 @@
 #include <QStringList>
 
 namespace ProjectMediaPaths {
+inline const QStringList &supportedMediaExtensions()
+{
+    static const QStringList extensions{
+        "mp4", "mov", "mkv", "avi", "webm", "m4v",
+        "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "aif", "wma", "opus",
+        "png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"
+    };
+    return extensions;
+}
+
+inline bool isSupportedMediaFile(const QString &path)
+{
+    return supportedMediaExtensions().contains(QFileInfo(path).suffix().toLower());
+}
+
 inline bool isExistingRegularFile(const QString &path)
 {
     const QFileInfo info(path);
     return info.exists() && info.isFile();
 }
-
 
 inline QString normalizedPathKey(const QString &path)
 {
