@@ -15,6 +15,8 @@ int main()
     assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("intro.gif")));
     assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("INTRO.GIF")));
     assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("poster.webp")));
+    assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("voice.opus")));
+    assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("voice.aif")));
     assert(!ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("notes.txt")));
 
 
