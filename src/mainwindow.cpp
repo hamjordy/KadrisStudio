@@ -5458,7 +5458,8 @@ void MainWindow::relinkMissingMedia()
 {
     QStringList missingPaths;
     for (const QString &path : m_mediaPaths) {
-        if (!QFileInfo::exists(path))
+        // A directory at the old media path is not a usable media file.
+        if (!ProjectMediaPaths::isExistingRegularFile(path))
             missingPaths.append(path);
     }
     if (missingPaths.isEmpty()) {
