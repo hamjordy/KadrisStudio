@@ -9,7 +9,7 @@
 int ExportQueue::enqueue(const QString &label, const QString &outputPath,
                          const QJsonObject &settings)
 {
-    if (outputPath.trimmed().isEmpty()) return -1;
+    if (outputPath.trimmed().isEmpty() || QFileInfo(outputPath).isDir()) return -1;
     const QString normalizedOutput = QDir::cleanPath(
         QFileInfo(outputPath).absoluteFilePath());
     for (const Job &existing : m_jobs) {
@@ -212,7 +212,7 @@ bool ExportQueue::restore(const QJsonArray &data, QString *error)
                 && attemptsValue.toDouble() <= 2147483647.0
                 && qFloor(attemptsValue.toDouble()) == attemptsValue.toDouble()
             : true;
-        if (job.id.isEmpty() || ids.contains(job.id) || job.outputPath.trimmed().isEmpty()
+        if (job.id.isEmpty() || ids.contains(job.id) || job.outputPath.trimmed().isEmpty()\n            || QFileInfo(job.outputPath).isDir()
             || !attemptsValid
             || (!settingsValue.isUndefined() && !settingsValue.isObject())
             || (!statusValue.isUndefined() && !statusValue.isString())
