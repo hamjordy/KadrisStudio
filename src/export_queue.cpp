@@ -212,7 +212,8 @@ bool ExportQueue::restore(const QJsonArray &data, QString *error)
                 && attemptsValue.toDouble() <= 2147483647.0
                 && qFloor(attemptsValue.toDouble()) == attemptsValue.toDouble()
             : true;
-        if (job.id.isEmpty() || ids.contains(job.id) || job.outputPath.trimmed().isEmpty()\n            || QFileInfo(job.outputPath).isDir()
+        if (job.id.isEmpty() || ids.contains(job.id) || job.outputPath.trimmed().isEmpty()
+            || QFileInfo(job.outputPath).isDir()
             || !attemptsValid
             || (!settingsValue.isUndefined() && !settingsValue.isObject())
             || (!statusValue.isUndefined() && !statusValue.isString())
