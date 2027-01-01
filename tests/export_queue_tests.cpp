@@ -155,6 +155,19 @@ int main()
     assert(staleErrorQueue.jobs().first().status == ExportQueue::Status::Cancelled);
     assert(staleErrorQueue.jobs().first().error.isEmpty());
 
+    // Restoring a persisted job must reject a directory destination without
+    // replacing the queue that is already active in memory.
+    const QJsonObject directoryEntry{
+        {"id", "directory-output"}, {"label", "Invalid directory"},
+        {"outputPath", outputDirectory.path()}, {"status", "queued"}
+    };
+    ExportQueue guardedDirectoryRestore;
+    assert(guardedDirectoryRestore.enqueue("Keep existing", "keep-existing.mp4") == 0);
+    assert(!guardedDirectoryRestore.restore(QJsonArray{directoryEntry}, &error));
+    assert(!error.isEmpty());
+    assert(guardedDirectoryRestore.jobs().size() == 1);
+    assert(guardedDirectoryRestore.jobs().first().outputPath == QStringLiteral("keep-existing.mp4"));
+
     ExportQueue invalid;
     assert(!invalid.restore(QJsonArray{QJsonObject{{"id", "duplicate"}}}, &error));
     assert(!error.isEmpty());
