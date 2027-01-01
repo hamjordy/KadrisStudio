@@ -164,15 +164,12 @@ protected:
         }
 
         QStringList paths;
-        const QStringList supported{
-            "mp4", "mov", "mkv", "avi", "webm", "m4v", "mp3", "wav",
-            "aac", "flac", "ogg", "png", "jpg", "jpeg", "tif", "tiff", "bmp"
-        };
+
         for (const QUrl &url : event->mimeData()->urls()) {
             if (!url.isLocalFile()) continue;
             const QString path = url.toLocalFile();
             const QFileInfo info(path);
-            if (info.isFile() && supported.contains(info.suffix().toLower()))
+            if (info.isFile() && ProjectMediaPaths::isSupportedMediaFile(path))
                 paths.append(path);
         }
         if (paths.isEmpty()) {
@@ -5397,7 +5394,7 @@ void MainWindow::importMedia()
 {
     const QStringList selectedPaths = QFileDialog::getOpenFileNames(
         this, uiText("Import Media"), {},
-        "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.png *.jpg *.jpeg *.tif *.tiff *.bmp);;All Files (*.*)");
+        "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.m4a *.aiff *.aif *.wma *.opus *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp);;All Files (*.*)");
     if (selectedPaths.isEmpty()) return;
 
     const QStringList paths = ProjectMediaPaths::uniqueExistingRegularFiles(selectedPaths);
@@ -5426,7 +5423,7 @@ void MainWindow::relinkSelectedMedia()
     const QString oldPath = item->data(0, Qt::UserRole).toString();
     const QString selectedPath = QFileDialog::getOpenFileName(
         this, uiText("Relink Media"), QFileInfo(oldPath).absolutePath(),
-        "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.png *.jpg *.jpeg *.tif *.tiff *.bmp);;All Files (*.*)");
+        "Media Files (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mp3 *.wav *.aac *.flac *.ogg *.m4a *.aiff *.aif *.wma *.opus *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp);;All Files (*.*)");
     if (selectedPath.isEmpty()) return;
     if (!ProjectMediaPaths::isExistingRegularFile(selectedPath)) {
         QMessageBox::warning(this, uiText("Relink Media"),
