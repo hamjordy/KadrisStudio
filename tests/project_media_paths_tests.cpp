@@ -11,6 +11,13 @@ int main()
     QTemporaryDir temp;
     assert(temp.isValid());
 
+    // Media extension matching is case-insensitive and includes GIF stills.
+    assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("intro.gif")));
+    assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("INTRO.GIF")));
+    assert(ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("poster.webp")));
+    assert(!ProjectMediaPaths::isSupportedMediaFile(QStringLiteral("notes.txt")));
+
+
     // Build a portable project folder with media stored beside the project.
     const QString originalProjectDir = temp.filePath("OriginalProject");
     const QString originalMediaDir = originalProjectDir + "/Media";
