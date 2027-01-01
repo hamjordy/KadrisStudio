@@ -50,7 +50,7 @@ QPixmap ThumbnailCache::thumbnail(const QString &path)
     if (found != m_cache.constEnd()) return found.value();
 
     const QString suffix = info.suffix().toLower();
-    static const QStringList audio = {"mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "wma"};
+    static const QStringList audio = {"mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "aif", "wma", "opus"};
     m_cache.insert(path, QPixmap());
     if (audio.contains(suffix)) return {};
 
