@@ -11,7 +11,7 @@ inline const QStringList &supportedMediaExtensions()
     static const QStringList extensions{
         "mp4", "mov", "mkv", "avi", "webm", "m4v",
         "mp3", "wav", "aac", "flac", "ogg", "m4a", "aiff", "aif", "wma", "opus",
-        "png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"
+        "png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp", "gif"
     };
     return extensions;
 }
