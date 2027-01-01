@@ -1,6 +1,6 @@
 #include "export_queue.h"
 
-#include <cassert>
+#include <cassert>\n#include <QTemporaryDir>
 
 int main()
 {
@@ -14,7 +14,7 @@ int main()
         {"encodingPreset", "slow"}, {"audioBitrateKbps", 320},
         {"audioSampleRateHz", 48000}}) == 1);
     assert(queue.enqueue("Web", "web.mp4") == 2);
-    assert(queue.enqueue("Invalid", "") == -1);
+    assert(queue.enqueue("Invalid", "") == -1);\n    QTemporaryDir outputDirectory;\n    assert(outputDirectory.isValid());\n    assert(queue.enqueue("Folder is not an output file", outputDirectory.path()) == -1);
     // Do not allow two queued jobs to silently overwrite the same Windows destination.
     assert(queue.enqueue("Duplicate", "FULL-HD.mp4") == -1);
     assert(queue.enqueue("Same normalized path", "./full-hd.mp4") == -1);
