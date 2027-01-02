@@ -1665,8 +1665,11 @@ void MainWindow::buildInterface()
     colorHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(colorHeading);
     auto *brightnessSlider = new QSlider(Qt::Horizontal);
+    brightnessSlider->setObjectName("colorBrightnessSlider");
     auto *contrastSlider = new QSlider(Qt::Horizontal);
+    contrastSlider->setObjectName("colorContrastSlider");
     auto *saturationSlider = new QSlider(Qt::Horizontal);
+    saturationSlider->setObjectName("colorSaturationSlider");
     auto addMonitorSlider = [this, inspectorLayout, brightnessSlider, contrastSlider, saturationSlider](const QString &name,
             QSlider *slider, int minimum, int maximum, int initial) {
         auto *label = new QLabel(QString("%1: %2").arg(name).arg(initial));
@@ -1691,8 +1694,11 @@ void MainWindow::buildInterface()
     wheelsHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(wheelsHeading);
     auto *shadowWheel = new QSlider(Qt::Horizontal);
+    shadowWheel->setObjectName("colorShadowsSlider");
     auto *midtoneWheel = new QSlider(Qt::Horizontal);
+    midtoneWheel->setObjectName("colorMidtonesSlider");
     auto *highlightWheel = new QSlider(Qt::Horizontal);
+    highlightWheel->setObjectName("colorHighlightsSlider");
     auto addWheelSlider = [this, inspectorLayout, shadowWheel, midtoneWheel, highlightWheel](
             const QString &name, QSlider *slider) {
         auto *label = new QLabel(name + ": 0");
@@ -1718,8 +1724,11 @@ void MainWindow::buildInterface()
     curvesHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(curvesHeading);
     auto *redCurve = new QSlider(Qt::Horizontal);
+    redCurve->setObjectName("colorRedCurveSlider");
     auto *greenCurve = new QSlider(Qt::Horizontal);
+    greenCurve->setObjectName("colorGreenCurveSlider");
     auto *blueCurve = new QSlider(Qt::Horizontal);
+    blueCurve->setObjectName("colorBlueCurveSlider");
     m_clipColorSliders = {{brightnessSlider, contrastSlider, saturationSlider,
         shadowWheel, midtoneWheel, highlightWheel, redCurve, greenCurve, blueCurve}};
     for (QSlider *slider : m_clipColorSliders) {
@@ -1767,6 +1776,7 @@ void MainWindow::buildInterface()
     lookHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(lookHeading);
     auto *lookPresetCombo = new QComboBox();
+    lookPresetCombo->setObjectName("colorLookPreset");
     lookPresetCombo->setObjectName("creativeLookPreset");
     lookPresetCombo->addItems({"Custom", "Warm Cinematic", "Cool Cinematic",
                                "High Contrast", "Monochrome"});
@@ -1842,6 +1852,7 @@ void MainWindow::buildInterface()
     effectSearch->setClearButtonEnabled(true);
     inspectorLayout->addWidget(effectSearch);
     auto *effectBrowser = new QListWidget();
+    effectBrowser->setObjectName("effectsBrowser");
     effectBrowser->setObjectName("effectsBrowser");
     effectBrowser->setMaximumHeight(150);
     effectBrowser->setSelectionMode(QAbstractItemView::SingleSelection);
