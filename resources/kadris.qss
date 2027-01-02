@@ -1163,3 +1163,60 @@ QDockWidget#inspectorDock QScrollBar::add-line:vertical,
 QDockWidget#inspectorDock QScrollBar::sub-line:vertical {
     height: 0;
 }
+
+/* Color workspace: tonal controls grouped into a restrained grading console. */
+QDockWidget#colorDock QWidget {
+    background: #111820;
+}
+QDockWidget#colorDock QLabel#sectionTitle {
+    color: #d9c5f3;
+    background: #1b202b;
+    border-left: 3px solid #8956c7;
+    border-bottom: 1px solid #354252;
+    padding: 7px 9px;
+    margin-top: 5px;
+    font-size: 8pt;
+    font-weight: 800;
+}
+QDockWidget#colorDock QLabel#mutedLabel {
+    color: #aab6c4;
+    padding: 2px 2px;
+}
+QDockWidget#colorDock QSlider::groove:horizontal {
+    height: 5px;
+    border: 1px solid #303b49;
+    border-radius: 2px;
+    background: #0b1118;
+}
+QDockWidget#colorDock QSlider::sub-page:horizontal {
+    background: #8956c7;
+    border-radius: 2px;
+}
+QDockWidget#colorDock QSlider::add-page:horizontal {
+    background: #26313e;
+    border-radius: 2px;
+}
+QDockWidget#colorDock QSlider::handle:horizontal {
+    width: 12px;
+    margin: -5px 0;
+    border: 1px solid #d5bafa;
+    border-radius: 3px;
+    background: #8956c7;
+}
+QDockWidget#colorDock QSlider::handle:horizontal:hover {
+    background: #a77be8;
+    border-color: #ffffff;
+}
+QDockWidget#colorDock QComboBox#colorLookPreset {
+    min-height: 29px;
+    padding: 6px 9px;
+    background: #30243f;
+    border: 1px solid #76529e;
+    border-radius: 5px;
+    color: #f1eafb;
+    font-weight: 700;
+}
+QDockWidget#colorDock QComboBox#colorLookPreset:hover {
+    background: #493265;
+    border-color: #b58bea;
+}
