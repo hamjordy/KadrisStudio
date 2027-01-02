@@ -58,6 +58,21 @@ QComboBox QAbstractItemView {
     selection-background-color: #56358a;
     outline: none;
 }
+
+QComboBox QAbstractItemView::item {
+    min-height: 24px;
+    padding: 6px 10px;
+    border-radius: 3px;
+    color: #cbd5df;
+}
+QComboBox QAbstractItemView::item:hover {
+    background: #30243f;
+    color: #ffffff;
+}
+QComboBox QAbstractItemView::item:selected {
+    background: #493265;
+    color: #ffffff;
+}
 QTabWidget::pane {
     background: #111820;
     border: 1px solid #293541;
