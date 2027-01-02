@@ -1847,7 +1847,7 @@ void MainWindow::buildInterface()
     effectsHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(effectsHeading);
     auto *effectSearch = new QLineEdit();
-    effectSearch->setObjectName("inspectorEffectSearch");
+    effectSearch->setObjectName("effectsSearchField");
     effectSearch->setPlaceholderText("Search effects...");
     effectSearch->setClearButtonEnabled(true);
     inspectorLayout->addWidget(effectSearch);
@@ -1865,7 +1865,7 @@ void MainWindow::buildInterface()
     appliedEffectsHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(appliedEffectsHeading);
     m_appliedEffectsList = new QListWidget();
-    m_appliedEffectsList->setObjectName("appliedEffectsList");
+    m_appliedEffectsList->setObjectName("effectsAppliedList");
     m_appliedEffectsList->setMaximumHeight(120);
     m_appliedEffectsList->setToolTip("Toggle an effect on or off for the selected clip.");
     for (const QString &effectName : {QStringLiteral("Blur"),
@@ -1888,8 +1888,11 @@ void MainWindow::buildInterface()
                     !effectBrowser->item(i)->text().contains(query, Qt::CaseInsensitive));
         });
     auto *blurSlider = new QSlider(Qt::Horizontal);
+    blurSlider->setObjectName("effectBlurSlider");
     auto *sharpenSlider = new QSlider(Qt::Horizontal);
+    sharpenSlider->setObjectName("effectSharpenSlider");
     auto *vignetteSlider = new QSlider(Qt::Horizontal);
+    vignetteSlider->setObjectName("effectVignetteSlider");
     m_imageEffectSliders = {{blurSlider, sharpenSlider, vignetteSlider}};
     auto addImageEffectSlider = [this, inspectorLayout, blurSlider, sharpenSlider, vignetteSlider](
             const QString &name, QSlider *slider) {
