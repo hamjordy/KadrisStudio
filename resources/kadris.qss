@@ -557,3 +557,30 @@ QAbstractItemView:focus {
     border: 1px solid #8956c7;
 }
 
+
+/* Refined panel tabs: clearer active workspace and more deliberate spacing. */
+QTabWidget::pane {
+    border: 1px solid #303947;
+    background: #111820;
+}
+QTabBar::tab {
+    min-height: 24px;
+    padding: 7px 15px;
+    margin-right: 3px;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom: 2px solid transparent;
+}
+QTabBar::tab:selected {
+    background: #30243f;
+    color: #ffffff;
+    border: 1px solid #594274;
+    border-bottom: 2px solid #b58bea;
+}
+QTabBar::tab:hover:!selected {
+    background: #252033;
+    border-color: #514064;
+}
+QTabBar::tab:!selected {
+    margin-top: 2px;
+}
