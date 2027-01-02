@@ -8,7 +8,7 @@
 #include <QStringList>
 #include <QVector>
 
-#include <algorithm>
+#include <algorithm>\n#include <limits>
 
 // SubRip import. All cues are rendered into one transparent video, so any
 // number of them stays a single timeline clip and a single export input.
@@ -28,9 +28,20 @@ inline QVector<Cue> parseSrt(QString content)
         R"((\d+):(\d\d):(\d\d)[,.](\d{3})\s*-->\s*(\d+):(\d\d):(\d\d)[,.](\d{3}))"));
     static const QRegularExpression blankLine(QStringLiteral(R"(\n\s*\n)"));
     static const QRegularExpression tags(QStringLiteral(R"(</?(?:[ibu]|font)[^>]*>|\{\\[^}]*\})"));
-    const auto milliseconds = [](const QRegularExpressionMatch &match, int first) {
-        return ((match.captured(first).toLongLong() * 60 + match.captured(first + 1).toLongLong()) * 60
-                + match.captured(first + 2).toLongLong()) * 1000 + match.captured(first + 3).toLongLong();
+    const auto milliseconds = [](const QRegularExpressionMatch &match, int first) -> qint64 {
+        bool hoursOk = false, minutesOk = false, secondsOk = false, millisOk = false;
+        const quint64 hours = match.captured(first).toULongLong(&hoursOk);
+        const quint64 minutes = match.captured(first + 1).toULongLong(&minutesOk);
+        const quint64 seconds = match.captured(first + 2).toULongLong(&secondsOk);
+        const quint64 millis = match.captured(first + 3).toULongLong(&millisOk);
+        constexpr quint64 limit = static_cast<quint64>(std::numeric_limits<qint64>::max());
+        if (!hoursOk || !minutesOk || !secondsOk || !millisOk
+            || minutes > 59 || seconds > 59 || millis > 999
+            || hours > (limit / 1000 - 3599999) / 3600000)
+            return -1;
+        const quint64 totalSeconds = hours * 3600 + minutes * 60 + seconds;
+        if (totalSeconds > (limit - millis) / 1000) return -1;
+        return static_cast<qint64>(totalSeconds * 1000 + millis);
     };
 
     QVector<Cue> cues;
@@ -40,9 +51,10 @@ inline QVector<Cue> parseSrt(QString content)
         if (!match.hasMatch()) continue;
         const int textStart = block.indexOf('\n', match.capturedEnd());
         if (textStart < 0) continue;
-        Cue cue{milliseconds(match, 1), milliseconds(match, 5),
-                block.mid(textStart + 1).remove(tags).trimmed()};
-        if (cue.endMs > cue.startMs && !cue.text.isEmpty()) cues.append(cue);
+        const qint64 startMs = milliseconds(match, 1);
+        const qint64 endMs = milliseconds(match, 5);
+        Cue cue{startMs, endMs, block.mid(textStart + 1).remove(tags).trimmed()};
+        if (startMs >= 0 && endMs > startMs && !cue.text.isEmpty()) cues.append(cue);
     }
     std::stable_sort(cues.begin(), cues.end(),
         [](const Cue &a, const Cue &b) { return a.startMs < b.startMs; });
