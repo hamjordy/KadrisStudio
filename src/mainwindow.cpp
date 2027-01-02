@@ -3099,6 +3099,7 @@ void MainWindow::buildInterface()
     connect(titleAction, &QAction::triggered, this, &MainWindow::createTitle);
     addAction(titleAction);
     auto *titleButton = new QToolButton(timelinePanel);
+    titleButton->setObjectName("timelineTitleButton");
     titleButton->setDefaultAction(titleAction);
     timelineTools->addSpacing(12);
     timelineTools->addWidget(titleButton);
@@ -3111,7 +3112,9 @@ void MainWindow::buildInterface()
     timelineTools->addWidget(splitButton);
     timelineTools->addWidget(deleteButton);
     timelineTools->addSpacing(12);
-    timelineTools->addWidget(new QLabel("ZOOM"));
+    auto *zoomLabel = new QLabel("ZOOM", timelinePanel);
+    zoomLabel->setObjectName("timelineZoomLabel");
+    timelineTools->addWidget(zoomLabel);
     timelineTools->addWidget(zoomOutButton);
     timelineTools->addWidget(zoomResetButton);
     timelineTools->addWidget(zoomInButton);
