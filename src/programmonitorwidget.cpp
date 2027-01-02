@@ -369,7 +369,7 @@ void ProgramMonitorWidget::paintEvent(QPaintEvent *event)
             if (frame.isNull()) {
                 painter.setPen(QColor("#aeb7c6"));
                 painter.drawText(tile, Qt::AlignCenter,
-                    QString("CAMERA %1\\nWaiting for video").arg(angle + 1));
+                    QString("CAMERA %1\nWaiting for video").arg(angle + 1));
             }
             painter.fillRect(QRectF(tile.left(), tile.bottom() - 26,
                 tile.width(), 26), QColor(8, 11, 18, 220));
