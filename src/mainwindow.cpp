@@ -2862,6 +2862,7 @@ void MainWindow::buildInterface()
         gainLabel->setAlignment(Qt::AlignCenter);
 
         auto *fader = new QSlider(Qt::Vertical, strip);
+        fader->setObjectName("audioTrackFader");
         fader->setRange(0, 100);
         fader->setValue(100);
         fader->setTickPosition(QSlider::TicksBothSides);
@@ -2957,6 +2958,7 @@ void MainWindow::buildInterface()
     masterGainLabel->setObjectName("timecodeLabel");
     masterGainLabel->setAlignment(Qt::AlignCenter);
     m_masterVolumeSlider = new QSlider(Qt::Vertical, masterStrip);
+    m_masterVolumeSlider->setObjectName("masterVolumeFader");
     m_masterVolumeSlider->setRange(0, 100);
     m_masterVolumeSlider->setValue(100);
     m_masterVolumeSlider->setTickPosition(QSlider::TicksBothSides);
