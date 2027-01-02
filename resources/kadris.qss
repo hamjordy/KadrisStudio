@@ -552,16 +552,34 @@ QHeaderView::section:vertical {
     padding: 5px 7px;
 }
 QProgressBar {
-    background: #202936;
+    background: #0d141c;
     color: #f1eafb;
-    border: 1px solid #34404e;
+    border: 1px solid #3a4655;
     border-radius: 4px;
     text-align: center;
-    min-height: 12px;
+    min-height: 14px;
+    padding: 1px;
+    font-size: 8pt;
+    font-weight: 700;
 }
 QProgressBar::chunk {
-    background: #8956c7;
-    border-radius: 3px;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #a477e2, stop:1 #7046aa);
+    border: 1px solid #b58bea;
+    border-radius: 2px;
+    margin: 0;
+}
+
+/* Status bar messages stay readable without competing with the workspace. */
+QStatusBar QLabel {
+    color: #aeb9c6;
+    padding: 2px 5px;
+}
+QStatusBar QProgressBar {
+    min-width: 130px;
+    max-width: 220px;
+    min-height: 10px;
+    margin: 2px 6px;
 }
 QDockWidget::title {
     min-height: 23px;
