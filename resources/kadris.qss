@@ -1315,3 +1315,56 @@ QDockWidget#effectsDock QPushButton#inspectorPrimaryButton:hover {
     background: #65419b;
     border-color: #c6a5f5;
 }
+
+/* Export workflow dialogs: keep profile and render choices in the editor theme. */
+QInputDialog {
+    background: #111820;
+    color: #dce3ec;
+}
+QInputDialog QLabel {
+    color: #c5cfdb;
+    font-size: 9pt;
+    padding: 3px 1px;
+}
+QInputDialog QComboBox,
+QInputDialog QLineEdit,
+QInputDialog QSpinBox,
+QInputDialog QDoubleSpinBox {
+    min-height: 28px;
+    padding: 5px 9px;
+    background: #0b1118;
+    border: 1px solid #354252;
+    border-radius: 5px;
+    color: #e2e8f0;
+    selection-background-color: #65419b;
+}
+QInputDialog QComboBox:focus,
+QInputDialog QLineEdit:focus,
+QInputDialog QSpinBox:focus,
+QInputDialog QDoubleSpinBox:focus {
+    border-color: #9b6bdf;
+    background: #151c27;
+}
+QInputDialog QPushButton {
+    min-width: 76px;
+    min-height: 28px;
+    padding: 5px 12px;
+    background: #202a36;
+    border: 1px solid #3b4858;
+    border-radius: 5px;
+    color: #dce3ec;
+    font-weight: 600;
+}
+QInputDialog QPushButton:hover {
+    background: #303b4b;
+    border-color: #7d62a6;
+}
+QInputDialog QPushButton:default {
+    background: #493265;
+    border-color: #8956c7;
+    color: #ffffff;
+}
+QInputDialog QPushButton:default:hover {
+    background: #65419b;
+    border-color: #c6a5f5;
+}
