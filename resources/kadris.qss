@@ -657,3 +657,31 @@ QLabel#timecodeLabel {
     border: 1px solid #293541;
     border-radius: 3px;
 }
+
+
+/* Source Monitor edit points: compact, clearly grouped IN / OUT / CLR / ADD actions. */
+QToolButton#sourceMarkButton {
+    background: #1b202b;
+    color: #d8c6f2;
+    border: 1px solid #49365f;
+    border-radius: 4px;
+    min-width: 34px;
+    min-height: 20px;
+    padding: 3px 8px;
+    font-size: 8pt;
+    font-weight: 700;
+}
+QToolButton#sourceMarkButton:hover {
+    background: #30243f;
+    border-color: #9b6bdf;
+    color: #ffffff;
+}
+QToolButton#sourceMarkButton:pressed {
+    background: #56358a;
+    border-color: #c6a5f5;
+}
+QToolButton#sourceMarkButton:disabled {
+    background: #171e26;
+    color: #687582;
+    border-color: #293541;
+}
