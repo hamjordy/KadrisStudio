@@ -2086,3 +2086,36 @@ QToolBar QToolButton:disabled {
     border-color: #293541;
     color: #687582;
 }
+
+
+/* Dock title controls: make close/float actions discoverable without noise. */
+QDockWidget::title {
+    padding: 8px 10px;
+    spacing: 6px;
+}
+QDockWidget::close-button,
+QDockWidget::float-button {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 3px;
+}
+QDockWidget::close-button:hover,
+QDockWidget::float-button:hover {
+    background: #35264d;
+    border-color: #76529e;
+}
+QDockWidget::close-button:pressed,
+QDockWidget::float-button:pressed {
+    background: #493265;
+    border-color: #b58bea;
+}
+QDockWidget::close-button:disabled,
+QDockWidget::float-button:disabled {
+    background: transparent;
+    border-color: transparent;
+}
+QDockWidget::title:!active {
+    color: #a4afbd;
+    background: #171f28;
+}
