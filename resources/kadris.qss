@@ -2054,3 +2054,35 @@ QMenu::item:checked {
 QMenu::icon {
     padding-left: 5px;
 }
+
+
+/* Toolbars: give grouped commands a quiet, consistent visual rhythm. */
+QToolBar {
+    spacing: 7px;
+}
+QToolBar::separator {
+    width: 1px;
+    margin: 4px 5px;
+    background: #394553;
+}
+QToolBar::handle {
+    background: #465363;
+    border: 1px solid #566174;
+    border-radius: 2px;
+    width: 5px;
+    margin: 4px 3px;
+}
+QToolBar::handle:hover {
+    background: #8956c7;
+    border-color: #b58bea;
+}
+QToolBar QToolButton:checked {
+    background: #493265;
+    border-color: #9b6bdf;
+    color: #ffffff;
+}
+QToolBar QToolButton:disabled {
+    background: #171e26;
+    border-color: #293541;
+    color: #687582;
+}
