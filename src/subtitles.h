@@ -113,6 +113,9 @@ inline QString writeConcatList(const QVector<Cue> &cues, const QString &folder)
 inline QStringList encodeArguments(const QString &listPath, int fpsNumerator, int fpsDenominator,
                                    qint64 durationMs, const QString &outputPath)
 {
+    if (listPath.trimmed().isEmpty() || outputPath.trimmed().isEmpty()
+        || fpsNumerator <= 0 || fpsDenominator <= 0 || durationMs <= 0)
+        return {};
     return {"-v", "error", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", listPath,
             "-vf", QString("fps=%1/%2,format=argb").arg(fpsNumerator).arg(fpsDenominator),
             "-t", QString::number(durationMs / 1000.0, 'f', 3), "-c:v", "qtrle", outputPath};
