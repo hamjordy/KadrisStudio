@@ -1964,3 +1964,20 @@ QTreeWidget#mediaLibraryTree QHeaderView::section:first {
 QTreeWidget#mediaLibraryTree QHeaderView::section:last {
     border-right: none;
 }
+
+
+/* Media Library interaction details: keep selection legible when focus moves. */
+QTreeWidget#mediaLibraryTree::item:selected:!active {
+    background: #30243f;
+    color: #e8def4;
+    border-bottom: 1px solid #59416f;
+}
+QTreeWidget#mediaLibraryTree::item:focus {
+    outline: none;
+    border-left: 2px solid #b58bea;
+}
+QTreeWidget#mediaLibraryTree QHeaderView::section:pressed {
+    background: #493265;
+    color: #ffffff;
+    border-bottom: 2px solid #b58bea;
+}
