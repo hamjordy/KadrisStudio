@@ -1849,3 +1849,26 @@ QDialog#welcomeDialog QPushButton#welcomeRecentAction:disabled {
     border-color: #303946;
     color: #687482;
 }
+
+
+/* Table rows: clearer scan lines and a restrained hover/selection hierarchy. */
+QTableWidget::item,
+QTableView::item {
+    padding: 6px 8px;
+    border-bottom: 1px solid #202936;
+}
+QTableWidget::item:alternate,
+QTableView::item:alternate {
+    background: #141c26;
+}
+QTableWidget::item:hover:!selected,
+QTableView::item:hover:!selected {
+    background: #252033;
+    color: #f0e7fb;
+}
+QTableWidget::item:selected,
+QTableView::item:selected {
+    background: #493265;
+    color: #ffffff;
+    border-bottom: 1px solid #76529e;
+}
