@@ -1477,3 +1477,39 @@ QTabBar::tab:hover:!selected {
     background: #222631;
     color: #e4d7f7;
 }
+
+
+/* Timeline toolbar finishing: give title and zoom controls a deliberate hierarchy. */
+QDockWidget#timelineDock QToolButton#timelineTitleButton {
+    min-width: 34px;
+    min-height: 27px;
+    padding: 4px 9px;
+    background: #282033;
+    border: 1px solid #59416f;
+    border-radius: 4px;
+    color: #e6d5fa;
+    font-weight: 700;
+}
+QDockWidget#timelineDock QToolButton#timelineTitleButton:hover {
+    background: #493265;
+    border-color: #b58bea;
+    color: #ffffff;
+}
+QDockWidget#timelineDock QLabel#timelineZoomLabel {
+    padding: 0 3px;
+    color: #8996a6;
+    font-size: 8pt;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+QDockWidget#timelineDock QLabel#mutedLabel {
+    color: #8996a6;
+    font-size: 8pt;
+    padding-left: 5px;
+}
+QDockWidget#timelineDock QToolButton#timelineToolButton:focus,
+QDockWidget#timelineDock QToolButton#timelineTitleButton:focus,
+QDockWidget#timelineDock QPushButton#timelineZoomButton:focus,
+QDockWidget#timelineDock QPushButton#timelineZoomResetButton:focus {
+    border: 1px solid #c6a5f5;
+}
