@@ -1453,6 +1453,7 @@ void MainWindow::buildInterface()
             statusBar()->showMessage(
                 uiText("Imported %1 media item(s) by drag and drop").arg(imported), 5000);
     });
+    m_mediaList->setObjectName("mediaLibraryTree");
     m_mediaList->setHeaderLabels({"Name", "Format", "Modified"});
     m_mediaList->setRootIsDecorated(false);
     m_mediaList->setIconSize(QSize(48, 27));
