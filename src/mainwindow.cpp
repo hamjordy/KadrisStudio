@@ -1279,6 +1279,14 @@ void MainWindow::buildInterface()
             statusBar()->showMessage("Load a media source first", 3000);
             return;
         }
+        if (m_sourceRange.isMarked() && m_sourceRangePath == path
+            && m_player->source() == QUrl::fromLocalFile(path)
+            && m_sourceRange.lengthMs(m_player->duration()) <= 0) {
+            statusBar()->showMessage(
+                "The marked source range is empty. Set a valid IN and OUT range before adding it.",
+                4000);
+            return;
+        }
         if (m_sequencePlaying) stopSequencePlayback(false);
         addSourceToTimeline(path);
         m_projectDirty = true;
