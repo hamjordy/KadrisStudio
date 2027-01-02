@@ -1981,3 +1981,19 @@ QTreeWidget#mediaLibraryTree QHeaderView::section:pressed {
     color: #ffffff;
     border-bottom: 2px solid #b58bea;
 }
+
+
+/* Dock/workspace tabs: clarify keyboard focus and disabled tab contrast. */
+QTabBar::tab:focus {
+    outline: none;
+    border-bottom: 2px solid #c6a5f5;
+    color: #f4eaff;
+}
+QTabBar::tab:disabled {
+    background: #141920;
+    color: #65717e;
+    border-right-color: #222b35;
+}
+QTabBar::tab:selected:!disabled {
+    padding-bottom: 7px;
+}
