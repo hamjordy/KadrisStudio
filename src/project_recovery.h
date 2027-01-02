@@ -15,6 +15,19 @@ inline bool copyFileAtomically(const QString &sourcePath,
                                const QString &destinationPath,
                                QString *error = nullptr)
 {
+    const QFileInfo sourceInfo(sourcePath);
+    if (!sourceInfo.exists() || !sourceInfo.isFile()) {
+        if (error) *error = QStringLiteral("Backup source is missing or is not a regular file.");
+        return false;
+    }
+    const QString sourceCanonical = sourceInfo.canonicalFilePath();
+    const QFileInfo destinationInfo(destinationPath);
+    if (!sourceCanonical.isEmpty() && destinationInfo.exists()
+        && sourceCanonical == destinationInfo.canonicalFilePath()) {
+        if (error) *error = QStringLiteral("Backup source and destination must be different files.");
+        return false;
+    }
+
     QFile source(sourcePath);
     if (!source.open(QIODevice::ReadOnly)) {
         if (error) *error = source.errorString();
