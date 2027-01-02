@@ -1376,7 +1376,9 @@ void MainWindow::buildInterface()
     mediaLayout->setSpacing(10);
     auto *buttons = new QHBoxLayout();
     auto *importButton = new QPushButton("Import");
+    importButton->setObjectName("mediaImportButton");
     auto *addButton = new QPushButton("Add");
+    addButton->setObjectName("mediaAddButton");
     addButton->setToolTip("Add the selected media item to the timeline");
     connect(importButton, &QPushButton::clicked, this, &MainWindow::importMedia);
     connect(addButton, &QPushButton::clicked, this, &MainWindow::addSelectedMediaToTimeline);
@@ -1385,6 +1387,7 @@ void MainWindow::buildInterface()
     mediaLayout->addLayout(buttons);
 
     auto *mediaSearch = new QLineEdit(mediaPanel);
+    mediaSearch->setObjectName("mediaSearch");
     mediaSearch->setPlaceholderText("Search media by name, format, or path...");
     mediaSearch->setClearButtonEnabled(true);
     mediaSearch->setToolTip("Filter the Media panel without removing items from the project.");
@@ -1392,14 +1395,17 @@ void MainWindow::buildInterface()
 
     auto *mediaControls = new QVBoxLayout();
     auto *typeFilter = new QComboBox(mediaPanel);
+    typeFilter->setObjectName("mediaTypeFilter");
     typeFilter->addItems({"All media", "Video", "Audio", "Images", "Favorites", "Color labeled", "Missing media"});
     typeFilter->setToolTip("Filter by media type, favorites, color labels, or missing source files.");
     auto *sortOrder = new QComboBox(mediaPanel);
+    sortOrder->setObjectName("mediaSortOrder");
     sortOrder->addItems({"Name (A–Z)", "Type", "Date modified (newest)"});
     sortOrder->setToolTip("Sort the Media Library.");
     mediaControls->addWidget(typeFilter);
     mediaControls->addWidget(sortOrder);
     auto *importFolderButton = new QPushButton("Add Folder…", mediaPanel);
+    importFolderButton->setObjectName("mediaFolderButton");
     importFolderButton->setToolTip("Recursively import supported media from a folder");
     mediaControls->addWidget(importFolderButton);
     connect(importFolderButton, &QPushButton::clicked, this, [this]() {
