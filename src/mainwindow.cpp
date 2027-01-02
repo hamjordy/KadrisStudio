@@ -1251,6 +1251,17 @@ void MainWindow::buildInterface()
             statusBar()->showMessage("Load a video or audio source before marking", 3000);
             return;
         }
+        const QString sourcePath = m_player->source().toLocalFile();
+        if (sourcePath.isEmpty()) {
+            statusBar()->showMessage("Load a local media source before marking", 3000);
+            return;
+        }
+        // In/out marks belong to one source clip only. Never combine marks
+        // from two different files that happen to be open in the Source Monitor.
+        if (m_sourceRangePath != sourcePath) {
+            m_sourceRange = SourceRange{};
+            m_sourceRangePath = sourcePath;
+        }
         if (isIn) m_sourceRange.markIn(m_player->position());
         else m_sourceRange.markOut(m_player->position());
         updateSourceRangeLabel();
@@ -1259,6 +1270,7 @@ void MainWindow::buildInterface()
     addMarkButton("OUT", "O", "End of the part to use", [mark]() { mark(false); });
     addMarkButton("CLR", "Ctrl+Shift+X", "Remove the in and out marks", [this]() {
         m_sourceRange = SourceRange{};
+        m_sourceRangePath.clear();
         updateSourceRangeLabel();
     });
     addMarkButton("ADD", ",", "Append the source to the timeline", [this]() {
