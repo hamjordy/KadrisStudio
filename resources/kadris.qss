@@ -1872,3 +1872,44 @@ QTableView::item:selected {
     color: #ffffff;
     border-bottom: 1px solid #76529e;
 }
+
+
+/* Media Library: give asset rows a compact, thumbnail-friendly rhythm. */
+QTreeWidget#mediaLibraryTree {
+    background: #0c121a;
+    alternate-background-color: #121b26;
+    border: 1px solid #303b49;
+    border-radius: 5px;
+    padding: 3px;
+    outline: none;
+}
+QTreeWidget#mediaLibraryTree::item {
+    min-height: 34px;
+    padding: 4px 7px;
+    border-bottom: 1px solid #202936;
+    color: #dce3ec;
+}
+QTreeWidget#mediaLibraryTree::item:hover:!selected {
+    background: #222033;
+    color: #f0e7fb;
+}
+QTreeWidget#mediaLibraryTree::item:selected {
+    background: #493265;
+    color: #ffffff;
+    border-bottom: 1px solid #8e68b8;
+}
+QTreeWidget#mediaLibraryTree:focus {
+    border: 1px solid #76529e;
+}
+QTreeWidget#mediaLibraryTree QHeaderView::section {
+    background: #202633;
+    color: #c5b3dc;
+    border-right: 1px solid #34303f;
+    border-bottom: 1px solid #493265;
+    padding: 7px 9px;
+    font-weight: 700;
+}
+QTreeWidget#mediaLibraryTree QHeaderView::section:hover {
+    background: #30243f;
+    color: #ffffff;
+}
