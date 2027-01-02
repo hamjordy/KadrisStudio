@@ -11,7 +11,30 @@ QDockWidget { color: #e9f0f3; }
 QDockWidget::title { background: #1a232d; border-bottom: 1px solid #303d49; padding: 8px 10px; font-weight: 600; }
 QTreeWidget { background: #111820; alternate-background-color: #151e27; border: 1px solid #293541; outline: none; selection-background-color: #56358a; }
 QTreeWidget::item { padding: 5px 3px; }
-QHeaderView::section { background: #202a34; color: #b7c4ce; border: none; border-right: 1px solid #34414d; padding: 6px; font-weight: 600; }
+QHeaderView::section {
+    background: #1b2530;
+    color: #b9c5d1;
+    border: none;
+    border-right: 1px solid #34414d;
+    border-bottom: 1px solid #34414d;
+    padding: 7px 9px;
+    font-weight: 700;
+}
+QHeaderView::section:hover {
+    background: #292338;
+    color: #f0e7fb;
+    border-bottom: 2px solid #76529e;
+}
+QHeaderView::section:pressed {
+    background: #493265;
+    color: #ffffff;
+}
+QTableCornerButton::section {
+    background: #1b2530;
+    border: none;
+    border-right: 1px solid #34414d;
+    border-bottom: 1px solid #34414d;
+}
 QPushButton { background: #202b35; border: 1px solid #3a4855; border-radius: 4px; padding: 7px 12px; }
 QPushButton:hover, QToolButton:hover { background: #2a3a45; border-color: #9b6bdf; }
 QPushButton:checked { background: #56358a; border-color: #a77be8; color: #ffffff; }
