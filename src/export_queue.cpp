@@ -69,7 +69,7 @@ int ExportQueue::retryFailed()
 
     int retried = 0;
     for (Job &job : m_jobs) {
-        if (job.status != Status::Failed) continue;
+        if (job.status != Status::Failed || QFileInfo(job.outputPath).isDir()) continue;
         const QString destination = QDir::cleanPath(
             QFileInfo(job.outputPath).absoluteFilePath()).toCaseFolded();
         if (reservedDestinations.contains(destination)) continue;
@@ -86,6 +86,7 @@ bool ExportQueue::retryFailed(int index)
     if (index < 0 || index >= m_jobs.size()
         || m_jobs[index].status != Status::Failed)
         return false;
+    if (QFileInfo(m_jobs[index].outputPath).isDir()) return false;
     const QString destination = QDir::cleanPath(
         QFileInfo(m_jobs[index].outputPath).absoluteFilePath());
     for (int i = 0; i < m_jobs.size(); ++i) {
