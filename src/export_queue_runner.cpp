@@ -262,11 +262,16 @@ bool ExportQueueRunner::verifyAndInstall(QString *error)
         return false;
     }
     if (previousMoved) {
-        // Windows scanners can briefly hold a renamed file after FFprobe exits.
-        // Retry cleanup so a committed export does not leave transient backups behind.
-        for (int attempt = 0; attempt < 10 && QFileInfo::exists(backupPath); ++attempt) {
+        // Windows scanners and media indexers can briefly hold a renamed file
+        // after FFprobe exits. Allow a longer bounded cleanup window so a
+        // successful export does not leave its previous-version backup behind.
+        constexpr int cleanupAttempts = 40;
+        constexpr unsigned long cleanupDelayMs = 50;
+        for (int attempt = 0;
+             attempt < cleanupAttempts && QFileInfo::exists(backupPath);
+             ++attempt) {
             if (QFile::remove(backupPath)) break;
-            QThread::msleep(25);
+            QThread::msleep(cleanupDelayMs);
         }
         if (QFileInfo::exists(backupPath)) {
             if (error) {
