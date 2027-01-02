@@ -3600,6 +3600,14 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
         p.drawRoundedRect(bounds, 4, 4);
         p.fillRect(QRect(bounds.left() + 2, bounds.top() + 3, 3,
                          bounds.height() - 6), outline);
+        if (selected && bounds.width() > 10) {
+            // A slim inner highlight makes the active clip easy to spot without
+            // obscuring its thumbnail, filename, waveform, or keyframe lanes.
+            p.setPen(Qt::NoPen);
+            p.setBrush(audio ? QColor("#ffe0a0") : QColor("#eadcff"));
+            p.drawRoundedRect(QRect(bounds.left() + 5, bounds.top() + 2,
+                                    bounds.width() - 10, 2), 1, 1);
+        }
 
         const QString name = clip.nestedSequence
             ? QString("[%1] %2 (%3 %4)").arg(timelineText("NEST"), clip.nestedName,
