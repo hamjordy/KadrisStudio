@@ -1420,3 +1420,60 @@ QToolButton:disabled {
     color: #687582;
     background: transparent;
 }
+
+
+/* Dock chrome: clearer panel boundaries and unobtrusive dock controls. */
+QDockWidget {
+    titlebar-close-icon: none;
+    titlebar-normal-icon: none;
+    border: 1px solid #293541;
+}
+QDockWidget::title {
+    background: #1b2029;
+    color: #d9dce5;
+    border-bottom: 1px solid #34303f;
+    padding: 8px 11px;
+    text-align: left;
+    font-weight: 700;
+}
+QDockWidget::close-button,
+QDockWidget::float-button {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 2px;
+}
+QDockWidget::close-button:hover,
+QDockWidget::float-button:hover {
+    background: #35264d;
+    border-color: #8956c7;
+}
+QDockWidget::close-button:pressed,
+QDockWidget::float-button:pressed {
+    background: #493265;
+}
+QMainWindow::separator {
+    background: #252b35;
+    width: 4px;
+    height: 4px;
+}
+QMainWindow::separator:hover {
+    background: #8956c7;
+}
+QTabBar::tab {
+    padding: 8px 15px;
+    min-height: 23px;
+    background: #171b23;
+    color: #aab4c1;
+    border: 0;
+    border-right: 1px solid #2a2e39;
+}
+QTabBar::tab:selected {
+    background: #282033;
+    color: #f3eaff;
+    border-bottom: 2px solid #a477e2;
+}
+QTabBar::tab:hover:!selected {
+    background: #222631;
+    color: #e4d7f7;
+}
