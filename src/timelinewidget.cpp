@@ -3540,11 +3540,17 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
             p.drawLine(kTrackLabelWidth, y + kTrackHeight - 1,
                        width() - 8, y + kTrackHeight - 1);
         }
-        p.setPen(track < 3 ? QColor("#c1ccd5") : QColor("#a2b3bf"));
+        const QColor trackNameColor = track < 3
+            ? (activeTrack ? QColor("#e3d1ff") : QColor("#b8a2d4"))
+            : (activeTrack ? QColor("#f0d39a") : QColor("#c4ad7e"));
+        p.setPen(trackNameColor);
+        p.setFont(QFont(p.font().family(), 8,
+                        activeTrack ? QFont::DemiBold : QFont::Medium));
         const QString shortName = track < 3
             ? QString("V%1").arg(track + 1) : QString("A%1").arg(track - 2);
         p.drawText(QRect(11, y, 34, kTrackHeight),
                    Qt::AlignVCenter | Qt::AlignLeft, shortName);
+        p.setFont(QFont(p.font().family(), 8));
         if (!m_trackGroups[track].isEmpty()) {
             p.setPen(QColor("#d4b5ef"));
             p.setFont(QFont(p.font().family(), 7));
