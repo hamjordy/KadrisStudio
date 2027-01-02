@@ -1853,7 +1853,6 @@ void MainWindow::buildInterface()
     inspectorLayout->addWidget(effectSearch);
     auto *effectBrowser = new QListWidget();
     effectBrowser->setObjectName("effectsBrowser");
-    effectBrowser->setObjectName("effectsBrowser");
     effectBrowser->setMaximumHeight(150);
     effectBrowser->setSelectionMode(QAbstractItemView::SingleSelection);
     for (const QString &entry : QStringList{
