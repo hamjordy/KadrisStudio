@@ -1557,3 +1557,53 @@ QWidget#programMonitorWorkspace QLabel#timecodeLabel {
     font-family: Consolas, monospace;
     font-weight: 700;
 }
+
+/* Timeline navigation: restrained scrollbars that stay readable at compact heights. */
+QDockWidget#timelineDock QScrollBar:horizontal,
+QDockWidget#timelineDock QScrollBar:vertical {
+    background: #0d131b;
+    border: 1px solid #252e3a;
+    border-radius: 4px;
+}
+QDockWidget#timelineDock QScrollBar:horizontal {
+    height: 9px;
+    margin: 2px 4px;
+}
+QDockWidget#timelineDock QScrollBar:vertical {
+    width: 9px;
+    margin: 4px 2px;
+}
+QDockWidget#timelineDock QScrollBar::handle:horizontal,
+QDockWidget#timelineDock QScrollBar::handle:vertical {
+    background: #465363;
+    border: 1px solid #566174;
+    border-radius: 3px;
+    min-width: 28px;
+    min-height: 28px;
+}
+QDockWidget#timelineDock QScrollBar::handle:horizontal:hover,
+QDockWidget#timelineDock QScrollBar::handle:vertical:hover {
+    background: #76529e;
+    border-color: #b58bea;
+}
+QDockWidget#timelineDock QScrollBar::handle:horizontal:pressed,
+QDockWidget#timelineDock QScrollBar::handle:vertical:pressed {
+    background: #8956c7;
+    border-color: #d5bafa;
+}
+QDockWidget#timelineDock QScrollBar::add-line,
+QDockWidget#timelineDock QScrollBar::sub-line {
+    width: 0;
+    height: 0;
+    border: none;
+}
+QDockWidget#timelineDock QScrollBar::add-page,
+QDockWidget#timelineDock QScrollBar::sub-page {
+    background: transparent;
+}
+QDockWidget#timelineDock QWidget#timelineCanvas {
+    border: 1px solid #303846;
+}
+QDockWidget#timelineDock QWidget#timelineCanvas:focus {
+    border: 1px solid #76529e;
+}
