@@ -1768,3 +1768,28 @@ QDialog#welcomeDialog QPushButton#welcomeRecentAction,
 QDialog#welcomeDialog QPushButton#welcomeContinue {
     min-height: 28px;
 }
+
+
+/* Welcome screen empty state and keyboard navigation finish. */
+QDialog#welcomeDialog QLabel#welcomeEmptyState {
+    background: #111923;
+    color: #8f9dad;
+    border: 1px dashed #465363;
+    border-radius: 6px;
+    padding: 18px 22px;
+    font-size: 9pt;
+}
+QDialog#welcomeDialog QListWidget#welcomeRecentList::item:focus {
+    border-color: #9b6bdf;
+}
+QDialog#welcomeDialog QPushButton#welcomeSecondary:focus,
+QDialog#welcomeDialog QPushButton#welcomeRecentAction:focus,
+QDialog#welcomeDialog QPushButton#welcomeContinue:focus {
+    border: 1px solid #c6a5f5;
+    background: #30243f;
+}
+QDialog#welcomeDialog QPushButton#welcomeRecentAction:disabled {
+    background: #171e27;
+    border-color: #303946;
+    color: #687482;
+}
