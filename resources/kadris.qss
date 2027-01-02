@@ -1913,3 +1913,54 @@ QTreeWidget#mediaLibraryTree QHeaderView::section:hover {
     background: #30243f;
     color: #ffffff;
 }
+
+
+/* Media Library navigation: match the asset browser scrollbars to the dock chrome. */
+QTreeWidget#mediaLibraryTree QScrollBar:vertical,
+QTreeWidget#mediaLibraryTree QScrollBar:horizontal {
+    background: #0c121a;
+    border: 1px solid #252e3a;
+    border-radius: 4px;
+}
+QTreeWidget#mediaLibraryTree QScrollBar:vertical {
+    width: 9px;
+    margin: 3px 2px;
+}
+QTreeWidget#mediaLibraryTree QScrollBar:horizontal {
+    height: 9px;
+    margin: 2px 3px;
+}
+QTreeWidget#mediaLibraryTree QScrollBar::handle:vertical,
+QTreeWidget#mediaLibraryTree QScrollBar::handle:horizontal {
+    background: #465363;
+    border: 1px solid #566174;
+    border-radius: 3px;
+    min-height: 26px;
+    min-width: 26px;
+}
+QTreeWidget#mediaLibraryTree QScrollBar::handle:vertical:hover,
+QTreeWidget#mediaLibraryTree QScrollBar::handle:horizontal:hover {
+    background: #76529e;
+    border-color: #b58bea;
+}
+QTreeWidget#mediaLibraryTree QScrollBar::handle:vertical:pressed,
+QTreeWidget#mediaLibraryTree QScrollBar::handle:horizontal:pressed {
+    background: #8956c7;
+    border-color: #d5bafa;
+}
+QTreeWidget#mediaLibraryTree QScrollBar::add-line,
+QTreeWidget#mediaLibraryTree QScrollBar::sub-line {
+    width: 0;
+    height: 0;
+    border: none;
+}
+QTreeWidget#mediaLibraryTree QScrollBar::add-page,
+QTreeWidget#mediaLibraryTree QScrollBar::sub-page {
+    background: transparent;
+}
+QTreeWidget#mediaLibraryTree QHeaderView::section:first {
+    border-left: 1px solid #34303f;
+}
+QTreeWidget#mediaLibraryTree QHeaderView::section:last {
+    border-right: none;
+}
