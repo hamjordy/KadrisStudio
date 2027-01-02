@@ -101,6 +101,12 @@ if(BUILD_TESTING)
     target_compile_options(export-progress-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     add_test(NAME export-progress-tests COMMAND export-progress-tests)
 
+    add_executable(source-range-tests tests/source_range_tests.cpp)
+    target_include_directories(source-range-tests PRIVATE src)
+    target_link_libraries(source-range-tests PRIVATE Qt6::Core)
+    add_test(NAME source-range-tests COMMAND source-range-tests)
+    target_compile_options(source-range-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+
     add_executable(frame-timebase-tests tests/frame_timebase_tests.cpp)
     target_include_directories(frame-timebase-tests PRIVATE src)
     add_test(NAME frame-timebase-tests COMMAND frame-timebase-tests)
