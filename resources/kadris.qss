@@ -2166,3 +2166,15 @@ QRadioButton::indicator:checked:focus {
     background: #8956c7;
     border: 2px solid #eadcff;
 }
+
+
+/* Keyboard navigation: make slider focus visible without changing its value. */
+QSlider:focus::groove:horizontal,
+QSlider:focus::groove:vertical {
+    border: 1px solid #76529e;
+}
+QSlider:focus::handle:horizontal,
+QSlider:focus::handle:vertical {
+    background: #c6a5f5;
+    border: 2px solid #eadcff;
+}
