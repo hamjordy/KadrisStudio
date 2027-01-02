@@ -3022,7 +3022,9 @@ void MainWindow::buildInterface()
 
     auto *timelineTools = new QHBoxLayout();
     auto *splitButton = new QPushButton("Split at playhead");
+    splitButton->setObjectName("timelineSplitButton");
     auto *deleteButton = new QPushButton("Delete clip");
+    deleteButton->setObjectName("timelineDeleteButton");
     auto *timelineHint = new QLabel("Drag to move  •  trim edges  •  click to seek");
     timelineHint->setObjectName("mutedLabel");
     timelineHint->setMinimumWidth(0);
@@ -3041,10 +3043,13 @@ void MainWindow::buildInterface()
             statusBar()->showMessage("Timeline clip deleted", 3000);
     });
     auto *zoomOutButton = new QPushButton("−");
+    zoomOutButton->setObjectName("timelineZoomButton");
     zoomOutButton->setToolTip("Zoom timeline out");
     auto *zoomResetButton = new QPushButton("100%");
+    zoomResetButton->setObjectName("timelineZoomResetButton");
     zoomResetButton->setToolTip("Reset timeline zoom");
     auto *zoomInButton = new QPushButton("+");
+    zoomInButton->setObjectName("timelineZoomButton");
     zoomInButton->setToolTip("Zoom timeline in");
     auto *toolGroup = new QActionGroup(this);
     const struct { TimelineWidget::Tool tool; const char *name; const char *key; const char *tip; } tools[] = {
@@ -3067,6 +3072,7 @@ void MainWindow::buildInterface()
         connect(action, &QAction::triggered, this, [this, tool]() { m_timeline->setTool(tool); });
         addAction(action);
         auto *button = new QToolButton(timelinePanel);
+        button->setObjectName("timelineToolButton");
         button->setDefaultAction(action);
         timelineTools->addWidget(button);
     }
@@ -3080,6 +3086,7 @@ void MainWindow::buildInterface()
     timelineTools->addSpacing(12);
     timelineTools->addWidget(titleButton);
     auto *subtitleButton = new QPushButton("Subtitles");
+    subtitleButton->setObjectName("timelineSubtitleButton");
     subtitleButton->setToolTip("Import an .srt file onto VIDEO 3");
     connect(subtitleButton, &QPushButton::clicked, this, &MainWindow::importSubtitles);
     timelineTools->addWidget(subtitleButton);
