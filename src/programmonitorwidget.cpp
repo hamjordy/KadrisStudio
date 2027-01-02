@@ -3,6 +3,7 @@
 #include <QColor>
 
 #include <QFont>
+#include <QFontMetricsF>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QMouseEvent>
@@ -459,9 +460,16 @@ void ProgramMonitorWidget::paintEvent(QPaintEvent *event)
         labelFont.setPointSize(8);
         painter.setFont(labelFont);
         const QString label = QString("VIDEO LAYERS  %1").arg(activeTracks.join("  "));
-        const QRect labelRect(rect().left() + 16, rect().bottom() - 34, 210, 22);
-        painter.fillRect(labelRect.adjusted(-6, -2, 6, 2), QColor(24, 16, 36, 205));
-        painter.setPen(QColor(234, 220, 255, 220));
-        painter.drawText(labelRect, Qt::AlignVCenter | Qt::AlignLeft, label);
+        const QFontMetricsF metrics(labelFont);
+        const qreal availableWidth = qMax(0, rect().width() - 32);
+        const qreal labelWidth = qMin(availableWidth, metrics.horizontalAdvance(label) + 16.0);
+        const QRectF labelRect(rect().left() + 16, rect().bottom() - 34,
+                               labelWidth, 22);
+        painter.setPen(QPen(QColor(166, 108, 255, 150), 1));
+        painter.setBrush(QColor(24, 16, 36, 218));
+        painter.drawRoundedRect(labelRect, 5, 5);
+        painter.setPen(QColor(234, 220, 255, 230));
+        painter.drawText(labelRect.adjusted(8, 0, -8, 0),
+                         Qt::AlignVCenter | Qt::AlignLeft, label);
     }
 }
