@@ -544,9 +544,17 @@ QProgressBar::chunk {
     background: #8956c7;
     border-radius: 3px;
 }
+QDockWidget::title {
+    min-height: 23px;
+    padding: 5px 9px;
+    font-weight: 600;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+}
 QDockWidget::title:!active {
     color: #9da7b4;
     background: #171d26;
+    border-bottom: 1px solid #303947;
 }
 QDockWidget::title:active {
     color: #f1eafb;
