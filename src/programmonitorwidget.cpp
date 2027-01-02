@@ -83,11 +83,23 @@ void ProgramMonitorWidget::mousePressEvent(QMouseEvent *event)
         const qreal cellWidth = (target.width() - gap) / 2.0;
         const qreal cellHeight = (target.height() - gap) / 2.0;
         if (!target.contains(point)) { event->ignore(); return; }
-        const int column = point.x() < target.left() + cellWidth ? 0 : 1;
-        const int row = point.y() < target.top() + cellHeight ? 0 : 1;
-        if (column == 1 && row == 1) { event->accept(); return; }
-        emit multicamAngleSelected(row == 0 ? column : 2);
-        event->accept();
+        for (int row = 0; row < 2; ++row) {
+            for (int column = 0; column < 2; ++column) {
+                const QRectF tile(
+                    target.left() + column * (cellWidth + gap),
+                    target.top() + row * (cellHeight + gap),
+                    cellWidth, cellHeight);
+                if (!tile.contains(point))
+                    continue;
+                // The lower-right tile is the program output, not a camera input.
+                if (row == 0 || column == 0)
+                    emit multicamAngleSelected(row == 0 ? column : 2);
+                event->accept();
+                return;
+            }
+        }
+        // Clicks in the gutters must not accidentally switch camera angles.
+        event->ignore();
         return;
     }
     QWidget::mousePressEvent(event);
