@@ -937,3 +937,90 @@ QDockWidget#timelineDock QPushButton#timelineZoomResetButton:hover {
     border-color: #9b6bdf;
     color: #ffffff;
 }
+
+/* Audio Mixer: compact console strips with tactile faders and clear M / S states. */
+QDockWidget#audioMixerDock QWidget {
+    background: #111820;
+}
+QDockWidget#audioMixerDock QGroupBox {
+    margin-top: 10px;
+    padding: 10px 8px 8px 8px;
+    border: 1px solid #354252;
+    border-radius: 6px;
+    background: #171f2a;
+    color: #dce3ec;
+    font-weight: 700;
+}
+QDockWidget#audioMixerDock QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top center;
+    padding: 2px 8px;
+    color: #c6a5f5;
+    background: #171f2a;
+}
+QDockWidget#audioMixerDock QSlider::groove:vertical {
+    width: 6px;
+    border: 1px solid #303b49;
+    border-radius: 3px;
+    background: #0b1118;
+}
+QDockWidget#audioMixerDock QSlider::sub-page:vertical {
+    background: #8956c7;
+    border-radius: 3px;
+}
+QDockWidget#audioMixerDock QSlider::add-page:vertical {
+    background: #222c38;
+    border-radius: 3px;
+}
+QDockWidget#audioMixerDock QSlider::handle:vertical {
+    height: 13px;
+    margin: 0 -7px;
+    border: 1px solid #d5bafa;
+    border-radius: 3px;
+    background: #8956c7;
+}
+QDockWidget#audioMixerDock QSlider::handle:vertical:hover {
+    background: #a77be8;
+    border-color: #ffffff;
+}
+QDockWidget#audioMixerDock QPushButton#mixerMuteButton,
+QDockWidget#audioMixerDock QPushButton#mixerSoloButton {
+    min-width: 28px;
+    min-height: 23px;
+    padding: 3px 7px;
+    border: 1px solid #465363;
+    border-radius: 4px;
+    background: #202936;
+    color: #cbd5df;
+    font-weight: 800;
+}
+QDockWidget#audioMixerDock QPushButton#mixerMuteButton:checked {
+    background: #6b3540;
+    border-color: #c87986;
+    color: #ffffff;
+}
+QDockWidget#audioMixerDock QPushButton#mixerSoloButton:checked {
+    background: #735a22;
+    border-color: #d7b85b;
+    color: #ffffff;
+}
+QDockWidget#audioMixerDock QPushButton#mixerMuteButton:hover,
+QDockWidget#audioMixerDock QPushButton#mixerSoloButton:hover {
+    border-color: #a77be8;
+    color: #ffffff;
+}
+QDockWidget#audioMixerDock QPushButton#mixerPeakResetAllButton {
+    min-height: 25px;
+    padding: 5px 8px;
+    border: 1px solid #594274;
+    border-radius: 4px;
+    background: #30243f;
+    color: #e8ddf5;
+    font-size: 8pt;
+    font-weight: 700;
+}
+QDockWidget#audioMixerDock QPushButton#mixerPeakResetAllButton:hover {
+    background: #493265;
+    border-color: #b58bea;
+    color: #ffffff;
+}
