@@ -2025,3 +2025,32 @@ QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
     width: 7px;
     height: 7px;
 }
+
+
+/* Context menus: clearer grouping, keyboard selection and disabled actions. */
+QMenu::separator {
+    height: 1px;
+    background: #354252;
+    margin: 5px 8px;
+}
+QMenu::item {
+    min-height: 22px;
+    padding: 7px 30px 7px 12px;
+    border-radius: 3px;
+    color: #dce3ec;
+}
+QMenu::item:selected {
+    background: #493265;
+    color: #ffffff;
+}
+QMenu::item:disabled {
+    color: #687582;
+    background: transparent;
+}
+QMenu::item:checked {
+    background: #30243f;
+    color: #f0e7fb;
+}
+QMenu::icon {
+    padding-left: 5px;
+}
