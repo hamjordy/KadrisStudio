@@ -1837,6 +1837,7 @@ void MainWindow::buildInterface()
     effectsHeading->setObjectName("sectionTitle");
     inspectorLayout->addWidget(effectsHeading);
     auto *effectSearch = new QLineEdit();
+    effectSearch->setObjectName("inspectorEffectSearch");
     effectSearch->setPlaceholderText("Search effects...");
     effectSearch->setClearButtonEnabled(true);
     inspectorLayout->addWidget(effectSearch);
@@ -1868,6 +1869,7 @@ void MainWindow::buildInterface()
     inspectorLayout->addWidget(m_appliedEffectsList);
 
     auto *addEffectButton = new QPushButton("Add Effect to Selected Clip");
+    addEffectButton->setObjectName("inspectorPrimaryButton");
     inspectorLayout->addWidget(addEffectButton);
     connect(effectSearch, &QLineEdit::textChanged, this,
         [effectBrowser](const QString &query) {
