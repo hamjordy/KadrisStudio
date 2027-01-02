@@ -1241,6 +1241,7 @@ void MainWindow::buildInterface()
         connect(action, &QAction::triggered, this, handler);
         addAction(action);
         auto *button = new QToolButton();
+        button->setObjectName("sourceMarkButton");
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
         button->setAutoRaise(true);
