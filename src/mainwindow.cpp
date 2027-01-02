@@ -5803,7 +5803,9 @@ bool MainWindow::showSubtitleFrame(int slot, const QString &path, qint64 sourceM
     auto cues = m_subtitleCues.find(path);
     if (cues == m_subtitleCues.end()) {
         QFile file(path.chopped(4) + ".srt");
-        if (!file.open(QIODevice::ReadOnly)) return false;
+        if (!file.open(QIODevice::ReadOnly)
+            || file.size() <= 0 || file.size() > KadrisSubtitles::MaxSrtFileBytes)
+            return false;
         cues = m_subtitleCues.insert(path,
             KadrisSubtitles::parseSrt(QString::fromUtf8(file.readAll())));
     }
@@ -5830,6 +5832,11 @@ void MainWindow::importSubtitles()
     QFile file(source);
     if (!file.open(QIODevice::ReadOnly)) {
         QMessageBox::warning(this, "Import Subtitles", "The file cannot be read:\n" + source);
+        return;
+    }
+    if (file.size() <= 0 || file.size() > KadrisSubtitles::MaxSrtFileBytes) {
+        QMessageBox::warning(this, "Import Subtitles",
+            "The SRT file is empty or exceeds the 20 MB import limit.");
         return;
     }
     const QByteArray content = file.readAll();
