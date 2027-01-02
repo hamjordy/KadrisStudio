@@ -752,7 +752,8 @@ QToolBar#workspaceToolbar QToolButton:checked {
 }
 
 /* Monitor transport: make playback the clear primary action without enlarging the toolbar. */
-QWidget#programMonitorWorkspace QPushButton#primaryButton {
+QWidget#programMonitorWorkspace QPushButton#sourcePlayButton,
+QWidget#programMonitorWorkspace QPushButton#sequencePlayButton {
     min-width: 76px;
     min-height: 28px;
     padding: 5px 15px;
@@ -762,11 +763,13 @@ QWidget#programMonitorWorkspace QPushButton#primaryButton {
     color: #ffffff;
     font-weight: 700;
 }
-QWidget#programMonitorWorkspace QPushButton#primaryButton:hover {
+QWidget#programMonitorWorkspace QPushButton#sourcePlayButton,
+QWidget#programMonitorWorkspace QPushButton#sequencePlayButton:hover {
     background: #7950b0;
     border-color: #d5bafa;
 }
-QWidget#programMonitorWorkspace QPushButton#primaryButton:pressed {
+QWidget#programMonitorWorkspace QPushButton#sourcePlayButton,
+QWidget#programMonitorWorkspace QPushButton#sequencePlayButton:pressed {
     background: #493265;
     border-color: #eadcff;
 }
@@ -1512,4 +1515,41 @@ QDockWidget#timelineDock QToolButton#timelineTitleButton:focus,
 QDockWidget#timelineDock QPushButton#timelineZoomButton:focus,
 QDockWidget#timelineDock QPushButton#timelineZoomResetButton:focus {
     border: 1px solid #c6a5f5;
+}
+
+
+/* Source and sequence transports: distinct identities, consistent playback affordance. */
+QWidget#programMonitorWorkspace QSlider#sourceSeekSlider::groove:horizontal {
+    height: 5px;
+    border: 1px solid #354252;
+    border-radius: 2px;
+    background: #0b1118;
+}
+QWidget#programMonitorWorkspace QSlider#sourceSeekSlider::sub-page:horizontal {
+    background: #8956c7;
+    border-radius: 2px;
+}
+QWidget#programMonitorWorkspace QSlider#sourceSeekSlider::add-page:horizontal {
+    background: #26313e;
+    border-radius: 2px;
+}
+QWidget#programMonitorWorkspace QSlider#sourceSeekSlider::handle:horizontal {
+    width: 12px;
+    margin: -5px 0;
+    border: 1px solid #d5bafa;
+    border-radius: 3px;
+    background: #8956c7;
+}
+QWidget#programMonitorWorkspace QSlider#sourceSeekSlider::handle:horizontal:hover {
+    background: #a77be8;
+    border-color: #ffffff;
+}
+QWidget#programMonitorWorkspace QLabel#timecodeLabel {
+    padding: 4px 8px;
+    background: #0d141c;
+    border: 1px solid #354252;
+    border-radius: 4px;
+    color: #d9c5f3;
+    font-family: Consolas, monospace;
+    font-weight: 700;
 }
