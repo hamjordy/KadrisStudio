@@ -1607,3 +1607,35 @@ QDockWidget#timelineDock QWidget#timelineCanvas {
 QDockWidget#timelineDock QWidget#timelineCanvas:focus {
     border: 1px solid #76529e;
 }
+
+/* Explicit monitor transport states: keep hover/pressed rules symmetrical for both monitors. */
+QWidget#programMonitorWorkspace QPushButton#sourcePlayButton:hover,
+QWidget#programMonitorWorkspace QPushButton#sequencePlayButton:hover {
+    background: #7950b0;
+    border-color: #d5bafa;
+    color: #ffffff;
+}
+QWidget#programMonitorWorkspace QPushButton#sourcePlayButton:pressed,
+QWidget#programMonitorWorkspace QPushButton#sequencePlayButton:pressed {
+    background: #493265;
+    border-color: #eadcff;
+    color: #ffffff;
+}
+QWidget#programMonitorWorkspace QPushButton#sourcePlayButton:disabled,
+QWidget#programMonitorWorkspace QPushButton#sequencePlayButton:disabled {
+    background: #292433;
+    border-color: #51445f;
+    color: #82758f;
+}
+QWidget#programMonitorWorkspace QPushButton#sourceStopButton:hover,
+QWidget#programMonitorWorkspace QPushButton#sequenceStopButton:hover {
+    background: #30243f;
+    border-color: #8956c7;
+    color: #f1eafb;
+}
+QWidget#programMonitorWorkspace QPushButton#sourceStopButton:pressed,
+QWidget#programMonitorWorkspace QPushButton#sequenceStopButton:pressed {
+    background: #493265;
+    border-color: #b58bea;
+    color: #ffffff;
+}
