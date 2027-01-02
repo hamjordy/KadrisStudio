@@ -860,3 +860,80 @@ QDockWidget#mediaDock QPushButton#mediaFolderButton:hover {
     border-color: #9b6bdf;
     color: #ffffff;
 }
+
+
+/* Timeline editing toolbar: grouped tool selection, edit actions and zoom controls. */
+QDockWidget#timelineDock QWidget#timelinePanel {
+    background: #111820;
+}
+QDockWidget#timelineDock QToolButton#timelineToolButton {
+    min-width: 29px;
+    min-height: 27px;
+    padding: 4px 8px;
+    background: #1b2430;
+    border: 1px solid #354252;
+    border-radius: 4px;
+    color: #c5cfda;
+    font-weight: 600;
+}
+QDockWidget#timelineDock QToolButton#timelineToolButton:hover {
+    background: #292338;
+    border-color: #76529e;
+    color: #ffffff;
+}
+QDockWidget#timelineDock QToolButton#timelineToolButton:checked {
+    background: #493265;
+    border: 1px solid #a77be8;
+    color: #ffffff;
+}
+QDockWidget#timelineDock QPushButton#timelineSplitButton,
+QDockWidget#timelineDock QPushButton#timelineSubtitleButton {
+    min-height: 27px;
+    padding: 5px 11px;
+    background: #202936;
+    border: 1px solid #465363;
+    border-radius: 4px;
+    color: #dce3ec;
+    font-weight: 600;
+}
+QDockWidget#timelineDock QPushButton#timelineSplitButton:hover,
+QDockWidget#timelineDock QPushButton#timelineSubtitleButton:hover {
+    background: #30243f;
+    border-color: #8956c7;
+    color: #ffffff;
+}
+QDockWidget#timelineDock QPushButton#timelineDeleteButton {
+    min-height: 27px;
+    padding: 5px 11px;
+    background: #302027;
+    border: 1px solid #69404a;
+    border-radius: 4px;
+    color: #e7c4c9;
+    font-weight: 600;
+}
+QDockWidget#timelineDock QPushButton#timelineDeleteButton:hover {
+    background: #492832;
+    border-color: #a85e70;
+    color: #ffffff;
+}
+QDockWidget#timelineDock QPushButton#timelineZoomButton,
+QDockWidget#timelineDock QPushButton#timelineZoomResetButton {
+    min-width: 30px;
+    min-height: 27px;
+    padding: 4px 8px;
+    background: #171f2a;
+    border: 1px solid #354252;
+    border-radius: 4px;
+    color: #dce3ec;
+    font-weight: 700;
+}
+QDockWidget#timelineDock QPushButton#timelineZoomResetButton {
+    min-width: 48px;
+    color: #c6a5f5;
+}
+QDockWidget#timelineDock QPushButton#timelineZoomButton:hover,
+QDockWidget#timelineDock QPushButton#timelineZoomResetButton:hover {
+    background: #30243f;
+    border-color: #9b6bdf;
+    color: #ffffff;
+}
