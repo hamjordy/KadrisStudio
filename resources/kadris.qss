@@ -584,3 +584,44 @@ QTabBar::tab:hover:!selected {
 QTabBar::tab:!selected {
     margin-top: 2px;
 }
+
+
+/* Consistent, high-contrast editor menus and command states. */
+QMenu {
+    background: #19212a;
+    border: 1px solid #514064;
+    border-radius: 5px;
+    padding: 5px;
+}
+QMenu::item {
+    min-height: 22px;
+    padding: 7px 34px 7px 14px;
+    border-radius: 3px;
+    margin: 1px 3px;
+}
+QMenu::item:selected {
+    background: #493265;
+    color: #ffffff;
+}
+QMenu::item:disabled {
+    color: #687583;
+}
+QMenu::separator {
+    height: 1px;
+    background: #35414e;
+    margin: 5px 8px;
+}
+QMenu::icon {
+    padding-left: 5px;
+}
+QMenuBar::item {
+    border-radius: 4px;
+    margin: 1px 2px;
+}
+QMenuBar::item:selected {
+    background: #30243f;
+    color: #ffffff;
+}
+QStatusBar::item {
+    border: none;
+}
