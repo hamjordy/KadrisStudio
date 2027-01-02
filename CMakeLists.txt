@@ -107,6 +107,12 @@ if(BUILD_TESTING)
     add_test(NAME source-range-tests COMMAND source-range-tests)
     target_compile_options(source-range-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 
+    add_executable(subtitles-tests tests/subtitles_tests.cpp)
+    target_include_directories(subtitles-tests PRIVATE src)
+    target_link_libraries(subtitles-tests PRIVATE Qt6::Widgets)
+    add_test(NAME subtitles-tests COMMAND subtitles-tests)
+    target_compile_options(subtitles-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+
     add_executable(frame-timebase-tests tests/frame_timebase_tests.cpp)
     target_include_directories(frame-timebase-tests PRIVATE src)
     add_test(NAME frame-timebase-tests COMMAND frame-timebase-tests)
