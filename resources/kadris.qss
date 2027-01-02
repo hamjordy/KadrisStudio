@@ -1639,3 +1639,52 @@ QWidget#programMonitorWorkspace QPushButton#sequenceStopButton:pressed {
     border-color: #b58bea;
     color: #ffffff;
 }
+
+/* Welcome screen actions: clear hierarchy from project creation to navigation. */
+QPushButton#welcomeSecondary,
+QPushButton#welcomeRecentAction {
+    background: #202a36;
+    color: #e3d9ef;
+    border: 1px solid #465363;
+    border-radius: 6px;
+    font-weight: 600;
+    padding: 8px 13px;
+}
+QPushButton#welcomeSecondary:hover,
+QPushButton#welcomeRecentAction:hover {
+    background: #30243f;
+    border-color: #8956c7;
+    color: #ffffff;
+}
+QPushButton#welcomeSecondary:pressed,
+QPushButton#welcomeRecentAction:pressed {
+    background: #493265;
+    border-color: #b58bea;
+}
+QPushButton#welcomeRecentAction:disabled {
+    background: #171e27;
+    border-color: #303946;
+    color: #687482;
+}
+QPushButton#welcomeContinue {
+    background: transparent;
+    color: #c9a9f3;
+    border: 1px solid #59436f;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-weight: 600;
+}
+QPushButton#welcomeContinue:hover {
+    background: #30243f;
+    border-color: #9869d2;
+    color: #ffffff;
+}
+QListWidget#welcomeRecentList::item:hover {
+    background: #263344;
+    border-color: #76529e;
+}
+QListWidget#welcomeRecentList::item:selected {
+    background: #49316b;
+    border: 1px solid #b58bea;
+    color: #ffffff;
+}
