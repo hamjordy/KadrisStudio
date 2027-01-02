@@ -494,3 +494,66 @@ QPushButton#primaryButton:hover {
 QPushButton#primaryButton:pressed {
     background: #56358a;
 }
+
+/* Final panel consistency pass: lists, tables and selection states share one editor language. */
+QListWidget, QTableWidget, QTableView, QTreeView {
+    background: #0e141c;
+    alternate-background-color: #141c26;
+    color: #dce3ec;
+    border: 1px solid #2d3744;
+    border-radius: 4px;
+    gridline-color: #252e3a;
+    outline: none;
+    selection-background-color: #493265;
+    selection-color: #ffffff;
+}
+QListWidget::item, QTreeView::item {
+    padding: 6px 7px;
+    border-bottom: 1px solid #202936;
+}
+QListWidget::item:selected, QTreeView::item:selected,
+QTableWidget::item:selected, QTableView::item:selected {
+    background: #493265;
+    color: #ffffff;
+}
+QListWidget::item:hover:!selected, QTreeView::item:hover:!selected,
+QTableWidget::item:hover:!selected, QTableView::item:hover:!selected {
+    background: #202936;
+}
+QTableCornerButton::section {
+    background: #202a34;
+    border: 1px solid #34414d;
+}
+QHeaderView::section:vertical {
+    background: #1b232e;
+    color: #aebbc8;
+    border: none;
+    border-right: 1px solid #303a47;
+    border-bottom: 1px solid #303a47;
+    padding: 5px 7px;
+}
+QProgressBar {
+    background: #202936;
+    color: #f1eafb;
+    border: 1px solid #34404e;
+    border-radius: 4px;
+    text-align: center;
+    min-height: 12px;
+}
+QProgressBar::chunk {
+    background: #8956c7;
+    border-radius: 3px;
+}
+QDockWidget::title:!active {
+    color: #9da7b4;
+    background: #171d26;
+}
+QDockWidget::title:active {
+    color: #f1eafb;
+    background: #282033;
+    border-bottom: 2px solid #8956c7;
+}
+QAbstractItemView:focus {
+    border: 1px solid #8956c7;
+}
+
