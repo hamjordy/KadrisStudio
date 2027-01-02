@@ -791,3 +791,72 @@ QWidget#programMonitorWorkspace QPushButton#sequenceStopButton:pressed {
     background: #493265;
     color: #ffffff;
 }
+
+
+/* Media Library controls: a compact, unified bin header and filter stack. */
+QDockWidget#mediaDock QPushButton#mediaImportButton,
+QDockWidget#mediaDock QPushButton#mediaAddButton {
+    min-height: 27px;
+    padding: 6px 10px;
+    font-weight: 700;
+    border-radius: 5px;
+}
+QDockWidget#mediaDock QPushButton#mediaImportButton {
+    background: #202936;
+    border: 1px solid #465363;
+    color: #dce3ec;
+}
+QDockWidget#mediaDock QPushButton#mediaImportButton:hover {
+    background: #30243f;
+    border-color: #8956c7;
+    color: #ffffff;
+}
+QDockWidget#mediaDock QPushButton#mediaAddButton {
+    background: #493265;
+    border: 1px solid #8956c7;
+    color: #ffffff;
+}
+QDockWidget#mediaDock QPushButton#mediaAddButton:hover {
+    background: #65419b;
+    border-color: #c6a5f5;
+}
+QDockWidget#mediaDock QLineEdit#mediaSearch {
+    min-height: 25px;
+    padding: 7px 10px;
+    background: #0b1118;
+    border: 1px solid #354252;
+    border-radius: 5px;
+}
+QDockWidget#mediaDock QLineEdit#mediaSearch:focus {
+    background: #101620;
+    border: 1px solid #9b6bdf;
+}
+QDockWidget#mediaDock QComboBox#mediaTypeFilter,
+QDockWidget#mediaDock QComboBox#mediaSortOrder {
+    min-height: 25px;
+    padding: 6px 9px;
+    background: #171f2a;
+    border: 1px solid #354252;
+    border-radius: 5px;
+    color: #dce3ec;
+}
+QDockWidget#mediaDock QComboBox#mediaTypeFilter:hover,
+QDockWidget#mediaDock QComboBox#mediaSortOrder:hover {
+    border-color: #76529e;
+    background: #202033;
+}
+QDockWidget#mediaDock QPushButton#mediaFolderButton {
+    min-height: 25px;
+    padding: 6px 10px;
+    background: #171f2a;
+    border: 1px dashed #596477;
+    border-radius: 5px;
+    color: #c6a5f5;
+    font-weight: 600;
+}
+QDockWidget#mediaDock QPushButton#mediaFolderButton:hover {
+    background: #252033;
+    border-style: solid;
+    border-color: #9b6bdf;
+    color: #ffffff;
+}
