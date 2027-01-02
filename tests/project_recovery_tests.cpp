@@ -107,6 +107,17 @@ int main(int argc, char **argv)
     assert(!KadrisProject::copyFileAtomically(
         backupCopyDirectory.filePath("missing.kadris"),
         backupDestinationPath, &backupCopyError));
+    assert(!backupCopyError.isEmpty());
+    // Directories and self-copies are never valid backup sources.
+    const QString directoryBackupPath = backupCopyDirectory.filePath("backup-directory");
+    assert(QDir().mkpath(directoryBackupPath));
+    assert(!KadrisProject::copyFileAtomically(
+        directoryBackupPath, backupDestinationPath, &backupCopyError));
+    assert(!backupCopyError.isEmpty());
+    backupCopyError.clear();
+    assert(!KadrisProject::copyFileAtomically(
+        backupSourcePath, backupSourcePath, &backupCopyError));
+    assert(!backupCopyError.isEmpty());
     {
         QFile preservedFile(backupDestinationPath);
         assert(preservedFile.open(QIODevice::ReadOnly));
