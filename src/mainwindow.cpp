@@ -1058,6 +1058,7 @@ void MainWindow::showWelcomeScreen()
     newButton->setObjectName("welcomePrimary");
     newButton->setMinimumHeight(54);
     auto *openButton = new QPushButton("Open Project…");
+    openButton->setObjectName("welcomeSecondary");
     openButton->setMinimumHeight(48);
     startLayout->addWidget(newButton);
     startLayout->addWidget(openButton);
@@ -1105,6 +1106,7 @@ void MainWindow::showWelcomeScreen()
     }
 
     auto *openRecentButton = new QPushButton("Open Selected Project");
+    openRecentButton->setObjectName("welcomeRecentAction");
     openRecentButton->setMinimumHeight(42);
     openRecentButton->setEnabled(recentList->count() > 0);
     recentLayout->addWidget(openRecentButton);
@@ -1117,6 +1119,7 @@ void MainWindow::showWelcomeScreen()
     auto *version = new QLabel("KadrisStudio 0.1.0 Beta  •  Windows x64");
     version->setObjectName("mutedLabel");
     auto *continueButton = new QPushButton("Continue to Editor");
+    continueButton->setObjectName("welcomeContinue");
     footer->addWidget(version);
     footer->addStretch();
     footer->addWidget(continueButton);
