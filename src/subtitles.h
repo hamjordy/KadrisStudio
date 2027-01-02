@@ -15,6 +15,8 @@
 // number of them stays a single timeline clip and a single export input.
 namespace KadrisSubtitles {
 
+constexpr qint64 MaxSrtFileBytes = 20LL * 1024 * 1024;
+
 struct Cue {
     qint64 startMs = 0;
     qint64 endMs = 0;
