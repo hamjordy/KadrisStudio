@@ -751,3 +751,43 @@ QToolBar#workspaceToolbar QToolButton:checked {
     color: #f1eafb;
 }
 
+/* Monitor transport: make playback the clear primary action without enlarging the toolbar. */
+QWidget#programMonitorWorkspace QPushButton#primaryButton {
+    min-width: 76px;
+    min-height: 28px;
+    padding: 5px 15px;
+    border-radius: 5px;
+    background: #65419b;
+    border: 1px solid #a77be8;
+    color: #ffffff;
+    font-weight: 700;
+}
+QWidget#programMonitorWorkspace QPushButton#primaryButton:hover {
+    background: #7950b0;
+    border-color: #d5bafa;
+}
+QWidget#programMonitorWorkspace QPushButton#primaryButton:pressed {
+    background: #493265;
+    border-color: #eadcff;
+}
+QWidget#programMonitorWorkspace QPushButton#sourceStopButton,
+QWidget#programMonitorWorkspace QPushButton#sequenceStopButton {
+    min-width: 52px;
+    min-height: 28px;
+    padding: 5px 13px;
+    background: #1a222d;
+    border-color: #3d4a59;
+    color: #b9c4d0;
+    font-weight: 600;
+}
+QWidget#programMonitorWorkspace QPushButton#sourceStopButton:hover,
+QWidget#programMonitorWorkspace QPushButton#sequenceStopButton:hover {
+    background: #30243f;
+    border-color: #8956c7;
+    color: #f1eafb;
+}
+QWidget#programMonitorWorkspace QPushButton#sourceStopButton:pressed,
+QWidget#programMonitorWorkspace QPushButton#sequenceStopButton:pressed {
+    background: #493265;
+    color: #ffffff;
+}
