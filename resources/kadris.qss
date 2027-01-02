@@ -1688,3 +1688,83 @@ QListWidget#welcomeRecentList::item:selected {
     border: 1px solid #b58bea;
     color: #ffffff;
 }
+
+
+/* Welcome dialog: finish the first-run surface with a focused, consistent frame. */
+QDialog#welcomeDialog {
+    background: #0e131a;
+    color: #e7edf2;
+}
+QDialog#welcomeDialog QLabel#welcomeBrand {
+    padding: 0 2px;
+    color: #c6a5f5;
+}
+QDialog#welcomeDialog QLabel#welcomeHeadline {
+    padding: 2px 0;
+    color: #f5f0fb;
+}
+QDialog#welcomeDialog QLabel#welcomeSubtitle {
+    padding: 0 1px 5px 1px;
+    color: #a4afbd;
+}
+QDialog#welcomeDialog QFrame#welcomePanel {
+    background: #171f29;
+    border: 1px solid #354252;
+    border-radius: 9px;
+}
+QDialog#welcomeDialog QListWidget#welcomeRecentList {
+    background: #0c121a;
+    border: 1px solid #354252;
+    border-radius: 6px;
+    padding: 7px;
+    outline: none;
+}
+QDialog#welcomeDialog QListWidget#welcomeRecentList:focus {
+    border: 1px solid #8956c7;
+}
+QDialog#welcomeDialog QListWidget#welcomeRecentList::item {
+    min-height: 42px;
+    padding: 10px 12px;
+    margin: 3px 1px;
+    background: #1b2531;
+    border: 1px solid #2e3a48;
+    border-radius: 5px;
+    color: #dce3ec;
+}
+QDialog#welcomeDialog QListWidget#welcomeRecentList::item:hover:!selected {
+    background: #263344;
+    border-color: #76529e;
+}
+QDialog#welcomeDialog QListWidget#welcomeRecentList::item:selected {
+    background: #49316b;
+    border: 1px solid #b58bea;
+    color: #ffffff;
+}
+QDialog#welcomeDialog QPushButton#welcomePrimary {
+    min-height: 34px;
+    padding: 9px 16px;
+    background: #7046aa;
+    border: 1px solid #b48be9;
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 11pt;
+    font-weight: 700;
+}
+QDialog#welcomeDialog QPushButton#welcomePrimary:hover {
+    background: #8255c0;
+    border-color: #d5bafa;
+}
+QDialog#welcomeDialog QPushButton#welcomePrimary:pressed {
+    background: #56358a;
+    border-color: #eadcff;
+}
+QDialog#welcomeDialog QPushButton#welcomePrimary:disabled {
+    background: #292433;
+    border-color: #51445f;
+    color: #82758f;
+}
+QDialog#welcomeDialog QPushButton#welcomeSecondary,
+QDialog#welcomeDialog QPushButton#welcomeRecentAction,
+QDialog#welcomeDialog QPushButton#welcomeContinue {
+    min-height: 28px;
+}
