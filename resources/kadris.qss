@@ -693,3 +693,61 @@ QToolButton#sourceMarkButton:disabled {
     color: #687582;
     border-color: #293541;
 }
+
+/* Compact top toolbars: clear primary commands and a distinct active workspace. */
+QToolBar#mainToolbar {
+    background: #151c24;
+    border-bottom: 1px solid #303947;
+    spacing: 6px;
+    padding: 5px 9px;
+}
+QToolBar#mainToolbar QToolButton {
+    min-height: 23px;
+    padding: 5px 12px;
+    background: #202936;
+    border: 1px solid #354252;
+    border-radius: 4px;
+    color: #dce3ec;
+    font-weight: 600;
+}
+QToolBar#mainToolbar QToolButton:hover {
+    background: #30243f;
+    border-color: #8956c7;
+    color: #ffffff;
+}
+QToolBar#mainToolbar QToolButton:pressed {
+    background: #493265;
+    border-color: #b58bea;
+}
+QToolBar#workspaceToolbar {
+    background: #111820;
+    border-bottom: 1px solid #303947;
+    spacing: 4px;
+    padding: 4px 9px;
+}
+QToolBar#workspaceToolbar QLabel {
+    color: #8794a2;
+    padding: 0 8px 0 2px;
+    font-size: 8pt;
+    font-weight: 700;
+}
+QToolBar#workspaceToolbar QToolButton {
+    min-height: 22px;
+    padding: 5px 11px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: #aeb9c5;
+    font-weight: 600;
+}
+QToolBar#workspaceToolbar QToolButton:hover {
+    background: #252033;
+    border-color: #514064;
+    color: #eee8f8;
+}
+QToolBar#workspaceToolbar QToolButton:checked {
+    background: #30243f;
+    border: 1px solid #594274;
+    color: #f1eafb;
+}
+
