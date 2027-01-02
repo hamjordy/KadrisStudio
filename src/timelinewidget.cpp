@@ -3467,11 +3467,15 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
     p.setFont(QFont(p.font().family(), 7, QFont::DemiBold));
     p.drawText(QRect(12, 2, 108, 13), Qt::AlignVCenter | Qt::AlignLeft,
                timelineText("TRACKS"));
+    const QString playheadTimecode = QString::fromStdString(
+        m_timebase.timecode(m_timebase.millisecondsToFrame(m_playheadMs)));
+    p.setPen(QPen(QColor("#59436f"), 1));
+    p.setBrush(QColor("#241d2e"));
+    p.drawRoundedRect(QRect(9, 14, 111, 19), 4, 4);
     p.setFont(QFont(p.font().family(), 9, QFont::DemiBold));
-    p.setPen(QColor("#d7b8ff"));
-    p.drawText(QRect(12, 15, 108, 17), Qt::AlignVCenter | Qt::AlignLeft,
-               QString::fromStdString(
-                   m_timebase.timecode(m_timebase.millisecondsToFrame(m_playheadMs))));
+    p.setPen(QColor("#e2caff"));
+    p.drawText(QRect(15, 15, 101, 17), Qt::AlignVCenter | Qt::AlignLeft,
+               playheadTimecode);
     p.setFont(QFont(p.font().family(), 8));
 
     for (const Marker &marker : m_markers) {
