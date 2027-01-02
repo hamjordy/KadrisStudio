@@ -625,3 +625,35 @@ QMenuBar::item:selected {
 QStatusBar::item {
     border: none;
 }
+
+
+/* Source and sequence transport controls share a compact monitor-console style. */
+QPushButton#sourceStopButton, QPushButton#sequenceStopButton {
+    background: #202936;
+    color: #d7e0e7;
+    border: 1px solid #465363;
+    border-radius: 4px;
+    min-width: 48px;
+    min-height: 24px;
+    padding: 5px 12px;
+    font-weight: 600;
+}
+QPushButton#sourceStopButton:hover, QPushButton#sequenceStopButton:hover {
+    background: #30243f;
+    border-color: #9b6bdf;
+    color: #ffffff;
+}
+QPushButton#sourceStopButton:pressed, QPushButton#sequenceStopButton:pressed {
+    background: #493265;
+    border-color: #b58bea;
+}
+QPushButton#primaryButton {
+    min-height: 24px;
+    padding: 5px 16px;
+}
+QLabel#timecodeLabel {
+    padding: 3px 7px;
+    background: #0c1117;
+    border: 1px solid #293541;
+    border-radius: 3px;
+}
