@@ -2119,3 +2119,36 @@ QDockWidget::title:!active {
     color: #a4afbd;
     background: #171f28;
 }
+
+
+/* Checkboxes and radio choices: clearer hover, focus and disabled feedback. */
+QCheckBox:hover, QRadioButton:hover {
+    color: #f0e7fb;
+}
+QCheckBox:disabled, QRadioButton:disabled {
+    color: #687582;
+}
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {
+    border: 1px solid #b58bea;
+    background: #252033;
+}
+QCheckBox::indicator:checked:hover,
+QRadioButton::indicator:checked:hover {
+    background: #a477e2;
+    border: 1px solid #eadcff;
+}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
+    background: #151b23;
+    border: 1px solid #303946;
+}
+QCheckBox::indicator:checked:disabled,
+QRadioButton::indicator:checked:disabled {
+    background: #493b5c;
+    border: 1px solid #655477;
+}
+QRadioButton::indicator {
+    border-radius: 8px;
+}
+QRadioButton::indicator:checked {
+    border-radius: 8px;
+}
