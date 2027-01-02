@@ -32,5 +32,16 @@ int main()
     assert(overlap[1].startMs == 2000);
     assert(KadrisSubtitles::cueIndexAt(overlap, 2500) == 1);
 
+    const auto encode = KadrisSubtitles::encodeArguments(
+        "captions.ffconcat", 30000, 1001, 2500, "captions.mov");
+    assert(!encode.isEmpty());
+    assert(encode.contains("fps=30000/1001,format=argb"));
+    assert(encode.contains("2.500"));
+    assert(KadrisSubtitles::encodeArguments({}, 30, 1, 1000, "captions.mov").isEmpty());
+    assert(KadrisSubtitles::encodeArguments("captions.ffconcat", 0, 1, 1000, "captions.mov").isEmpty());
+    assert(KadrisSubtitles::encodeArguments("captions.ffconcat", 30, 0, 1000, "captions.mov").isEmpty());
+    assert(KadrisSubtitles::encodeArguments("captions.ffconcat", 30, 1, 0, "captions.mov").isEmpty());
+    assert(KadrisSubtitles::encodeArguments("captions.ffconcat", 30, 1, 1000, {}).isEmpty());
+
     return 0;
 }
