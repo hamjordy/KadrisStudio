@@ -444,3 +444,53 @@ QDockWidget#inspectorDock QLabel#sectionTitle {
     color: #c9a9f3;
     font-weight: 800;
 }
+
+
+/* Dock controls and panel focus: clearer, consistent editor chrome. */
+QDockWidget QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 3px;
+    min-width: 18px;
+    min-height: 18px;
+}
+QDockWidget QToolButton:hover {
+    background: #35264d;
+    border-color: #76529e;
+}
+QDockWidget QToolButton:pressed {
+    background: #56358a;
+    border-color: #a77be8;
+}
+QDockWidget QToolButton:checked {
+    background: #39284f;
+    border-color: #8d5bd1;
+}
+QSplitter::handle:horizontal {
+    width: 5px;
+    margin: 0 1px;
+}
+QSplitter::handle:vertical {
+    height: 5px;
+    margin: 1px 0;
+}
+QTreeWidget::item:hover:!selected,
+QListWidget::item:hover:!selected {
+    background: #202936;
+}
+QHeaderView::section:hover {
+    background: #2a2636;
+    color: #eee8f8;
+}
+QPushButton:pressed, QToolButton:pressed {
+    background: #493265;
+    border-color: #a77be8;
+}
+QPushButton#primaryButton:hover {
+    background: #7950b0;
+    border-color: #c6a5f5;
+}
+QPushButton#primaryButton:pressed {
+    background: #56358a;
+}
