@@ -3761,13 +3761,20 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
 
     const int playheadX = kTimelineStartX
         + qRound(static_cast<double>(m_playheadMs) * m_pixelsPerSecond / 1000.0);
-    p.setPen(QPen(QColor("#f0c879"), 2));
+    // Give the playhead a soft visibility rail and a crisp center line so it
+    // remains easy to track over both dark video clips and amber audio clips.
+    p.setPen(QPen(QColor(240, 200, 121, 55), 6));
+    p.drawLine(playheadX, kHeaderHeight, playheadX, height() - 6);
+    p.setPen(QPen(QColor("#ffe0a0"), 2));
     p.drawLine(playheadX, 0, playheadX, height() - 6);
     p.setBrush(QColor("#f0c879"));
-    p.setPen(Qt::NoPen);
+    p.setPen(QPen(QColor("#fff0c8"), 1));
     p.drawPolygon(QPolygon({QPoint(playheadX - 7, 0),
                             QPoint(playheadX + 7, 0),
-                            QPoint(playheadX, 10)}));
+                            QPoint(playheadX, 11)}));
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor("#fff0c8"));
+    p.drawEllipse(QPoint(playheadX, kHeaderHeight + 1), 2, 2);
 
     if (property("dropPreviewValid").toBool()) {
         const int previewTrack = property("dropPreviewTrack").toInt();
