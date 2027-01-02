@@ -3595,7 +3595,9 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
             : (selected ? QColor("#65419b") : QColor("#35264d"));
         const QColor outline = audio ? QColor("#d7ad62") : QColor("#a77be8");
 
-        p.setPen(QPen(selected ? QColor("#eadcff") : outline, selected ? 2 : 1));
+        p.setPen(QPen(selected
+            ? (audio ? QColor("#ffe0a0") : QColor("#eadcff")) : outline,
+            selected ? 2 : 1));
         p.setBrush(fill);
         p.drawRoundedRect(bounds, 4, 4);
         p.fillRect(QRect(bounds.left() + 2, bounds.top() + 3, 3,
