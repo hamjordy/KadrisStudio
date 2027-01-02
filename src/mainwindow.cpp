@@ -1112,8 +1112,12 @@ void MainWindow::showWelcomeScreen()
     auto *openRecentButton = new QPushButton("Open Selected Project");
     openRecentButton->setObjectName("welcomeRecentAction");
     openRecentButton->setMinimumHeight(42);
-    openRecentButton->setEnabled(recentList->count() > 0);
+    openRecentButton->setEnabled(recentList->currentItem() != nullptr);
     recentLayout->addWidget(openRecentButton);
+    connect(recentList, &QListWidget::currentRowChanged,
+        openRecentButton, [openRecentButton](int row) {
+            openRecentButton->setEnabled(row >= 0);
+        });
 
     columns->addWidget(startPanel, 1);
     columns->addWidget(recentPanel, 2);
