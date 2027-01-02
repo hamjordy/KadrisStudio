@@ -8,7 +8,8 @@
 #include <QStringList>
 #include <QVector>
 
-#include <algorithm>\n#include <limits>
+#include <algorithm>
+#include <limits>
 
 // SubRip import. All cues are rendered into one transparent video, so any
 // number of them stays a single timeline clip and a single export input.
