@@ -3462,6 +3462,8 @@ void TimelineWidget::paintEvent(QPaintEvent *event)
     p.setRenderHint(QPainter::Antialiasing);
     p.fillRect(rect(), QColor("#10151b"));
     p.fillRect(QRect(0, 0, width(), kHeaderHeight), QColor("#171e26"));
+    p.fillRect(QRect(0, kHeaderHeight - 1, width(), 1), QColor("#303b47"));
+    p.fillRect(QRect(kTimelineStartX - 1, 0, 1, height()), QColor("#303b47"));
 
     p.setPen(QColor("#81909e"));
     p.setFont(QFont(p.font().family(), 7, QFont::DemiBold));
