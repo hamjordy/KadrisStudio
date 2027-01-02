@@ -4611,9 +4611,15 @@ void MainWindow::buildMenus()
 void MainWindow::newProject()
 {
     stopSequencePlayback(true);
-    if (!m_mediaPaths.isEmpty()
-        && QMessageBox::question(this, uiText("New Project"), uiText("Discard the current project state?"))
+    if (m_projectDirty
+        && QMessageBox::question(this, uiText("New Project"),
+            uiText("Discard the current project's unsaved changes?"))
             != QMessageBox::Yes) return;
+
+    // A confirmed New Project discards recovery snapshots for the session
+    // being left; otherwise reopening that project could offer stale edits.
+    if (!m_projectPath.isEmpty())
+        QFile::remove(m_projectPath + ".autosave");
     QFile::remove(untitledRecoveryPath());
     m_projectPath.clear();
     m_lastMulticamAudioSyncReport.clear();
