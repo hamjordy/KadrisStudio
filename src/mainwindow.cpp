@@ -1020,6 +1020,7 @@ void MainWindow::loadScreenshotDemo()
 void MainWindow::showWelcomeScreen()
 {
     QDialog dialog(this);
+    dialog.setObjectName("welcomeDialog");
     dialog.setWindowTitle("Welcome to KadrisStudio");
     dialog.setModal(true);
     dialog.setMinimumSize(900, 590);
