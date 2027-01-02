@@ -1198,7 +1198,8 @@ void MainWindow::buildInterface()
     m_playButton->setToolTip("Play or pause the source preview");
     m_playButton->setObjectName("primaryButton");
     auto *stopSource = new QPushButton("Stop");
-    stopSource->setToolTip("Stop source playback");
+    stopSource->setObjectName("sourceStopButton");
+    stopSource->setToolTip("Stop source playback and return to the start");
     m_seekSlider = new QSlider(Qt::Horizontal);
     m_seekSlider->setRange(0, 0);
     m_timeLabel = new QLabel("00:00 / 00:00");
@@ -1209,6 +1210,7 @@ void MainWindow::buildInterface()
     m_sequenceButton->setToolTip("Play or pause the timeline sequence");
     m_sequenceButton->setObjectName("primaryButton");
     auto *stopSequence = new QPushButton("Stop");
+    stopSequence->setObjectName("sequenceStopButton");
     stopSequence->setToolTip("Stop timeline playback and return to the playhead");
     m_sequenceTimeLabel = new QLabel("00:00:00:00");
     m_sequenceTimeLabel->setObjectName("timecodeLabel");
