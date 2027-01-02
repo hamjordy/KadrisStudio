@@ -1368,3 +1368,55 @@ QInputDialog QPushButton:default:hover {
     background: #65419b;
     border-color: #c6a5f5;
 }
+
+
+/* Global control consistency: unified button geometry and clear interaction feedback. */
+QPushButton {
+    min-height: 27px;
+    padding: 6px 11px;
+    border: 1px solid #3b4858;
+    border-radius: 5px;
+    background: #202a36;
+    color: #dce3ec;
+    font-weight: 600;
+}
+QPushButton:hover:!disabled {
+    background: #30243f;
+    border-color: #8956c7;
+    color: #ffffff;
+}
+QPushButton:pressed:!disabled {
+    background: #493265;
+    border-color: #b58bea;
+}
+QPushButton:focus {
+    border: 1px solid #c6a5f5;
+}
+QPushButton:disabled {
+    background: #171e26;
+    border-color: #293541;
+    color: #687582;
+}
+QToolButton {
+    min-height: 25px;
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: #cbd5df;
+}
+QToolButton:hover:!disabled {
+    background: #292333;
+    border-color: #514064;
+    color: #ffffff;
+}
+QToolButton:pressed:!disabled,
+QToolButton:checked {
+    background: #493265;
+    border-color: #8956c7;
+    color: #ffffff;
+}
+QToolButton:disabled {
+    color: #687582;
+    background: transparent;
+}
