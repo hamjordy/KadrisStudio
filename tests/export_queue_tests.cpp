@@ -84,6 +84,18 @@ int main()
     assert(individualRetry.jobs().at(1).status == ExportQueue::Status::Queued);
     assert(individualRetry.jobs().at(1).error.isEmpty());
 
+    // A destination can become a directory after a failed export. Retrying
+    // must not queue a job that can no longer produce a file at that path.
+    const QString changedToDirectory = outputDirectory.filePath("changed-to-directory");
+    ExportQueue directoryRetry;
+    assert(directoryRetry.enqueue("Directory later", changedToDirectory) == 0);
+    assert(directoryRetry.startNext() == 0);
+    assert(directoryRetry.finish(0, false, "Encoder error"));
+    assert(QDir().mkpath(changedToDirectory));
+    assert(!directoryRetry.retryFailed(0));
+    assert(directoryRetry.retryFailed() == 0);
+    assert(directoryRetry.jobs().first().status == ExportQueue::Status::Failed);
+
     // Retrying must not reserve a destination already used by another pending job.
     ExportQueue retryCollision;
     assert(retryCollision.enqueue("Original", "shared.mp4") == 0);
