@@ -2152,3 +2152,17 @@ QRadioButton::indicator {
 QRadioButton::indicator:checked {
     border-radius: 8px;
 }
+
+
+/* Keyboard navigation: make focused choice controls as clear as pointer hover. */
+QCheckBox:focus, QRadioButton:focus {
+    color: #f4eaff;
+}
+QCheckBox::indicator:focus, QRadioButton::indicator:focus {
+    border: 2px solid #c6a5f5;
+}
+QCheckBox::indicator:checked:focus,
+QRadioButton::indicator:checked:focus {
+    background: #8956c7;
+    border: 2px solid #eadcff;
+}
