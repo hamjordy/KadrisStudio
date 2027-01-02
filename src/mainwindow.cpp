@@ -1100,8 +1100,11 @@ void MainWindow::showWelcomeScreen()
         recentList->setCurrentRow(0);
     if (recentList->count() == 0) {
         auto *empty = new QLabel("Your recent projects will appear here.");
-        empty->setObjectName("mutedLabel");
-        recentLayout->addWidget(empty);
+        empty->setObjectName("welcomeEmptyState");
+        empty->setWordWrap(true);
+        empty->setAlignment(Qt::AlignCenter);
+        empty->setMinimumHeight(110);
+        recentLayout->addWidget(empty, 1);
     } else {
         recentLayout->addWidget(recentList, 1);
     }
